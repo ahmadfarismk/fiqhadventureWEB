@@ -1,0 +1,446 @@
+{
+ "ASAS": {
+  "lelaki": {
+   "baju": 15921902,
+   "seluar": 2372170,
+   "songkok": null
+  },
+  "perempuan": {
+   "baju": 15043240,
+   "seluar": 15043240,
+   "songkok": 16052714
+  }
+ },
+ "ITEMS": [
+  {
+   "id": "songkok_hitam",
+   "nama": "Songkok Hitam",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "lelaki",
+   "harga": 40,
+   "warna": {
+    "songkok": 1450031
+   },
+   "ikon": "🎩"
+  },
+  {
+   "id": "kopiah_putih",
+   "nama": "Kopiah Putih",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "lelaki",
+   "harga": 30,
+   "warna": {
+    "songkok": 15921906
+   },
+   "ikon": "🧢"
+  },
+  {
+   "id": "baju_melayu_biru",
+   "nama": "Baju Melayu Biru Tua",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "lelaki",
+   "harga": 120,
+   "warna": {
+    "baju": 1981038
+   },
+   "ikon": "👔"
+  },
+  {
+   "id": "baju_melayu_hijau",
+   "nama": "Baju Melayu Merah Marun",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "lelaki",
+   "harga": 120,
+   "warna": {
+    "baju": 8003371
+   },
+   "ikon": "👔"
+  },
+  {
+   "id": "jubah_putih",
+   "nama": "Jubah Putih",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "lelaki",
+   "harga": 150,
+   "warna": {
+    "baju": 16053488
+   },
+   "ikon": "🥼"
+  },
+  {
+   "id": "kain_pelikat",
+   "nama": "Kain Pelikat",
+   "kedai": "baju",
+   "slot": "bawah",
+   "jantina": "lelaki",
+   "harga": 60,
+   "warna": {
+    "seluar": 4156298
+   },
+   "ikon": "👖"
+  },
+  {
+   "id": "tudung_bawal_biru",
+   "nama": "Tudung Coklat",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "perempuan",
+   "harga": 40,
+   "warna": {
+    "songkok": 8016432
+   },
+   "ikon": "🧕"
+  },
+  {
+   "id": "tudung_labuh_ungu",
+   "nama": "Tudung Merah Jambu",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "perempuan",
+   "harga": 50,
+   "warna": {
+    "songkok": 15043240
+   },
+   "ikon": "🧕"
+  },
+  {
+   "id": "baju_kurung_merah",
+   "nama": "Baju Kurung Merah Jambu Berbunga",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "perempuan",
+   "harga": 120,
+   "warna": {
+    "baju": 15043240,
+    "seluar": 15043240
+   },
+   "ikon": "👗"
+  },
+  {
+   "id": "baju_kurung_hijau",
+   "nama": "Baju Kurung Merah Marun",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "perempuan",
+   "harga": 120,
+   "warna": {
+    "baju": 8003371
+   },
+   "ikon": "👗"
+  },
+  {
+   "id": "jubah_hitam",
+   "nama": "Jubah Hitam (Abaya)",
+   "kedai": "baju",
+   "slot": "set",
+   "jantina": "perempuan",
+   "harga": 150,
+   "warna": {
+    "baju": 1776415,
+    "seluar": 1776415
+   },
+   "ikon": "🥻"
+  },
+  {
+   "id": "telekung_putih",
+   "nama": "Telekung Putih",
+   "kedai": "baju",
+   "slot": "set",
+   "jantina": "perempuan",
+   "harga": 100,
+   "warna": {
+    "baju": 16185078,
+    "seluar": 16185078,
+    "songkok": 16185078
+   },
+   "ikon": "🤍"
+  },
+  {
+   "id": "basikal",
+   "nama": "Basikal",
+   "kedai": "kenderaan",
+   "harga": 400,
+   "ikon": "🚲"
+  },
+  {
+   "id": "skuter",
+   "nama": "Skuter Elektrik",
+   "kedai": "kenderaan",
+   "harga": 1500,
+   "ikon": "🛴"
+  },
+  {
+   "id": "skuter_klasik",
+   "nama": "Skuter Klasik",
+   "kedai": "kenderaan",
+   "harga": 3500,
+   "ikon": "🛵"
+  },
+  {
+   "id": "sejadah",
+   "nama": "Sejadah",
+   "kedai": "perabot",
+   "harga": 30,
+   "ikon": "🟩"
+  },
+  {
+   "id": "lampu",
+   "nama": "Lampu Pelita",
+   "kedai": "perabot",
+   "harga": 40,
+   "ikon": "🪔"
+  },
+  {
+   "id": "kusyen",
+   "nama": "Kusyen & Tikar",
+   "kedai": "perabot",
+   "harga": 50,
+   "ikon": "🛋️"
+  },
+  {
+   "id": "meja",
+   "nama": "Meja Belajar",
+   "kedai": "perabot",
+   "harga": 70,
+   "ikon": "🪑"
+  },
+  {
+   "id": "rak_buku",
+   "nama": "Rak Buku",
+   "kedai": "perabot",
+   "harga": 90,
+   "ikon": "📚"
+  },
+  {
+   "id": "almari",
+   "nama": "Almari Baju",
+   "kedai": "perabot",
+   "harga": 110,
+   "ikon": "🚪"
+  }
+ ],
+ "SLOT_LABEL": {
+  "kepala": "Kepala",
+  "atas": "Atas",
+  "bawah": "Bawah",
+  "set": "Sepasang"
+ },
+ "byId": {
+  "songkok_hitam": {
+   "id": "songkok_hitam",
+   "nama": "Songkok Hitam",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "lelaki",
+   "harga": 40,
+   "warna": {
+    "songkok": 1450031
+   },
+   "ikon": "🎩"
+  },
+  "kopiah_putih": {
+   "id": "kopiah_putih",
+   "nama": "Kopiah Putih",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "lelaki",
+   "harga": 30,
+   "warna": {
+    "songkok": 15921906
+   },
+   "ikon": "🧢"
+  },
+  "baju_melayu_biru": {
+   "id": "baju_melayu_biru",
+   "nama": "Baju Melayu Biru Tua",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "lelaki",
+   "harga": 120,
+   "warna": {
+    "baju": 1981038
+   },
+   "ikon": "👔"
+  },
+  "baju_melayu_hijau": {
+   "id": "baju_melayu_hijau",
+   "nama": "Baju Melayu Merah Marun",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "lelaki",
+   "harga": 120,
+   "warna": {
+    "baju": 8003371
+   },
+   "ikon": "👔"
+  },
+  "jubah_putih": {
+   "id": "jubah_putih",
+   "nama": "Jubah Putih",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "lelaki",
+   "harga": 150,
+   "warna": {
+    "baju": 16053488
+   },
+   "ikon": "🥼"
+  },
+  "kain_pelikat": {
+   "id": "kain_pelikat",
+   "nama": "Kain Pelikat",
+   "kedai": "baju",
+   "slot": "bawah",
+   "jantina": "lelaki",
+   "harga": 60,
+   "warna": {
+    "seluar": 4156298
+   },
+   "ikon": "👖"
+  },
+  "tudung_bawal_biru": {
+   "id": "tudung_bawal_biru",
+   "nama": "Tudung Coklat",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "perempuan",
+   "harga": 40,
+   "warna": {
+    "songkok": 8016432
+   },
+   "ikon": "🧕"
+  },
+  "tudung_labuh_ungu": {
+   "id": "tudung_labuh_ungu",
+   "nama": "Tudung Merah Jambu",
+   "kedai": "baju",
+   "slot": "kepala",
+   "jantina": "perempuan",
+   "harga": 50,
+   "warna": {
+    "songkok": 15043240
+   },
+   "ikon": "🧕"
+  },
+  "baju_kurung_merah": {
+   "id": "baju_kurung_merah",
+   "nama": "Baju Kurung Merah Jambu Berbunga",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "perempuan",
+   "harga": 120,
+   "warna": {
+    "baju": 15043240,
+    "seluar": 15043240
+   },
+   "ikon": "👗"
+  },
+  "baju_kurung_hijau": {
+   "id": "baju_kurung_hijau",
+   "nama": "Baju Kurung Merah Marun",
+   "kedai": "baju",
+   "slot": "atas",
+   "jantina": "perempuan",
+   "harga": 120,
+   "warna": {
+    "baju": 8003371
+   },
+   "ikon": "👗"
+  },
+  "jubah_hitam": {
+   "id": "jubah_hitam",
+   "nama": "Jubah Hitam (Abaya)",
+   "kedai": "baju",
+   "slot": "set",
+   "jantina": "perempuan",
+   "harga": 150,
+   "warna": {
+    "baju": 1776415,
+    "seluar": 1776415
+   },
+   "ikon": "🥻"
+  },
+  "telekung_putih": {
+   "id": "telekung_putih",
+   "nama": "Telekung Putih",
+   "kedai": "baju",
+   "slot": "set",
+   "jantina": "perempuan",
+   "harga": 100,
+   "warna": {
+    "baju": 16185078,
+    "seluar": 16185078,
+    "songkok": 16185078
+   },
+   "ikon": "🤍"
+  },
+  "basikal": {
+   "id": "basikal",
+   "nama": "Basikal",
+   "kedai": "kenderaan",
+   "harga": 400,
+   "ikon": "🚲"
+  },
+  "skuter": {
+   "id": "skuter",
+   "nama": "Skuter Elektrik",
+   "kedai": "kenderaan",
+   "harga": 1500,
+   "ikon": "🛴"
+  },
+  "skuter_klasik": {
+   "id": "skuter_klasik",
+   "nama": "Skuter Klasik",
+   "kedai": "kenderaan",
+   "harga": 3500,
+   "ikon": "🛵"
+  },
+  "sejadah": {
+   "id": "sejadah",
+   "nama": "Sejadah",
+   "kedai": "perabot",
+   "harga": 30,
+   "ikon": "🟩"
+  },
+  "lampu": {
+   "id": "lampu",
+   "nama": "Lampu Pelita",
+   "kedai": "perabot",
+   "harga": 40,
+   "ikon": "🪔"
+  },
+  "kusyen": {
+   "id": "kusyen",
+   "nama": "Kusyen & Tikar",
+   "kedai": "perabot",
+   "harga": 50,
+   "ikon": "🛋️"
+  },
+  "meja": {
+   "id": "meja",
+   "nama": "Meja Belajar",
+   "kedai": "perabot",
+   "harga": 70,
+   "ikon": "🪑"
+  },
+  "rak_buku": {
+   "id": "rak_buku",
+   "nama": "Rak Buku",
+   "kedai": "perabot",
+   "harga": 90,
+   "ikon": "📚"
+  },
+  "almari": {
+   "id": "almari",
+   "nama": "Almari Baju",
+   "kedai": "perabot",
+   "harga": 110,
+   "ikon": "🚪"
+  }
+ }
+}

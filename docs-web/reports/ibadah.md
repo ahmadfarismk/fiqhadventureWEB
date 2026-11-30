@@ -1,0 +1,8 @@
+# G-005 ibadah report (2026-12-01)
+Files: godot/features/ibadah/{_group,common,wuduk,gesture_pad,water_fx,solat,kelas,drag_card,drop_bin,kad_ilmu,kuiz,kamus,ibadah_selftest}.gd. `-- --ibadah-test` → IBADAH TEST OK (clicks real buttons). Visuals NOT yet seen in a web export at report time.
+Wuduk sim: snap to paip, close camera, sleeves/trousers rolled, tertib card picker (verbatim STEPS; wrong = grey-blue hint, gold after 2 misses), gesture pad per rep (hold for niat, drag start→end for muka/tangan/kepala/kaki; Space/Enter fallback), avatar wuduk_* anim + CPU water stream + splash at hand/head/foot, rep pips, niat = UI.arab + rumi + makna, wuduk_sah + kad hadas_kecil_01 + sparkle + wet footprints. Sunat anims not used.
+Solat: azan chime + marker; Pak Bilal neutral refusal without wuduk; tap a saf disc (muslimat area separate); niat panel; "Ingat Rukun" text cards (first 3 prayers, from fardhu lesson rukun); veil + rakaat dots; "Berapa rakaat?" check; mata only (+10, Jumaat +10), streak; Rekod Solat app. Camera behind the saf on the mihrab; nobody animates.
+Kelas: desk + board view, 17 lessons, one point per slide verbatim, check ≥ every 3 slides, lesson quiz / gate stamp / sort drag / order tap, +5 mata once, awards per data, kelas_selesai.
+Kad Ilmu (phone app; Bus kad_give {id}), Kuiz at perpustakaan with Kak Sofia (5 MCQ + 2 eja tiles + 1 padan), Kamus + Uji Kamus.
+Flags: attention check between slides is agent mechanism (uses verbatim slide texts) — needs designer review; gesture hint words partly agent wording; muslimat saf layout and Aminah-for-girls are guesses.
+Daniel: phone/tablet review of wuduk camera + pad; SubViewport board texture; wuduk level 3 "Ajar Hafiz"; real water sounds; drag for order check.

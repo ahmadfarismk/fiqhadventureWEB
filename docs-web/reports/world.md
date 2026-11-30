@@ -1,0 +1,7 @@
+# G-004 world report (2026-12-01)
+Kampung built procedurally in godot/world/ (world.gd, batch.gd, util.gd, terrain.gd, nature.gd, buildings.gd, masjid.gd, ambient.gd). Headless clean, selftest OK, web export loads; native 50–150 fps (RTX 3050). Web fps on a mid device NOT measured.
+API: build, ground_at (exact, stilt floors 0.6), npc(cfg: look dict | preset id, face), marker/clear_marker, set_time(hour), paip_nodes() (Paip_1..5, child "Mulut" at the spout), papan_node() (school whiteboard 3x1.4 m, child "Surface" QuadMesh), balai_papan_node(), get_npc(id), await walk_npc(node, Vector2, speed), interior_key(pos), night_factor.
+Contents: roads/kerbs/paths, padang with goals, tasik (water shader) + jeti + boat, MultiMesh nature, masjid (dome, minarets, arcade, carpet saf rows, mihrab, mimbar, courtyard, broom stand), tempat wuduk pavilion (5 taps, trough, ledges), surau, sekolah classroom, perpustakaan, kedai baju, kedai runcit, balai, rumahSaya + 9 stilt houses, day/night sky + 12 pooled OmniLights, roof cutaway indoors, ambient villagers + padang kids (hidden 22:00–05:30).
+Debug: F6 cycles 17 vantage shots; `--rendering-driver opengl3 -- --shot=NAME --hour=H --out=f.png`.
+Caveats: pooled lights glow through walls; flag may read as a lookalike; colours a bit saturated.
+Daniel: Blender masjid import; sign fonts; texture pass; wind sway shaders; tasik ripples/splash; LOD/culling; real-device perf tuning; door animations; interior dressing.

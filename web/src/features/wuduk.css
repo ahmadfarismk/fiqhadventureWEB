@@ -1,0 +1,26 @@
+/* Wuduk minigame: pick the next rukun (tertib is the lesson), then press once per action. Wrong pick = neutral grey, nothing lost. */
+.wz-track { display: flex; gap: 6px; }
+.wz-dot { flex: 1; height: 10px; border-radius: 6px; background: #d9d3c2; transition: background .2s; }
+.wz-dot.done { background: var(--sah); }
+.wz-dot.now { background: var(--lamp); }
+.wz-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.wz-card { background: #fff; border: 3px solid #e2dccd; border-radius: 16px; padding: 12px 10px; cursor: pointer; font: 800 var(--f16) var(--font); color: var(--text); text-align: center; display: grid; gap: 4px; justify-items: center; min-height: 118px; }
+.wz-card .em { font-size: var(--f22); line-height: 1; }
+.wz-card small { font-size: var(--f13); color: var(--batal); font-weight: 700; line-height: 1.25; }
+.wz-card:hover { border-color: var(--primary); }
+.wz-card.done { border-color: var(--sah); background: #e3f3ea; pointer-events: none; }
+.wz-card.batal { border-color: var(--batal); background: #eceff3; animation: ib-shake .3s; }
+.wz-card.glow { border-color: var(--lamp); box-shadow: 0 0 0 4px rgba(224,160,60,.35); }
+.wz-do { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.wz-do .cap { font-size: var(--f22); font-weight: 800; color: var(--primary); }
+.wz-press { width: 132px; height: 132px; border-radius: 50%; border: none; background: var(--lamp); color: var(--navy); font: 800 var(--f22) var(--font); cursor: pointer; box-shadow: 0 7px 0 #a8752a; display: grid; place-items: center; }
+.wz-press:active { transform: translateY(4px); box-shadow: 0 3px 0 #a8752a; }
+.wz-press[disabled] { filter: grayscale(.6) opacity(.7); pointer-events: none; }
+.wz-pips { display: flex; gap: 10px; }
+.wz-pip { width: 18px; height: 18px; border-radius: 50%; background: #d9d3c2; transition: background .15s, transform .15s; }
+.wz-pip.on { background: var(--primary); transform: scale(1.25); }
+.wz-splash { font-size: var(--f22); height: 30px; }
+.wz-splash span { display: inline-block; animation: wz-drop .6s ease-in; }
+@keyframes wz-drop { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+#wz-chip { }

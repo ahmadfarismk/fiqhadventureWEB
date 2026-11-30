@@ -1,0 +1,157 @@
+[
+ {
+  "id": "bilal_wuduk_intro",
+  "who": "Pak Bilal Osman",
+  "text": "Wuduk ada enam rukun. Pilih langkah satu demi satu, ikut susunan ya."
+ },
+ {
+  "id": "bilal_wuduk_sah",
+  "who": "Pak Bilal Osman",
+  "text": "Wuduk kamu sudah sah. Bila azan berbunyi, terus ke masjid."
+ },
+ {
+  "id": "bilal_noWuduk",
+  "who": "Pak Bilal Osman",
+  "text": "Ambil wuduk dahulu, ya. Tempat wuduk ada berhampiran masjid."
+ },
+ {
+  "id": "bilal_talk",
+  "who": "Pak Bilal Osman",
+  "text": "Bila azan berbunyi, ambil wuduk dan datang ke masjid."
+ },
+ {
+  "id": "bilal_talk_open",
+  "who": "Pak Bilal Osman",
+  "text": "Sudah masuk waktu. Jom solat."
+ },
+ {
+  "id": "imam_greet",
+  "who": "Imam Haji Rahman",
+  "text": "Selamat datang, adik. Pintu masjid sentiasa terbuka untuk kamu."
+ },
+ {
+  "id": "imam_waktu",
+  "who": "Imam Haji Rahman",
+  "text": "Solatlah pada awal waktu dan jangan melengahkannya."
+ },
+ {
+  "id": "solat_selesai",
+  "who": "Pak Bilal Osman",
+  "text": "Terima kasih sudah datang ke masjid. Jumpa lagi pada waktu seterusnya."
+ },
+ {
+  "id": "hakim_hello",
+  "who": "Ustaz Hakim",
+  "text": "Selamat datang ke Sekolah KAFA! Mari pilih pelajaran kamu."
+ },
+ {
+  "id": "hakim_bye",
+  "who": "Ustaz Hakim",
+  "text": "Bagus. Ulang kaji bila-bila masa ya."
+ },
+ {
+  "id": "hakim_selesai",
+  "who": "Ustaz Hakim",
+  "text": "Pelajaran ini sudah selesai. Tahniah!"
+ },
+ {
+  "id": "aminah_hello",
+  "who": "Ustazah Aminah",
+  "text": "Pilih pelajaran yang kamu suka. Kad Ilmu sedang menunggu kamu."
+ },
+ {
+  "id": "sofia_hello",
+  "who": "Kak Sofia",
+  "text": "Selamat datang ke Perpustakaan! Mahu uji ilmu kamu dengan kuiz?"
+ },
+ {
+  "id": "sofia_bye",
+  "who": "Kak Sofia",
+  "text": "Terima kasih sudah bermain. Cuba lagi bila-bila masa ya."
+ },
+ {
+  "id": "kelas_silibus_hadas",
+  "who": "Ustaz Hakim",
+  "text": "Hari ini kita belajar hadas dan hadas kecil."
+ },
+ {
+  "id": "kelas_d1_kelas_hadas_besar",
+  "who": "Ustaz Hakim",
+  "text": "Hari ini kita belajar hadas besar."
+ },
+ {
+  "id": "kelas_d1_ceramah_aurat",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang batas aurat."
+ },
+ {
+  "id": "kelas_d1_kelas_baligh",
+  "who": "Ustaz Hakim",
+  "text": "Hari ini kita belajar tanda baligh."
+ },
+ {
+  "id": "kelas_d2_kelas_solat_fardhu",
+  "who": "Ustaz Hakim",
+  "text": "Hari ini kita belajar solat fardhu."
+ },
+ {
+  "id": "kelas_silibus_jumaat",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang Solat Jumaat."
+ },
+ {
+  "id": "kelas_silibus_berjemaah",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang solat berjemaah."
+ },
+ {
+  "id": "kelas_silibus_sunat_1",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang solat sunat."
+ },
+ {
+  "id": "kelas_silibus_sunat_2",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang Solat Hajat dan Istikharah."
+ },
+ {
+  "id": "kelas_silibus_sunat_3",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang Solat Tahajjud dan Taubat."
+ },
+ {
+  "id": "kelas_silibus_sunat_4",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang Tarawih dan Witir."
+ },
+ {
+  "id": "kelas_silibus_sunat_5",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang Solat Hari Raya dan Gerhana."
+ },
+ {
+  "id": "kelas_silibus_jama",
+  "who": "Pak Hamid",
+  "text": "Pakcik musafir dari jauh. Mari pakcik cerita Solat Jama'."
+ },
+ {
+  "id": "kelas_silibus_qasar",
+  "who": "Encik Faiz",
+  "text": "Saya dari Singapura. Mari saya kongsi Solat Qasar."
+ },
+ {
+  "id": "kelas_d2_ceramah_musafir",
+  "who": "Ustaz Hakim",
+  "text": "Malam ini kita bincang solat ikut kemampuan."
+ },
+ {
+  "id": "kelas_d2_kelas_puasa",
+  "who": "Ustaz Hakim",
+  "text": "Hari ini kita belajar puasa."
+ },
+ {
+  "id": "kelas_silibus_kamus",
+  "who": "Pustakawan",
+  "text": "Jom uji kamus ibadah kamu."
+ }
+]

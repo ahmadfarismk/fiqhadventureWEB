@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiqh Adventure: Dunia UPKK - Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#186A72;--navy:#0E1A33;--gold:#E0A03C;--cream:#F4EFE4;--sah:#2C8F5F;--navy2:#142446;--line:rgba(244,239,228,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050b18;overflow:hidden;font-family:Nunito,'Trebuchet MS',system-ui,sans-serif;color:var(--cream)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;background:var(--navy);overflow:hidden}
+h1,h2,h3,.disp{font-family:Fredoka,'Trebuchet MS',system-ui,sans-serif;font-weight:700;letter-spacing:.01em}
+#fx{position:absolute;inset:0;z-index:1;pointer-events:none}
+#pattern{position:absolute;inset:0;z-index:0;opacity:.09;pointer-events:none}
+#vig{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(5,11,24,.55) 100%)}
+
+/* chrome */
+.chrome{position:absolute;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:0 72px;font:800 20px Nunito,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(244,239,228,.78)}
+.top{top:34px}.bot{bottom:34px}
+.live{display:inline-flex;align-items:center;gap:12px;color:var(--gold)}
+.live i{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.cnt{font:600 34px Fredoka,sans-serif;letter-spacing:.12em;color:var(--cream)}.cnt b{color:var(--gold)}
+.sfx{cursor:pointer;border:1.5px solid var(--line);padding:6px 14px;border-radius:30px;background:rgba(14,26,51,.5);color:inherit;font:inherit;letter-spacing:.2em}
+.sfx.off{opacity:.45}
+.dots{display:flex;gap:10px}.dots span{width:44px;height:6px;border-radius:4px;background:rgba(244,239,228,.18);cursor:pointer;transition:.4s}
+.dots span.on{background:var(--gold);width:84px}
+.hint{opacity:.6;letter-spacing:.14em;font-size:17px}
+
+/* slides */
+.slide{position:absolute;inset:0;z-index:10;padding:150px 110px 110px;visibility:hidden;opacity:0;transition:opacity .8s ease,visibility 0s .8s}
+.slide.on{visibility:visible;opacity:1;transition:opacity .8s ease}
+.slide .rv{opacity:0;transform:translateY(46px) scale(.985);filter:blur(8px);transition:none}
+.slide.on .rv{opacity:1;transform:none;filter:none;transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .9s ease;transition-delay:calc(var(--i,0)*.1s + .25s)}
+.kick{font:800 24px Nunito;letter-spacing:.34em;color:var(--gold);text-transform:uppercase;margin-bottom:22px}
+h2{font-size:110px;line-height:1;color:var(--cream);margin-bottom:56px}
+h2 em{font-style:normal;color:var(--gold)}
+.p{font-size:32px;line-height:1.5;color:rgba(244,239,228,.9);font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:14px;padding:12px 26px;border-radius:40px;background:var(--sah);color:#fff;font:700 24px Fredoka;letter-spacing:.2em;box-shadow:0 0 0 0 rgba(44,143,95,.7);animation:pulse 2.2s infinite}
+.badge i{width:12px;height:12px;border-radius:50%;background:#fff}
+@keyframes pulse{70%{box-shadow:0 0 0 22px rgba(44,143,95,0)}100%{box-shadow:0 0 0 0 rgba(44,143,95,0)}}
+.btn{display:inline-flex;align-items:center;gap:14px;padding:20px 40px;border-radius:18px;background:var(--gold);color:var(--navy);font:700 30px Fredoka;letter-spacing:.06em;text-decoration:none;border:0;cursor:pointer;box-shadow:0 8px 0 #a8731f,0 18px 36px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(3px);box-shadow:0 5px 0 #a8731f,0 12px 24px rgba(0,0,0,.35)}
+.btn.ghost{background:transparent;color:var(--cream);border:2px solid var(--line);box-shadow:none}
+
+/* S1 */
+#s1{padding:0}
+#s1 .bg{position:absolute;inset:-4%;background:url(assets/s_masjid_wide.jpg) center 30%/cover;animation:ken 28s ease-in-out infinite alternate}
+@keyframes ken{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-2%)}}
+#s1 .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,26,51,.96) 0%,rgba(14,26,51,.82) 38%,rgba(14,26,51,.15) 75%),linear-gradient(0deg,rgba(14,26,51,.9),transparent 40%)}
+#s1 .in{position:absolute;left:110px;top:130px;width:1000px}
+#s1 h1{font-size:160px;line-height:.9;color:var(--cream);text-shadow:0 8px 40px rgba(0,0,0,.5)}
+#s1 h1 span{display:block;font-size:92px;color:var(--gold);letter-spacing:.14em;margin-top:18px}
+.tag{font:600 42px Fredoka;color:var(--cream);margin:34px 0 18px;font-style:italic}
+#s1 .p{max-width:900px;font-size:28px;color:rgba(244,239,228,.82)}
+#s1 .row{margin-top:34px;display:flex;gap:26px;align-items:center;font:800 20px Nunito;letter-spacing:.22em;color:rgba(244,239,228,.7)}
+.rosette{position:absolute;right:-120px;top:60px;width:900px;height:900px;opacity:.5;animation:spin 120s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* S2 */
+.two{display:grid;grid-template-columns:1.05fr .95fr;gap:90px;height:100%}
+.specs{display:flex;flex-direction:column;gap:22px}
+.spec{display:grid;grid-template-columns:260px 1fr;align-items:center;padding:22px 30px;border-left:6px solid var(--gold);background:linear-gradient(90deg,rgba(24,106,114,.45),rgba(24,106,114,.08));border-radius:0 18px 18px 0}
+.spec small{font:800 20px Nunito;letter-spacing:.3em;color:var(--gold)}
+.spec b{font:600 34px Fredoka;line-height:1.2}
+.polaroid{position:relative;align-self:center;transform:rotate(3deg);background:var(--cream);padding:22px 22px 70px;border-radius:14px;box-shadow:0 40px 80px rgba(0,0,0,.5);animation:floaty 7s ease-in-out infinite}
+.polaroid img{display:block;width:100%;border-radius:6px}
+.polaroid figcaption{position:absolute;bottom:20px;left:0;right:0;text-align:center;font:600 28px Fredoka;color:var(--navy)}
+@keyframes floaty{50%{transform:rotate(1.5deg) translateY(-14px)}}
+.chips{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+.chip{padding:10px 22px;border-radius:30px;border:2px solid var(--line);font:700 22px Nunito;letter-spacing:.06em;color:var(--cream);background:rgba(14,26,51,.5)}
+.chip.g{border-color:var(--gold);color:var(--gold)}
+
+/* S3 */
+.cards5{display:grid;grid-template-columns:repeat(5,1fr);gap:26px}
+.dos{position:relative;height:600px;border-radius:22px;background:linear-gradient(170deg,#173560,#0f2142);border:2px solid var(--line);padding:30px 28px;display:flex;flex-direction:column;overflow:hidden;transition:transform .4s,border-color .4s}
+.dos:hover{transform:translateY(-14px);border-color:var(--gold)}
+.dos .no{font:800 18px Nunito;letter-spacing:.3em;color:var(--gold)}
+.dos .mono{font:700 150px/1 Fredoka;color:rgba(224,160,60,.22);position:absolute;right:14px;top:30px}
+.dos h3{font-size:44px;line-height:1.05;margin-top:120px}
+.dos .by{font:700 20px Nunito;letter-spacing:.14em;color:rgba(244,239,228,.6);margin:10px 0 auto;text-transform:uppercase}
+.dos .bw{border-top:2px dashed var(--line);padding-top:22px;font:600 25px/1.35 Nunito;color:var(--cream)}
+.dos .bw b{display:block;color:var(--gold);font:800 18px Nunito;letter-spacing:.28em;margin-bottom:8px}
+.dos.us{background:linear-gradient(170deg,var(--teal),#0f4a50);border-color:var(--gold)}
+.dos.us .mono{color:rgba(244,239,228,.2)}
+
+/* S4 */
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.pil{background:linear-gradient(180deg,rgba(24,106,114,.55),rgba(14,26,51,.2));border:2px solid var(--line);border-radius:26px;padding:44px 40px;height:510px;position:relative;overflow:hidden}
+.pil .n{font:700 150px/1 Fredoka;color:rgba(224,160,60,.2);position:absolute;right:26px;top:6px}
+.pil small{font:800 20px Nunito;letter-spacing:.3em;color:var(--gold)}
+.pil h3{font-size:52px;line-height:1.08;margin:18px 0 22px;max-width:420px}
+.pil p{font-size:28px;line-height:1.45;color:rgba(244,239,228,.88);font-weight:600}
+.pil .lock{position:absolute;left:40px;bottom:34px;font:800 18px Nunito;letter-spacing:.28em;color:var(--sah)}
+.rl{display:flex;gap:16px;margin-top:40px;flex-wrap:wrap;align-items:center}
+.rl span{padding:12px 24px;border-radius:12px;background:rgba(44,143,95,.2);border:2px solid var(--sah);font:700 24px Nunito;color:#bfe9d1}
+.rl b{font:800 20px Nunito;letter-spacing:.3em;color:var(--gold);margin-right:10px}
+
+/* S5 */
+.loop{display:flex;align-items:stretch;justify-content:space-between;position:relative;margin-top:30px}
+.node{width:300px;height:470px;border-radius:28px;background:linear-gradient(180deg,#173560,#0f2142);border:2px solid var(--line);padding:30px 26px;text-align:center;position:relative;transition:.5s}
+.node.hot{border-color:var(--gold);transform:translateY(-22px) scale(1.04);box-shadow:0 0 0 6px rgba(224,160,60,.18),0 30px 60px rgba(0,0,0,.45);background:linear-gradient(180deg,var(--teal),#0f4a50)}
+.node .ic{width:130px;height:130px;margin:0 auto 14px}
+.node h3{font-size:44px;color:var(--gold);letter-spacing:.06em}
+.node p{font:600 24px/1.35 Nunito;color:rgba(244,239,228,.88);margin-top:12px}
+.node kbd{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:700 20px Fredoka;letter-spacing:.1em;padding:6px 18px;border-radius:10px;background:var(--cream);color:var(--navy);white-space:nowrap;box-shadow:0 4px 0 #b9b2a0}
+.arr{align-self:center;font:700 56px Fredoka;color:var(--gold);opacity:.8}
+.back{margin-top:56px;display:flex;align-items:center;gap:22px;font:600 34px Fredoka;color:var(--cream)}
+.back svg{flex:0 0 auto;animation:spin 6s linear infinite}
+.back i{flex:1;height:4px;background:repeating-linear-gradient(90deg,var(--gold) 0 18px,transparent 18px 34px);opacity:.7}
+
+/* S6 */
+.feat{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:26px;height:580px}
+.ft{position:relative;border-radius:24px;overflow:hidden;border:2px solid var(--line);background:#173560;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .4s,border-color .4s}
+.ft:hover{transform:scale(1.03);border-color:var(--gold);z-index:3}
+.ft .im{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform 6s ease}
+.ft:hover .im{transform:scale(1.12)}
+.ft .tx{position:relative;padding:22px 26px 24px;background:linear-gradient(0deg,rgba(14,26,51,.97) 40%,rgba(14,26,51,.0))}
+.ft h3{font-size:36px;line-height:1.05}
+.ft p{font:600 21px/1.3 Nunito;color:rgba(244,239,228,.82);margin-top:6px}
+.ft.plain{background:linear-gradient(160deg,var(--teal),#0f2142)}
+.ft .mid{position:absolute;inset:0 0 120px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:20px}
+.ft .mid img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.fan{position:absolute;inset:0 0 120px}
+.fan img{position:absolute;left:50%;top:50%;width:170px;height:170px;object-fit:cover;border-radius:14px;border:4px solid var(--cream);background:var(--cream);transform-origin:50% 130%;box-shadow:0 10px 24px rgba(0,0,0,.4);transition:transform .6s}
+.ft:hover .fan img:nth-child(1){transform:translate(-50%,-62%) rotate(-24deg)}.ft:hover .fan img:nth-child(3){transform:translate(-50%,-62%) rotate(24deg)}
+.fan img:nth-child(1){transform:translate(-50%,-60%) rotate(-14deg)}.fan img:nth-child(2){transform:translate(-50%,-66%)}.fan img:nth-child(3){transform:translate(-50%,-60%) rotate(14deg)}
+.wave{position:absolute;left:0;right:0;top:0;bottom:120px;display:flex;align-items:center;justify-content:center;gap:8px}
+.wave i{width:12px;border-radius:8px;background:var(--gold);height:30px;animation:wv 1.1s ease-in-out infinite;animation-delay:calc(var(--k)*-.09s)}
+@keyframes wv{50%{height:150px}}
+
+/* S7 */
+.mon{display:grid;grid-template-columns:1fr 330px;gap:50px;height:740px}
+.crt{position:relative;border-radius:30px;background:#07101f;padding:20px;border:3px solid rgba(244,239,228,.2);box-shadow:0 0 0 10px #0b1730,0 40px 90px rgba(0,0,0,.6),inset 0 0 60px rgba(24,106,114,.3);display:flex;flex-direction:column}
+.tabs{display:flex;gap:10px;margin-bottom:14px}
+.tab{padding:8px 24px;border-radius:30px;border:2px solid var(--line);background:transparent;color:var(--cream);font:700 20px Fredoka;letter-spacing:.14em;cursor:pointer}
+.tab.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.tabs .sp{flex:1}
+.view{position:relative;flex:1;border-radius:14px;overflow:hidden;background:#000}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.gate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(14,26,51,.55);backdrop-filter:blur(2px);cursor:pointer;font:700 38px Fredoka;text-align:center}
+.gate small{font:700 20px Nunito;letter-spacing:.2em;opacity:.8}
+.gate.hide{display:none}
+.car{position:absolute;inset:0;display:none}
+.car.show{display:block}
+.car img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity 1s,transform 5s linear}
+.car img.on{opacity:1;transform:scale(1)}
+.car .cap{position:absolute;left:0;right:0;bottom:0;padding:70px 34px 24px;background:linear-gradient(0deg,rgba(14,26,51,.92),transparent);font:600 34px Fredoka}
+.side{display:flex;flex-direction:column;gap:24px;justify-content:center}
+.side .p{font-size:26px}
+.side .btn{justify-content:center;font-size:27px;padding:20px 24px}
+.th{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.th img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;opacity:.55;cursor:pointer;border:2px solid transparent;transition:.3s}
+.th img.on,.th img:hover{opacity:1;border-color:var(--gold)}
+
+/* S8 */
+.road{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:90px}
+.road:before{content:"";position:absolute;left:0;right:0;top:-44px;height:8px;border-radius:6px;background:rgba(244,239,228,.14)}
+.road:after{content:"";position:absolute;left:0;top:-44px;height:8px;border-radius:6px;background:linear-gradient(90deg,var(--sah),var(--gold));width:0;transition:width 2.6s .6s cubic-bezier(.3,.7,.2,1)}
+.slide.on .road:after{width:36%}
+.stg{position:relative;border-radius:26px;padding:44px 42px;height:520px;border:2px solid var(--line);background:linear-gradient(180deg,rgba(23,53,96,.8),rgba(14,26,51,.5))}
+.stg:before{content:"";position:absolute;left:46px;top:-58px;width:30px;height:30px;border-radius:50%;background:var(--navy);border:6px solid var(--line)}
+.stg.done{border-color:var(--sah)}.stg.done:before{background:var(--sah);border-color:var(--cream)}
+.stg.next{border-color:var(--gold);box-shadow:0 0 50px rgba(224,160,60,.15)}.stg.next:before{background:var(--gold);border-color:var(--cream);animation:blink 1.6s infinite}
+.stg small{font:800 20px Nunito;letter-spacing:.3em;color:var(--gold)}
+.stg h3{font-size:50px;line-height:1.08;margin:12px 0 22px}
+.stg ul{list-style:none;font:600 27px/1.4 Nunito;color:rgba(244,239,228,.9)}
+.stg li{padding-left:34px;position:relative;margin-bottom:12px}
+.stg li:before{content:"";position:absolute;left:4px;top:13px;width:14px;height:14px;transform:rotate(45deg);background:var(--gold)}
+.stat{position:absolute;right:30px;top:34px;padding:8px 20px;border-radius:30px;font:700 20px Fredoka;letter-spacing:.2em;color:#fff}
+.done .stat{background:var(--sah)}.next .stat{background:var(--gold);color:var(--navy)}.fut .stat{background:rgba(244,239,228,.18)}
+
+/* S9 */
+.cred{display:grid;grid-template-columns:.95fr 1.05fr;gap:80px;height:100%}
+.play{background:linear-gradient(160deg,var(--teal),#0f3a44);border-radius:32px;padding:56px;border:2px solid rgba(244,239,228,.25);position:relative;overflow:hidden;align-self:start}
+.play h2{font-size:84px;margin-bottom:20px}
+.url{display:block;margin:22px 0 34px;padding:22px 28px;border-radius:16px;background:rgba(5,11,24,.55);border:2px dashed var(--gold);font:700 36px Fredoka;color:var(--gold);word-break:break-all;letter-spacing:.03em}
+.play .rosette{right:-210px;top:-210px;width:560px;height:560px;opacity:.22}
+.team{display:flex;flex-direction:column;gap:20px}
+.mem{display:flex;align-items:center;gap:26px;padding:22px 30px;border-radius:20px;background:rgba(23,53,96,.7);border:2px solid var(--line)}
+.mem .av{width:78px;height:78px;border-radius:50%;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font:700 40px Fredoka;flex:0 0 auto}
+.mem b{font:600 38px Fredoka;display:block;line-height:1.1}
+.mem span{font:600 25px Nunito;color:rgba(244,239,228,.8)}
+.mem em{font-style:normal;color:var(--gold);font-size:20px;letter-spacing:.1em}
+.foot{margin-top:34px;font:600 24px/1.5 Nunito;color:rgba(244,239,228,.75)}
+.foot b{color:var(--cream)}
+
+/* notes */
+#notes{position:absolute;left:110px;right:110px;bottom:92px;z-index:40;padding:26px 34px;border-radius:20px;background:rgba(5,11,24,.94);border:2px solid var(--gold);font:600 28px/1.45 Nunito;transform:translateY(40px);opacity:0;pointer-events:none;transition:.4s}
+#notes.on{transform:none;opacity:1}
+#notes b{display:block;color:var(--gold);font:800 18px Nunito;letter-spacing:.3em;margin-bottom:8px}
+#help{position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(5,11,24,.82)}
+#help.on{display:flex}
+#help div{background:var(--navy2);border:2px solid var(--gold);border-radius:24px;padding:44px 60px;font:600 28px/2 Nunito}
+#help kbd{display:inline-block;min-width:60px;text-align:center;padding:0 14px;margin-right:14px;border-radius:8px;background:var(--cream);color:var(--navy);font:700 24px Fredoka}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="pattern" width="1920" height="1080"><defs><pattern id="pt" width="140" height="140" patternUnits="userSpaceOnUse"><g fill="none" stroke="#F4EFE4" stroke-width="2"><rect x="30" y="30" width="80" height="80"/><rect x="30" y="30" width="80" height="80" transform="rotate(45 70 70)"/><circle cx="70" cy="70" r="14"/><path d="M0 70h30M110 70h30M70 0v30M70 110v30"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#pt)"/></svg>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+
+  <div class="chrome top"><span class="live"><i></i> SIARAN LANGSUNG // KAMPUNG SAH</span><span class="cnt"><b id="cn">01</b> / 09</span><button class="sfx off" id="sfxb" type="button">SFX OFF [M]</button></div>
+
+  <!-- 01 -->
+  <section class="slide" id="s1" data-note="Open here. Fiqh Adventure started as a Roblox game for KAFA students. This is the browser edition: no install, no account, runs on a school laptop, tablet or phone. Everything on screen is the live build.">
+    <div class="bg"></div><div class="sh"></div>
+    <svg class="rosette" viewBox="-100 -100 200 200" fill="none" stroke="#E0A03C" stroke-width=".5"><g id="ros"></g></svg>
+    <div class="in">
+      <div class="kick rv" style="--i:0">D_Blox x FlyHigh presents</div>
+      <h1 class="rv" style="--i:1">FIQH ADVENTURE<span>DUNIA UPKK</span></h1>
+      <div class="tag rv" style="--i:2">Learn ibadah, one prayer time at a time.</div>
+      <p class="p rv" style="--i:3">Step into Kampung Sah, a village that lives on a real prayer clock. Wash for wuduk, sit in class, collect knowledge cards, take a job and wave to the neighbours, all built around the UPKK Ibadah syllabus for ages 11 to 12.</p>
+      <div class="row rv" style="--i:4"><span class="badge"><i></i>LIVE BUILD</span><span>PLAYS IN ANY BROWSER</span><span>BAHASA MELAYU</span></div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="slide" id="s2" data-note="Quick facts. Platform is the open web, so a teacher can send a link. Genre is an open-world kampung roleplay, think a gentle Bloxburg, with the syllabus woven into daily life. Audience is KAFA students aged 11 to 12 studying the UPKK Ibadah topics.">
+    <div class="two">
+      <div>
+        <div class="kick rv" style="--i:0">Transmission 02</div>
+        <h2 class="rv" style="--i:1">THE <em>OVERVIEW</em></h2>
+        <div class="specs">
+          <div class="spec rv" style="--i:2"><small>PLATFORM</small><b>Web browser: desktop, tablet, phone</b></div>
+          <div class="spec rv" style="--i:3"><small>GENRE</small><b>Educational open-world kampung roleplay</b></div>
+          <div class="spec rv" style="--i:4"><small>DEVELOPER</small><b>D_Blox x FlyHigh</b></div>
+          <div class="spec rv" style="--i:5"><small>STATUS</small><b>Browser build playable now</b></div>
+          <div class="spec rv" style="--i:6"><small>AUDIENCE</small><b>KAFA students 11-12, UPKK Ibadah syllabus</b></div>
+        </div>
+      </div>
+      <figure class="polaroid rv" style="--i:3;width:760px;align-self:center"><img src="../img/cover_fardhu.png" alt="Kampung Sah from morning to night"><figcaption>Kampung Sah, from subuh to isyak</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="slide" id="s3" data-note="We borrowed the loops kids already love and pointed them at learning. Each card shows what we took. Kad Ilmu cards are earned by learning, never by chance, so there is no gacha anywhere.">
+    <div class="kick rv" style="--i:0">Transmission 03</div>
+    <h2 class="rv" style="--i:1">THE <em>INSPIRATIONS</em></h2>
+    <div class="cards5">
+      <div class="dos rv" style="--i:2"><span class="no">DOSSIER 01</span><span class="mono">B</span><h3>Welcome to Bloxburg</h3><div class="by">Life-sim roleplay</div><div class="bw"><b>BORROWED</b>Jobs, a home to decorate, a neighbourhood to roam</div></div>
+      <div class="dos rv" style="--i:3"><span class="no">DOSSIER 02</span><span class="mono">A</span><h3>Animal Crossing</h3><div class="by">Cosy village sim</div><div class="bw"><b>BORROWED</b>A village that follows the real clock and the day's rhythm</div></div>
+      <div class="dos rv" style="--i:4"><span class="no">DOSSIER 03</span><span class="mono">D</span><h3>Duolingo</h3><div class="by">Bite-size learning</div><div class="bw"><b>BORROWED</b>Short lessons, quizzes and daily streaks</div></div>
+      <div class="dos rv" style="--i:5"><span class="no">DOSSIER 04</span><span class="mono">K</span><h3>Pokemon cards</h3><div class="by">Collectible cards</div><div class="bw"><b>BORROWED</b>The joy of a collection: our Kad Ilmu, earned by learning only</div></div>
+      <div class="dos us rv" style="--i:6"><span class="no">DOSSIER 05</span><span class="mono">F</span><h3>Fiqh Adventure on Roblox</h3><div class="by">Where we began</div><div class="bw"><b>BORROWED</b>The cast, the syllabus and the village, rebuilt for the open web</div></div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="slide" id="s4" data-note="Three pillars. One: time in the game follows a real prayer-time clock. Two: all religious content is taken word for word from the book UPKK Itu Mudah: Skor 9A - Ibadah; nothing is invented. Three: child safety is designed in from day one, with the red lines listed at the bottom.">
+    <div class="kick rv" style="--i:0">Transmission 04</div>
+    <h2 class="rv" style="--i:1">WHAT MAKES IT <em>DIFFERENT</em></h2>
+    <div class="pillars">
+      <div class="pil rv" style="--i:2"><span class="n">01</span><small>01 // WAKTU</small><h3>A real prayer clock runs the day</h3><p>Azan sounds on schedule, each waktu opens and closes, and the village sky moves from subuh light to a lamp-lit isyak.</p><span class="lock">[ MASA SEBENAR ]</span></div>
+      <div class="pil rv" style="--i:3"><span class="n">02</span><small>02 // KITAB</small><h3>Learning straight from the book</h3><p>Lessons, quizzes and cards come verbatim from "UPKK Itu Mudah: Skor 9A - Ibadah". Arabic always appears as verified book images.</p><span class="lock">[ TERUS DARI BUKU ]</span></div>
+      <div class="pil rv" style="--i:4"><span class="n">03</span><small>03 // SELAMAT</small><h3>Built safe for 11-year-olds</h3><p>Nobody types anything, no one is ever shown praying, and a wrong answer is a gentle nudge, never a loss.</p><span class="lock">[ SELAMAT UNTUK KANAK-KANAK ]</span></div>
+    </div>
+    <div class="rl rv" style="--i:5"><b>RED LINES</b><span>No gacha</span><span>No text chat</span><span>Neutral failure</span><span>Verified Arabic images</span></div>
+  </section>
+
+  <!-- 05 -->
+  <section class="slide" id="s5" data-note="The core loop repeats every in-game day: azan opens a prayer window, the child does wuduk, the solat panel guides the prayer (the character never performs it), then lessons and work fill the hours between. Learning and work earn rewards; prayer itself never pays coins.">
+    <div class="kick rv" style="--i:0">Transmission 05</div>
+    <h2 class="rv" style="--i:1">THE <em>CORE LOOP</em></h2>
+    <div class="loop" id="loop">
+      <div class="node rv" style="--i:2"><svg class="ic" viewBox="0 0 100 100" fill="none" stroke="#E0A03C" stroke-width="5" stroke-linecap="round"><path d="M50 14c-18 0-30 14-30 30v12l-8 12h76l-8-12V44c0-16-12-30-30-30z"/><path d="M42 80a8 8 0 0016 0"/><path d="M14 30c4-8 8-12 14-16M86 30c-4-8-8-12-14-16"/></svg><h3>AZAN</h3><p>The village clock calls and a prayer window opens.</p><kbd>WAKTU MASUK</kbd></div>
+      <div class="arr">&rsaquo;</div>
+      <div class="node rv" style="--i:3"><svg class="ic" viewBox="0 0 100 100" fill="none" stroke="#E0A03C" stroke-width="5" stroke-linecap="round"><path d="M50 12C34 36 26 50 26 62a24 24 0 0048 0C74 50 66 36 50 12z"/><path d="M38 64a12 12 0 0012 12"/></svg><h3>WUDUK</h3><p>Walk to the paip and finish the steps in order.</p><kbd>[E] GUNAKAN</kbd></div>
+      <div class="arr">&rsaquo;</div>
+      <div class="node rv" style="--i:4"><svg class="ic" viewBox="0 0 100 100" fill="none" stroke="#E0A03C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 78h72M22 78V46a28 28 0 0156 0v32"/><path d="M50 18V8M40 50h20v28H40z"/></svg><h3>SOLAT</h3><p>Niat, rakaat counter and guide panels. The child only stands.</p><kbd>PANEL</kbd></div>
+      <div class="arr">&rsaquo;</div>
+      <div class="node rv" style="--i:5"><svg class="ic" viewBox="0 0 100 100" fill="none" stroke="#E0A03C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 24c14-6 28-6 38 4 10-10 24-10 38-4v54c-14-6-28-6-38 4-10-10-24-10-38-4z"/><path d="M50 28v54"/></svg><h3>BELAJAR</h3><p>Kelas KAFA, library quiz and the Kad Ilmu collection.</p><kbd>KELAS + KUIZ</kbd></div>
+      <div class="arr">&rsaquo;</div>
+      <div class="node rv" style="--i:6"><svg class="ic" viewBox="0 0 100 100" fill="none" stroke="#E0A03C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="34" width="72" height="48" rx="8"/><path d="M36 34V22h28v12M14 56h72"/><rect x="44" y="52" width="12" height="10" rx="2"/></svg><h3>KERJA</h3><p>Earn Syiling from honest work, then shop and decorate.</p><kbd>WASD / ARROWS</kbd></div>
+    </div>
+    <div class="back rv" style="--i:7"><svg width="60" height="60" viewBox="0 0 100 100" fill="none" stroke="#E0A03C" stroke-width="8" stroke-linecap="round"><path d="M80 50a30 30 0 10-10 22"/><path d="M82 30v22H60"/></svg><span>Repeat every in-game day</span><i></i><span style="color:var(--gold)">NEXT WAKTU</span></div>
+  </section>
+
+  <!-- 06 -->
+  <section class="slide" id="s6" data-note="Key features. Wuduk is a hands-on minigame. Kelas KAFA lessons are taught by Ustaz Hakim and Ustazah Aminah. Kad Ilmu cards are earned through lessons. Kuiz Perpustakaan is run by Kak Sofia. Money comes from work only. Voices are Malay text-to-speech made with ElevenLabs.">
+    <div class="kick rv" style="--i:0">Transmission 06</div>
+    <h2 class="rv" style="--i:1;margin-bottom:28px">KEY <em>FEATURES</em></h2>
+    <div class="feat">
+      <div class="ft rv" style="--i:2"><div class="im" style="background-image:url(../img/cover_hadas.png)"></div><div class="tx"><h3>Wuduk minigame</h3><p>Hands-on steps at the village paip</p></div></div>
+      <div class="ft rv" style="--i:3"><div class="im" style="background-image:url(assets/s_sekolah.jpg)"></div><div class="tx"><h3>Kelas KAFA</h3><p>Syllabus lessons with the ustaz</p></div></div>
+      <div class="ft plain rv" style="--i:4"><div class="fan"><img src="../img/kad_hadas_kecil_01.png" alt=""><img src="../img/kad_solat_fardhu_01.png" alt=""><img src="../img/kad_baligh_01.png" alt=""></div><div class="tx" style="margin-top:auto;position:absolute;left:0;right:0;bottom:0"><h3>Kad Ilmu</h3><p>Collect cards by learning, never by luck</p></div></div>
+      <div class="ft rv" style="--i:5"><div class="im" style="background-image:url(../img/cover_kamus.png)"></div><div class="tx"><h3>Kuiz Perpustakaan</h3><p>Quiz the library, gently when wrong</p></div></div>
+      <div class="ft plain rv" style="--i:6"><div class="mid"><img src="../img/app_kerja.png" alt=""><img src="../img/app_pakaian.png" alt=""></div><div class="tx" style="position:absolute;left:0;right:0;bottom:0"><h3>Jobs &amp; Syiling</h3><p>Fixed pay for honest work</p></div></div>
+      <div class="ft plain rv" style="--i:7"><div class="mid"><img src="../img/app_peta.png" alt=""><img src="../img/app_kamus.png" alt=""><img src="../img/app_kenderaan.png" alt=""><img src="../img/app_solat.png" alt=""></div><div class="tx" style="position:absolute;left:0;right:0;bottom:0"><h3>House, shop, phone, map</h3><p>A whole kampung to live in</p></div></div>
+      <div class="ft plain rv" style="--i:8"><div class="wave" id="wave"></div><div class="tx" style="position:absolute;left:0;right:0;bottom:0"><h3>Malay voice acting</h3><p>Narrated in Bahasa Melayu with ElevenLabs</p></div></div>
+      <div class="ft rv" style="--i:9"><div class="im" style="background-image:url(assets/s_malam.jpg)"></div><div class="tx"><h3>Day and night</h3><p>Sunset glow, lamp-lit isyak</p></div></div>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section class="slide" id="s7" data-note="This monitor is the real game, running live in an iframe. Click the screen to take control, or press Play in Browser to open it full size. The Screenshots tab is a fallback if the live game is slow on this machine. If the arrow keys steer the game instead of the deck, click Release control.">
+    <div class="kick rv" style="--i:0">Transmission 07 // gameplay monitor</div>
+    <div class="mon rv" style="--i:1">
+      <div class="crt">
+        <div class="tabs"><button class="tab on" data-t="live" type="button">LIVE GAME</button><button class="tab" data-t="shots" type="button">SCREENSHOTS</button><span class="sp"></span><button class="tab" id="rel" type="button" style="display:none">RELEASE CONTROL</button></div>
+        <div class="view">
+          <iframe id="game" title="Fiqh Adventure live build" allow="autoplay; fullscreen"></iframe>
+          <div class="gate" id="gate"><span>CLICK TO TAKE CONTROL</span><small>LIVE BUILD // WASD OR ARROWS TO WALK, E TO USE</small></div>
+          <div class="car" id="car"></div>
+        </div>
+      </div>
+      <div class="side">
+        <p class="p">The real game, running inside this slide.</p>
+        <a class="btn" href="../index.html" target="_blank" rel="noopener">PLAY IN BROWSER</a>
+        <div class="th" id="th"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section class="slide" id="s8" data-note="Stage 1 is done: a playable vertical slice in the browser. Next we build a teacher dashboard for classrooms and add more syllabus topics, starting with Hijri events. After that, a full release and a pilot with real KAFA classes.">
+    <div class="kick rv" style="--i:0">Transmission 08</div>
+    <h2 class="rv" style="--i:1">THE <em>ROADMAP</em></h2>
+    <div class="road">
+      <div class="stg done rv" style="--i:2"><span class="stat">DONE</span><small>STAGE 01</small><h3>Browser vertical slice</h3><ul><li>Open-world Kampung Sah</li><li>Wuduk, solat panels, Kelas KAFA</li><li>Kad Ilmu, quiz, jobs, house, phone</li></ul></div>
+      <div class="stg next rv" style="--i:3"><span class="stat">NEXT</span><small>STAGE 02</small><h3>Classroom ready</h3><ul><li>Teacher dashboard</li><li>More syllabus topics</li><li>Hijri events</li></ul></div>
+      <div class="stg fut rv" style="--i:4"><span class="stat">FUTURE</span><small>STAGE 03</small><h3>Full release</h3><ul><li>Complete UPKK Ibadah coverage</li><li>School pilot with KAFA classes</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section class="slide" id="s9" data-note="Close on the link. Anyone can play now. Roles marked (sahkan) are not yet confirmed with each person, so confirm before the deck goes outside the team. The book credit is required wherever the content is shown.">
+    <div class="cred">
+      <div>
+        <div class="kick rv" style="--i:0">Transmission 09 // end of siaran</div>
+        <div class="play rv" style="--i:1">
+          <svg class="rosette" viewBox="-100 -100 200 200" fill="none" stroke="#F4EFE4" stroke-width=".6"><g class="ros2"></g></svg>
+          <h2>PLAY NOW</h2>
+          <p class="p">Open the build on any laptop, tablet or phone. No install, no sign-in.</p>
+          <span class="url" id="url">/index.html</span>
+          <a class="btn" href="../index.html">PLAY IN BROWSER</a>
+        </div>
+      </div>
+      <div>
+        <div class="team">
+          <h2 class="rv" style="--i:1;font-size:84px;margin-bottom:24px">THE <em>TEAM</em></h2>
+          <div class="mem rv" style="--i:2"><div class="av">F</div><div><b>Faris</b><span>Lead developer <em>(sahkan)</em></span></div></div>
+          <div class="mem rv" style="--i:3"><div class="av">D</div><div><b>Danial</b><span>Content: kelas &amp; ilmu <em>(sahkan)</em></span></div></div>
+          <div class="mem rv" style="--i:4"><div class="av">S</div><div><b>Syakir</b><span>Solat &amp; spine <em>(sahkan)</em></span></div></div>
+        </div>
+        <p class="foot rv" style="--i:5">Content from the book <b>"UPKK Itu Mudah: Skor 9A - Ibadah"</b>.<br>D_Blox x FlyHigh. Built with <b>Three.js</b> and Vite. Malay voices by ElevenLabs.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="vig"></div>
+  <div id="notes"><b>SPEAKER NOTES [N]</b><span id="nt"></span></div>
+  <div id="help"><div><kbd>&larr;</kbd><kbd>&rarr;</kbd> or click: navigate<br><kbd>1</kbd>-<kbd>9</kbd> jump to slide<br><kbd>F</kbd> fullscreen &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>N</kbd> notes &nbsp; <kbd>?</kbd> this help</div></div>
+  <div class="chrome bot"><span class="hint">[&larr;][&rarr;] NAVIGATE &nbsp; [1-9] JUMP &nbsp; [F] FULLSCREEN &nbsp; [N] NOTES</span><div class="dots" id="dots"></div><span class="hint" id="ttl">&nbsp;</span></div>
+</div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const st=$('#stage'),slides=$$('.slide'),N=slides.length,titles=['TITLE','OVERVIEW','INSPIRATIONS','DIFFERENT','CORE LOOP','FEATURES','MONITOR','ROADMAP','CREDITS'];
+let cur=-1,sfx=false,ac=null;
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`scale(${s}) translate(-50%,-50%)`;st.style.transformOrigin='0 0';st.style.left='50%';st.style.top='50%';st.style.transform=`translate(${-960*s}px,${-540*s}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+// rosettes (geometry only)
+function ros(g,n){let h='';for(let i=0;i<n;i++){const a=i*(90/n);h+=`<rect x="-60" y="-60" width="120" height="120" transform="rotate(${a})"/>`}h+='<circle r="70"/><circle r="40"/><circle r="12"/>';for(let i=0;i<8;i++)h+=`<path d="M0 0L${95*Math.cos(i*Math.PI/4)} ${95*Math.sin(i*Math.PI/4)}" opacity=".5"/>`;g.innerHTML=h}
+ros($('#ros'),6);ros($('.ros2'),5);
+
+// dots, wave, carousel
+$('#dots').innerHTML=slides.map((_,i)=>`<span data-i="${i}"></span>`).join('');
+$('#wave').innerHTML=Array.from({length:22},(_,k)=>`<i style="--k:${k}"></i>`).join('');
+$('#url').textContent=new URL('../index.html',location.href).href.replace(/^https?:\/\//,'');
+const shots=[['s_masjid.jpg','Masjid Kampung Sah at sunset'],['s_masjid_wide.jpg','The kampung from the road'],['s_wuduk.jpg','Tempat Wuduk'],['s_sekolah.jpg','Sekolah Kampung Sah'],['s_padang.jpg','Padang and the village centre'],['s_malam.jpg','Isyak: lamps come on']];
+$('#car').innerHTML=shots.map((s,i)=>`<img src="assets/${s[0]}" alt="${s[1]}" data-i="${i}">`).join('')+'<div class="cap" id="cap"></div>';
+$('#th').innerHTML=shots.map((s,i)=>`<img src="assets/${s[0]}" alt="" data-i="${i}">`).join('');
+let ci=0,ct=null;
+function showShot(i){ci=i;$$('#car img').forEach((e,k)=>e.classList.toggle('on',k==i));$$('#th img').forEach((e,k)=>e.classList.toggle('on',k==i));$('#cap').textContent=shots[i][1]}
+$('#th').addEventListener('click',e=>{if(e.target.dataset.i!=null){setTab('shots');showShot(+e.target.dataset.i)}});
+function setTab(t){$$('.tab[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('#car').classList.toggle('show',t=='shots');
+ const g=$('#game');clearInterval(ct);
+ if(t=='shots'){showShot(ci);ct=setInterval(()=>showShot((ci+1)%shots.length),3500)}}
+$$('.tab[data-t]').forEach(b=>b.onclick=e=>{e.stopPropagation();setTab(b.dataset.t)});
+$('#gate').onclick=e=>{e.stopPropagation();$('#gate').classList.add('hide');$('#rel').style.display='';$('#game').focus();try{$('#game').contentWindow.focus()}catch(_){}};
+$('#rel').onclick=e=>{e.stopPropagation();$('#gate').classList.remove('hide');$('#rel').style.display='none';window.focus();document.activeElement.blur()};
+
+// sfx
+function beep(f,d=.09,v=.05){if(!sfx)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(_){}}
+function setSfx(v){sfx=v;const b=$('#sfxb');b.textContent='SFX '+(v?'ON':'OFF')+' [M]';b.classList.toggle('off',!v);beep(660)}
+$('#sfxb').onclick=e=>{e.stopPropagation();setSfx(!sfx)};
+
+// loop highlight
+let lt=null;function loopOn(on){clearInterval(lt);const n=$$('#loop .node');n.forEach(x=>x.classList.remove('hot'));if(!on)return;let k=0;const f=()=>{n.forEach((x,i)=>x.classList.toggle('hot',i==k%n.length));beep(440+(k%n.length)*110,.12);k++};setTimeout(f,1400);lt=setInterval(f,1700)}
+
+function go(i){
+  i=Math.max(0,Math.min(N-1,i));if(i===cur)return;
+  const prev=cur;cur=i;
+  slides.forEach((s,k)=>s.classList.toggle('on',k==i));
+  $('#cn').textContent=String(i+1).padStart(2,'0');
+  $$('#dots span').forEach((d,k)=>d.classList.toggle('on',k==i));
+  $('#ttl').textContent=titles[i];$('#nt').textContent=slides[i].dataset.note||'';
+  history.replaceState(null,'','#'+(i+1));
+  loopOn(i==4);
+  const g=$('#game');if(i==6){if(!g.src||g.src==='about:blank')g.src='../index.html';setTab($('.tab.on').dataset.t)}else{clearInterval(ct);if(prev==6){$('#gate').classList.remove('hide');$('#rel').style.display='none'}}
+  if(prev>=0)beep(520+i*40);
+}
+const next=()=>go(cur+1),back=()=>go(cur-1);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+  if(k=='ArrowRight'||k=='PageDown'||k==' '||k=='Enter'){e.preventDefault();next()}
+  else if(k=='ArrowLeft'||k=='PageUp'||k=='Backspace'){e.preventDefault();back()}
+  else if(k=='Home')go(0);else if(k=='End')go(N-1);
+  else if(/^[1-9]$/.test(k))go(+k-1);
+  else if(k=='f'||k=='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
+  else if(k=='m'||k=='M')setSfx(!sfx);
+  else if(k=='n'||k=='N')$('#notes').classList.toggle('on');
+  else if(k=='?'||k=='h')$('#help').classList.toggle('on');
+  else if(k=='Escape')$('#help').classList.remove('on');
+});
+st.addEventListener('click',e=>{
+  if(e.target.closest('a,button,.gate,.th,.crt,#dots,#help'))return;
+  e.shiftKey||e.clientX<innerWidth*.22?back():next();
+});
+$('#dots').addEventListener('click',e=>{if(e.target.dataset.i!=null)go(+e.target.dataset.i)});
+$('#help').onclick=()=>$('#help').classList.remove('on');
+
+// ambient: drifting gold motes + lantern glows
+const cv=$('#fx'),c=cv.getContext('2d'),P=Array.from({length:70},()=>({x:Math.random()*1920,y:Math.random()*1080,r:1+Math.random()*3.5,v:6+Math.random()*18,p:Math.random()*6.28,a:.15+Math.random()*.5}));
+let t0=performance.now();
+(function loop(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;c.clearRect(0,0,1920,1080);
+ for(const p of P){p.y-=p.v*dt;p.p+=dt*.9;p.x+=Math.sin(p.p)*14*dt;if(p.y<-10){p.y=1090;p.x=Math.random()*1920}
+  const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*5);g.addColorStop(0,`rgba(224,160,60,${p.a})`);g.addColorStop(1,'rgba(224,160,60,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,p.r*5,0,6.283);c.fill()}
+ requestAnimationFrame(loop)})(t0);
+
+const fromHash=()=>{const h=parseInt(location.hash.slice(1));go(h>=1&&h<=N?h-1:0)};addEventListener("hashchange",fromHash);fromHash();
+})();
+</script>
+</body>
+</html>

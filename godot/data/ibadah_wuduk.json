@@ -1,0 +1,104 @@
+{
+ "NIAT": {
+  "arab": "wuduk",
+  "rumi": "Nawaitul wudhu-a lillaahi ta'aalaa",
+  "makna": "Sahaja aku berwuduk kerana Allah Taala."
+ },
+ "REPEAT_SPEED": 1.5,
+ "STEPS": [
+  {
+   "key": "NIAT",
+   "label": "NIAT",
+   "subtitle": "Berniat di dalam hati",
+   "showNiat": true,
+   "isSuccess": false,
+   "actions": [
+    {
+     "prompt": "Niat",
+     "caption": "Berniat di dalam hati",
+     "reps": 1
+    }
+   ]
+  },
+  {
+   "key": "MUKA",
+   "label": "BASUH MUKA",
+   "subtitle": "Basuh seluruh muka · 3 kali",
+   "showNiat": false,
+   "isSuccess": false,
+   "actions": [
+    {
+     "prompt": "Basuh",
+     "caption": "Muka",
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "key": "TANGAN",
+   "label": "BASUH TANGAN",
+   "subtitle": "Basuh dua tangan hingga siku · 3 kali",
+   "showNiat": false,
+   "isSuccess": false,
+   "actions": [
+    {
+     "prompt": "Basuh",
+     "caption": "Tangan kanan",
+     "reps": 3
+    },
+    {
+     "prompt": "Basuh",
+     "caption": "Tangan kiri",
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "key": "KEPALA",
+   "label": "SAPU KEPALA",
+   "subtitle": "Sapu sebahagian kepala · 3 kali",
+   "showNiat": false,
+   "isSuccess": false,
+   "actions": [
+    {
+     "prompt": "Sapu",
+     "caption": "Kepala",
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "key": "KAKI",
+   "label": "BASUH KAKI",
+   "subtitle": "Basuh dua kaki hingga buku lali · 3 kali",
+   "showNiat": false,
+   "isSuccess": false,
+   "actions": [
+    {
+     "prompt": "Basuh",
+     "caption": "Kaki kanan",
+     "reps": 3
+    },
+    {
+     "prompt": "Basuh",
+     "caption": "Kaki kiri",
+     "reps": 3
+    }
+   ]
+  },
+  {
+   "key": "TERTIB",
+   "label": "TERTIB",
+   "subtitle": "Tertib · mengikut susunan",
+   "showNiat": false,
+   "isSuccess": true,
+   "actions": [
+    {
+     "prompt": "Selesai",
+     "caption": "Tertib · mengikut susunan",
+     "reps": 1
+    }
+   ]
+  }
+ ]
+}

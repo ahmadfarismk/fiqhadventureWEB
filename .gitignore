@@ -1,0 +1,16 @@
+# This folder also holds the Roblox project. Only the web/Godot edition goes to the fiqhadventureWEB repo.
+/*
+!/.gitignore
+!/README.md
+!/godot/
+!/web/
+!/server/
+!/docs-web/
+godot/.godot/
+build/
+web/node_modules/
+web/dist/
+*.import.tmp
+godot/.godot/
+build/
+web/public/img/

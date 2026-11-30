@@ -1,0 +1,11 @@
+{
+  "name": "fiqh-adventure-relay",
+  "version": "1.0.0",
+  "description": "Tiny WebSocket room relay for Fiqh Adventure: Dunia UPKK (Main Bersama)",
+  "main": "index.js",
+  "scripts": { "start": "node index.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": { "ws": "^8.18.0" }
+}

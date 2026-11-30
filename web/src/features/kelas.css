@@ -1,0 +1,83 @@
+/* Ibadah features: shared look (kelas, kuiz, kamus, kad ilmu, wuduk, solat). Brand colours; type scale 22 / 16 / 16 bold / 13 only. */
+.ib-flow { display: flex; flex-direction: column; gap: 12px; min-height: 280px; }
+.ib-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ib-who { background: var(--primary); color: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: var(--f13); }
+.ib-tag { font-size: var(--f13); font-weight: 800; color: var(--batal); text-transform: uppercase; letter-spacing: .04em; }
+.ib-prog { font-size: var(--f13); color: var(--batal); font-weight: 700; margin-left: auto; }
+.ib-pic { width: 100%; display: grid; place-items: center; background: #fff; border-radius: 16px; padding: 8px; }
+.ib-pic img { max-width: 100%; max-height: 38vh; object-fit: contain; border-radius: 10px; display: block; }
+.ib-pic.small img { max-height: 160px; }
+.ib-say { background: #fff; border: 3px solid var(--primary); border-radius: 18px; padding: 14px 16px; font-size: var(--f16); font-weight: 800; line-height: 1.5; }
+.ib-say.gated { color: var(--batal); border-color: var(--batal); }
+.ib-extra { font-size: var(--f13); color: var(--batal); font-weight: 700; margin-top: 6px; }
+.ib-dalil { background: #fff; border-radius: 14px; padding: 8px 12px; text-align: center; }
+.ib-dalil .tr { font-size: var(--f16); font-weight: 700; margin: 6px 0 2px; }
+.ib-dalil .rj { font-size: var(--f13); color: var(--batal); font-weight: 800; }
+.ib-rumi { font-size: var(--f16); font-style: italic; margin: 4px 0; }
+.ib-row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
+.ib-row.between { justify-content: space-between; align-items: center; }
+.ib-hint { min-height: 20px; font-size: var(--f13); font-weight: 800; color: var(--batal); }
+.ib-hint.sah { color: var(--sah); }
+
+/* answer buttons: big tap targets; wrong = neutral grey-blue, never red (red line 6) */
+.ib-opts { display: grid; gap: 10px; }
+.ib-opt { font: 700 var(--f16) var(--font); text-align: left; background: #fff; border: 3px solid #e2dccd; border-radius: 14px; padding: 12px 16px; cursor: pointer; min-height: 56px; display: flex; align-items: center; gap: 12px; color: var(--text); }
+.ib-opt:hover { border-color: var(--primary); }
+.ib-opt.sah { border-color: var(--sah); background: #e3f3ea; pointer-events: none; }
+.ib-opt.batal { border-color: var(--batal); background: #eceff3; color: var(--batal); animation: ib-shake .3s; }
+.ib-opt.off { opacity: .55; pointer-events: none; }
+.ib-opt .n { background: var(--navy); color: #fff; border-radius: 10px; min-width: 30px; height: 30px; display: grid; place-items: center; font-size: var(--f16); font-weight: 800; flex: none; }
+@keyframes ib-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* lesson picker */
+.ib-sec { font-size: var(--f16); font-weight: 800; color: var(--primary); margin: 10px 0 6px; }
+.ib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.ib-card { background: #fff; border: 3px solid #e2dccd; border-radius: 16px; overflow: hidden; cursor: pointer; text-align: left; padding: 0; font: 700 var(--f16) var(--font); color: var(--text); display: flex; flex-direction: column; }
+.ib-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.ib-card .pic { height: 96px; background: var(--primary); display: grid; place-items: center; overflow: hidden; }
+.ib-card .pic img { width: 100%; height: 100%; object-fit: cover; }
+.ib-card .t { padding: 8px 12px 2px; font-weight: 800; line-height: 1.25; }
+.ib-card .s { padding: 0 12px 10px; font-size: var(--f13); color: var(--batal); font-weight: 700; }
+.ib-card.done { border-color: var(--sah); }
+.ib-card .s .ok { color: var(--sah); font-weight: 800; }
+
+/* chips */
+.ib-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ib-chip { font: 800 var(--f13) var(--font); border: 3px solid #e2dccd; background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; color: var(--text); min-height: 40px; }
+.ib-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* summary */
+.ib-sum { text-align: center; display: grid; gap: 10px; justify-items: center; }
+.ib-stars { font-size: var(--f22); letter-spacing: 6px; color: var(--lamp); }
+.ib-cardsrow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ib-mini { width: 108px; background: #fff; border-radius: 12px; padding: 6px; font-size: var(--f13); font-weight: 800; box-shadow: 0 3px 0 #d6cfbd; }
+.ib-mini img { width: 100%; border-radius: 8px; display: block; }
+.ib-badge { background: var(--lamp); color: var(--navy); border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: var(--f16); }
+
+/* sort / order / padan */
+.ib-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ib-bigcard { background: var(--lamp); color: var(--navy); border-radius: 18px; padding: 16px; font-size: var(--f16); font-weight: 800; text-align: center; box-shadow: 0 4px 0 #a8752a; }
+.ib-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ib-cols .ib-opt { min-height: 52px; font-size: var(--f16); }
+.ib-opt.pick { border-color: var(--lamp); background: #fff6df; }
+
+/* eja (spelling tiles) */
+.ib-slots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.ib-slot { width: 46px; height: 54px; border-radius: 10px; border: 3px dashed var(--batal); display: grid; place-items: center; font-size: var(--f22); font-weight: 800; background: #fff; }
+.ib-slot.fill { border-style: solid; border-color: var(--primary); }
+.ib-slot.hint { border-color: var(--lamp); color: #a8752a; }
+.ib-tiles { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.ib-tile { width: 54px; height: 54px; border-radius: 12px; border: none; background: var(--lamp); color: var(--navy); font: 800 var(--f22) var(--font); cursor: pointer; box-shadow: 0 4px 0 #a8752a; }
+.ib-tile:active { transform: translateY(2px); }
+.ib-tile.used { visibility: hidden; }
+
+/* QA W-006: the touch joystick floated above panels/dialogs and covered their text on phones. Hide it while any modal or dialog is open. */
+body:has(.modal-back, .dialog) .joy-zone { visibility: hidden; pointer-events: none; }
+
+/* QA W-006: on phone/narrow widths the objective pill and toasts sat on top of the top-left chips and the minimap.
+   Objective goes under the chip column (left of the minimap), toasts under the minimap. Proposal: move into ui/style.css. */
+@media (max-width: 700px) {
+  #ui .slot-topCenter { top: 130px; left: 12px; transform: none; align-items: flex-start; }
+  #ui .slot-topCenter .objective { max-width: calc(100vw - 190px); font-size: var(--f13); padding: 6px 12px; border-radius: 18px; }
+  #ui .toasts { top: 252px; max-width: calc(100vw - 24px); }
+}

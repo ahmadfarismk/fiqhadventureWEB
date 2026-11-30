@@ -1,0 +1,475 @@
+{
+ "JOBS": {
+  "sapu": {
+   "id": "sapu",
+   "label": "Tukang Sapu",
+   "icon": "🧹",
+   "pay": 25,
+   "minSeconds": 12,
+   "levels": [
+    {
+     "shifts": 0,
+     "mult": 1,
+     "title": "Pelatih"
+    },
+    {
+     "shifts": 5,
+     "mult": 1.1,
+     "title": "Tukang Sapu"
+    },
+    {
+     "shifts": 12,
+     "mult": 1.2,
+     "title": "Tukang Sapu Mahir"
+    },
+    {
+     "shifts": 22,
+     "mult": 1.35,
+     "title": "Penyelia Kebersihan"
+    },
+    {
+     "shifts": 35,
+     "mult": 1.5,
+     "title": "Ketua Kebersihan Kampung"
+    }
+   ]
+  },
+  "pustaka": {
+   "id": "pustaka",
+   "label": "Pustakawan",
+   "icon": "📚",
+   "pay": 30,
+   "minSeconds": 20,
+   "units": 8,
+   "levels": [
+    {
+     "shifts": 0,
+     "mult": 1,
+     "title": "Pembantu Perpustakaan"
+    },
+    {
+     "shifts": 5,
+     "mult": 1.1,
+     "title": "Pustakawan"
+    },
+    {
+     "shifts": 12,
+     "mult": 1.2,
+     "title": "Pustakawan Kanan"
+    },
+    {
+     "shifts": 22,
+     "mult": 1.35,
+     "title": "Penjaga Koleksi"
+    },
+    {
+     "shifts": 35,
+     "mult": 1.5,
+     "title": "Ketua Pustakawan"
+    }
+   ]
+  },
+  "baju": {
+   "id": "baju",
+   "label": "Pembantu Kedai Baju",
+   "icon": "👕",
+   "pay": 35,
+   "minSeconds": 15,
+   "units": 3,
+   "levels": [
+    {
+     "shifts": 0,
+     "mult": 1,
+     "title": "Pelatih Kedai"
+    },
+    {
+     "shifts": 5,
+     "mult": 1.1,
+     "title": "Pembantu Kedai Baju"
+    },
+    {
+     "shifts": 12,
+     "mult": 1.2,
+     "title": "Penasihat Pakaian"
+    },
+    {
+     "shifts": 22,
+     "mult": 1.35,
+     "title": "Penyelia Kedai"
+    },
+    {
+     "shifts": 35,
+     "mult": 1.5,
+     "title": "Pengurus Kedai Baju"
+    }
+   ]
+  }
+ },
+ "PELANGGAN": [
+  {
+   "frame": "lelaki",
+   "nama": "Pak Hassan",
+   "sebab": "nak ke masjid untuk solat Jumaat"
+  },
+  {
+   "frame": "perempuan",
+   "nama": "Kak Aisyah",
+   "sebab": "nak ke kenduri di rumah jiran"
+  },
+  {
+   "frame": "lelaki",
+   "nama": "Adik Amir",
+   "sebab": "nak ke kelas mengaji"
+  },
+  {
+   "frame": "perempuan",
+   "nama": "Mak Cik Salmah",
+   "sebab": "nak ke pasar pagi"
+  },
+  {
+   "frame": "perempuan",
+   "nama": "Nurul",
+   "sebab": "nak ke sekolah agama"
+  },
+  {
+   "frame": "lelaki",
+   "nama": "Encik Razak",
+   "sebab": "nak ke majlis ilmu"
+  }
+ ],
+ "PUSTAKA": {
+  "RAK": [
+   {
+    "id": "fiqh",
+    "nama": "Fiqh",
+    "colour": 3050327
+   },
+   {
+    "id": "tauhid",
+    "nama": "Tauhid",
+    "colour": 3433892
+   },
+   {
+    "id": "sirah",
+    "nama": "Sirah",
+    "colour": 13135400
+   },
+   {
+    "id": "akhlak",
+    "nama": "Akhlak",
+    "colour": 8408224
+   }
+  ],
+  "COLOUR_NAME": {
+   "fiqh": "hijau",
+   "tauhid": "biru",
+   "sirah": "jingga",
+   "akhlak": "ungu"
+  },
+  "TAJUK": {
+   "fiqh": [
+    "Panduan Wuduk",
+    "Solat Fardhu",
+    "Hukum Puasa",
+    "Bersuci"
+   ],
+   "tauhid": [
+    "Rukun Iman",
+    "Sifat 20",
+    "Mengenal Allah",
+    "Malaikat"
+   ],
+   "sirah": [
+    "Kisah Nabi Muhammad",
+    "Hijrah ke Madinah",
+    "Para Sahabat",
+    "Perang Badar"
+   ],
+   "akhlak": [
+    "Adab Makan",
+    "Hormat Ibu Bapa",
+    "Jujur dan Amanah",
+    "Adab di Masjid"
+   ]
+  }
+ },
+ "SAPU": {
+  "TOTAL_LEAVES": 40,
+  "SWEEP_RADIUS": 1.9,
+  "SWEEP_COOLDOWN": 0.35,
+  "LEAF_MOVE": 1.2,
+  "SWEEP_REACH": 1.1,
+  "LEAF_FADE": 0.45,
+  "AREA_HALF": [
+   8,
+   7
+  ],
+  "COLOURS": [
+   11829294,
+   10111802,
+   13214044,
+   8022580
+  ],
+  "COPY": {
+   "done": "✓ Kawasan Bersih!",
+   "hint": "Pegang penyapu dan sapu daun"
+  }
+ },
+ "WARDROBE": {
+  "REQUIRE_PROPERTIES": {
+   "lelaki": false,
+   "perempuan": true
+  },
+  "PROPERTIES": [
+   {
+    "id": "longgar",
+    "label": "longgar"
+   },
+   {
+    "id": "labuh",
+    "label": "labuh"
+   },
+   {
+    "id": "tidak_jarang",
+    "label": "tidak jarang"
+   },
+   {
+    "id": "tidak_ketat",
+    "label": "tidak ketat"
+   }
+  ],
+  "ZONES": {
+   "lelaki": [
+    {
+     "id": "pusat_lutut",
+     "label": "Pusat hingga lutut"
+    }
+   ],
+   "perempuan": [
+    {
+     "id": "kepala_rambut",
+     "label": "Kepala & rambut"
+    },
+    {
+     "id": "leher_dada",
+     "label": "Leher & dada"
+    },
+    {
+     "id": "badan",
+     "label": "Badan"
+    },
+    {
+     "id": "lengan",
+     "label": "Lengan hingga pergelangan"
+    },
+    {
+     "id": "kaki",
+     "label": "Kaki hingga buku lali"
+    }
+   ]
+  },
+  "SLOTS": [
+   {
+    "id": "kepala",
+    "label": "Kepala"
+   },
+   {
+    "id": "atas",
+    "label": "Atas"
+   },
+   {
+    "id": "bawah",
+    "label": "Bawah"
+   }
+  ],
+  "REQUIRED_SLOTS": [
+   "atas",
+   "bawah"
+  ],
+  "SLOT_PROMPT": {
+   "atas": "Pilih baju.",
+   "bawah": "Pilih seluar atau kain."
+  },
+  "MESSAGES": {
+   "tidak_ketat": "Baju ini terlalu ketat. Pilih yang lebih longgar.",
+   "longgar": "Baju ini terlalu ketat. Pilih yang lebih longgar.",
+   "labuh": "Baju ini terlalu pendek. Pilih yang lebih labuh.",
+   "tidak_jarang": "Kain ini jarang. Pilih yang lebih tebal.",
+   "uncovered": "Bahagian %s belum bertutup.",
+   "ready": "Sudah kemas. Boleh pergi."
+  },
+  "GARMENTS": [
+   {
+    "id": "tudung_labuh",
+    "slot": "kepala",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Tudung labuh",
+    "covers": [
+     "kepala_rambut",
+     "leher_dada"
+    ],
+    "fails": [],
+    "warna": 16052714
+   },
+   {
+    "id": "tudung_pendek",
+    "slot": "kepala",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Tudung pendek",
+    "covers": [
+     "kepala_rambut"
+    ],
+    "fails": [
+     "labuh"
+    ],
+    "warna": 15262960
+   },
+   {
+    "id": "songkok",
+    "slot": "kepala",
+    "frames": [
+     "lelaki"
+    ],
+    "label": "Songkok",
+    "covers": [],
+    "fails": [],
+    "warna": 1450031
+   },
+   {
+    "id": "baju_kurung",
+    "slot": "atas",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Baju kurung",
+    "covers": [
+     "badan",
+     "lengan"
+    ],
+    "fails": [],
+    "warna": 15043240
+   },
+   {
+    "id": "baju_ketat",
+    "slot": "atas",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Baju ketat",
+    "covers": [
+     "badan",
+     "lengan"
+    ],
+    "fails": [
+     "longgar",
+     "tidak_ketat"
+    ],
+    "warna": 14198862
+   },
+   {
+    "id": "baju_nipis",
+    "slot": "atas",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Baju nipis",
+    "covers": [
+     "badan",
+     "lengan"
+    ],
+    "fails": [
+     "tidak_jarang"
+    ],
+    "warna": 13228264
+   },
+   {
+    "id": "baju_pendek",
+    "slot": "atas",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Lengan pendek",
+    "covers": [
+     "badan"
+    ],
+    "fails": [
+     "labuh"
+    ],
+    "warna": 9418912
+   },
+   {
+    "id": "kemeja_longgar",
+    "slot": "atas",
+    "frames": [
+     "lelaki"
+    ],
+    "label": "Kemeja longgar",
+    "covers": [],
+    "fails": [],
+    "warna": 2912143
+   },
+   {
+    "id": "kain_labuh",
+    "slot": "bawah",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Kain labuh",
+    "covers": [
+     "kaki"
+    ],
+    "fails": [],
+    "warna": 15043240
+   },
+   {
+    "id": "seluar_panjang",
+    "slot": "bawah",
+    "frames": [
+     "lelaki",
+     "perempuan"
+    ],
+    "label": "Seluar panjang",
+    "covers": [
+     "kaki",
+     "pusat_lutut"
+    ],
+    "fails": [],
+    "warna": 2372170
+   },
+   {
+    "id": "seluar_ketat",
+    "slot": "bawah",
+    "frames": [
+     "perempuan"
+    ],
+    "label": "Seluar ketat",
+    "covers": [
+     "kaki",
+     "pusat_lutut"
+    ],
+    "fails": [
+     "longgar",
+     "tidak_ketat"
+    ],
+    "warna": 3816004
+   },
+   {
+    "id": "seluar_pendek",
+    "slot": "bawah",
+    "frames": [
+     "lelaki"
+    ],
+    "label": "Seluar pendek",
+    "covers": [],
+    "fails": [
+     "labuh"
+    ],
+    "warna": 7048794
+   }
+  ]
+ }
+}

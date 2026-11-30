@@ -1,0 +1,145 @@
+{
+ "BONUS_ALL": 30,
+ "PERSONAL_COUNT": 2,
+ "POOL": [
+  {
+   "id": "sapu_1",
+   "label": "Bekerja sebagai Tukang Sapu",
+   "event": "kerja",
+   "job": "sapu",
+   "need": 1
+  },
+  {
+   "id": "sapu_2",
+   "label": "Sapu padang 2 kali",
+   "event": "kerja",
+   "job": "sapu",
+   "need": 2
+  },
+  {
+   "id": "ulangkaji",
+   "label": "Ulang kaji mana-mana kelas",
+   "event": "kelas_any",
+   "need": 1
+  },
+  {
+   "id": "pustaka_1",
+   "label": "Bekerja sebagai Pustakawan",
+   "event": "kerja",
+   "job": "pustaka",
+   "need": 1
+  },
+  {
+   "id": "baju_1",
+   "label": "Bantu di Kedai Baju",
+   "event": "kerja",
+   "job": "baju",
+   "need": 1
+  },
+  {
+   "id": "kuiz",
+   "label": "Jawab kuiz di perpustakaan",
+   "event": "kuiz",
+   "need": 1
+  }
+ ],
+ "REWARD": 15,
+ "TOPIK": [
+  {
+   "key": "hadas_besar",
+   "lesson": "d1_kelas_hadas_besar",
+   "label": "Hadas Besar",
+   "venue": "kelas"
+  },
+  {
+   "key": "baligh",
+   "lesson": "d1_kelas_baligh",
+   "label": "Baligh",
+   "venue": "kelas"
+  },
+  {
+   "key": "aurat",
+   "lesson": "d1_ceramah_aurat",
+   "label": "Aurat",
+   "venue": "ceramah"
+  },
+  {
+   "key": "solat_fardhu",
+   "lesson": "d2_kelas_solat_fardhu",
+   "label": "Solat Fardhu",
+   "venue": "kelas"
+  },
+  {
+   "key": "puasa",
+   "lesson": "d2_kelas_puasa",
+   "label": "Puasa",
+   "venue": "kelas"
+  },
+  {
+   "key": "musafir",
+   "lesson": "d2_ceramah_musafir",
+   "label": "Musafir",
+   "venue": "ceramah"
+  },
+  {
+   "key": "hadas",
+   "lesson": "silibus_hadas",
+   "label": "Hadas & Hadas Kecil",
+   "venue": "kelas"
+  },
+  {
+   "key": "jumaat",
+   "lesson": "silibus_jumaat",
+   "label": "Solat Jumaat",
+   "venue": "ceramah"
+  },
+  {
+   "key": "berjemaah",
+   "lesson": "silibus_berjemaah",
+   "label": "Solat Berjemaah",
+   "venue": "ceramah"
+  },
+  {
+   "key": "sunat_1",
+   "lesson": "silibus_sunat_1",
+   "label": "Solat Sunat & Dhuha",
+   "venue": "ceramah"
+  },
+  {
+   "key": "sunat_2",
+   "lesson": "silibus_sunat_2",
+   "label": "Solat Hajat & Istikharah",
+   "venue": "ceramah"
+  },
+  {
+   "key": "sunat_3",
+   "lesson": "silibus_sunat_3",
+   "label": "Solat Tahajjud & Taubat",
+   "venue": "ceramah"
+  },
+  {
+   "key": "sunat_4",
+   "lesson": "silibus_sunat_4",
+   "label": "Solat Tarawih & Witir",
+   "venue": "ceramah"
+  },
+  {
+   "key": "sunat_5",
+   "lesson": "silibus_sunat_5",
+   "label": "Solat Hari Raya & Gerhana",
+   "venue": "ceramah"
+  },
+  {
+   "key": "jama",
+   "lesson": "silibus_jama",
+   "label": "Solat Jama'",
+   "venue": "jeti"
+  },
+  {
+   "key": "qasar",
+   "lesson": "silibus_qasar",
+   "label": "Solat Qasar",
+   "venue": "jeti"
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+extends Node
+## Tetapan: suara (voice) on/off, muzik & bunyi on/off, panduan on/off, change character once, repeat the start guide,
+## credits, and "Padam simpanan" (reset save) behind a confirm panel. All buttons, no text input (red line 4).
+## Writes State settings {suara, muzik, panduan}. AudioBus already honours `suara`; the music/sfx owner should read
+## `muzik` (Bus event "tetapan_muzik" {value} is also fired for each toggle).
+## Port of web/src/features/tetapan.js.
+
+const RP := preload("res://features/roleplay/rp_util.gd")
+
+var id := "tetapan"
+var order := 30
+
+
+func setup() -> void:
+	RP.reg["tetapan"] = self
+	Game.telefon.register({"id": "tetapan", "label": "Tetapan", "icon": "tetapan", "open": open})
+
+
+func _put(key: String, v: bool) -> void:
+	State.update("settings", func(s: Dictionary): s[key] = v)
+	Bus.emit_event("tetapan_" + key, {"value": v})
+
+
+func open() -> void:
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	var render: Callable
+	render = func():
+		for c in body.get_children():
+			body.remove_child(c)
+			c.queue_free()
+		var st: Dictionary = State.get_v("settings")
+		for t: Array in [["suara", "Suara watak"], ["muzik", "Muzik & bunyi"], ["panduan", "Panduan (penanda & objektif)"]]:
+			var on: bool = st.get(t[0], true)
+			var b := UI.button("Hidup" if on else "Mati", "sah" if on else "ghost", func():
+				_put(t[0], not on)
+				render.call())
+			b.custom_minimum_size = Vector2(90, 48)
+			body.add_child(RP.row(null, str(t[1]), "", b))
+		var changed := int((State.get_v("watak") as Dictionary).get("changed", 0)) >= 1
+		body.add_child(RP.row(null, "Tukar watak", "Sudah ditukar sekali" if changed else "Boleh ditukar sekali sahaja", UI.button("Tukar", "ghost", UI.panel_close.bind("watak"))))
+		body.add_child(RP.row(null, "Ulang panduan permulaan", "Mak tunjuk langkah pertama semula", UI.button("Ulang", "ghost", UI.panel_close.bind("panduan"))))
+		body.add_child(RP.row(null, "Tentang permainan", "Kredit", UI.button("Lihat", "ghost", UI.panel_close.bind("kredit"))))
+		body.add_child(RP.row(null, "Padam simpanan", "Padam semua kemajuan dan mula semula", UI.button("Padam...", "ghost", UI.panel_close.bind("reset"))))
+	render.call()
+	var r: Variant = await RP.panel({"title": "Tetapan", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
+	match r:
+		"watak":
+			await RP.reg["kedai"].tukar_jantina()
+		"panduan":
+			State.set_v("firstDone", {})
+			RP.reg["guide"].restart()
+		"kredit":
+			await RP.panel({"title": "Tentang", "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}],
+				"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nVersi pelayar: Godot. Suara watak: ElevenLabs."})
+			await open()
+		"reset":
+			var i := await UI.choice("Padam simpanan?", "Semua kemajuan (Syiling, pakaian, rumah, kelas) akan dipadam dan permainan bermula semula.",
+				["Tidak, batalkan", "Ya, padam semua"], {"closable": true})
+			if i == 1:
+				_reset()
+			else:
+				await open()
+
+
+## State.reset() reloads the scene but the Clock autoload keeps its old hour, so put it back too (proposal: State.reset should do this).
+func _reset() -> void:
+	Clock.running = false
+	Clock.set_hour(5.75, 1)
+	Game.started = false
+	State.reset()

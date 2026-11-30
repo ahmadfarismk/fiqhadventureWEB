@@ -1,0 +1,119 @@
+{
+ "COPY": {
+  "done": "Sudah solat.",
+  "niatTitle": "Lafaz Niat",
+  "noWuduk": "Ambil wuduk dahulu.",
+  "prompt": "Masuk waktu. Jom solat.",
+  "walk": "Berdiri dalam saf."
+ },
+ "LABEL": {
+  "aidiladha": "Solat Sunat Aidiladha",
+  "aidilfitri": "Solat Sunat Aidilfitri",
+  "asar": "Asar",
+  "gerhana": "Solat Sunat Gerhana",
+  "isyak": "Isyak",
+  "jumaat": "Solat Jumaat",
+  "maghrib": "Maghrib",
+  "subuh": "Subuh",
+  "tarawih": "Solat Tarawih",
+  "witir": "Solat Witir",
+  "zohor": "Zohor"
+ },
+ "NIAT": {
+  "aidiladha": {
+   "arab": "aidiladha",
+   "makna": "Sahaja aku solat sunat Eiduladha dua rakaat menjadi makmum kerana Allah Taala.",
+   "rumi": "Usolli sunnata 'idil-adha rak'ataini ma'muman lillahi ta'ala."
+  },
+  "aidilfitri": {
+   "arab": "aidilfitri",
+   "makna": "Sahaja aku solat sunat Eidulfitri dua rakaat menjadi makmum kerana Allah Taala.",
+   "rumi": "Usolli sunnata 'idil-fitri rak'ataini ma'muman lillahi ta'ala."
+  },
+  "asar": {
+   "arab": "fardhu_asar",
+   "makna": "Sahaja aku solat fardhu Asar empat rakaat tunai kerana Allah Taala.",
+   "rumi": "Usolli fardhal-'asri arba'a raka'atin ada'an lillahi ta'ala."
+  },
+  "gerhana": {
+   "arab": "gerhana_matahari",
+   "makna": "Sahaja aku solat sunat Gerhana Matahari dua rakaat kerana Allah Taala.",
+   "rumi": "Usolli sunnatal-kusufi rak'ataini lillahi ta'ala."
+  },
+  "isyak": {
+   "arab": "fardhu_isyak",
+   "makna": "Sahaja aku solat fardhu Isyak empat rakaat tunai kerana Allah Taala.",
+   "rumi": "Usolli fardhal-'isyai arba'a raka'atin ada'an lillahi ta'ala."
+  },
+  "jumaat": {
+   "arab": "jumaat",
+   "makna": "Sahaja aku solat fardhu Jumaat dua rakaat tunai makmum kerana Allah Taala.",
+   "rumi": "Usolli fardhal-jumu'ati rak'ataini ma'muman lillahi ta'ala."
+  },
+  "maghrib": {
+   "arab": "fardhu_maghrib",
+   "makna": "Sahaja aku solat fardhu Maghrib tiga rakaat tunai kerana Allah Taala.",
+   "rumi": "Usolli fardhal-maghribi thalatha raka'atin ada'an lillahi ta'ala."
+  },
+  "subuh": {
+   "arab": "fardhu_subuh",
+   "makna": "Sahaja aku solat fardhu Subuh dua rakaat tunai kerana Allah Taala.",
+   "rumi": "Usolli fardhas-subhi rak'ataini ada'an lillahi ta'ala."
+  },
+  "tarawih": {
+   "arab": "tarawih",
+   "makna": "Sahaja aku solat sunat Terawikh dua rakaat kerana Allah Taala.",
+   "rumi": "Usolli sunnatat-tarawihi rak'ataini lillahi ta'ala."
+  },
+  "witir": {
+   "arab": "witir_2",
+   "makna": "Sahaja aku solat sunat Witir dua rakaat kerana Allah Taala.",
+   "rakaatAkhir": {
+    "arab": "witir_1",
+    "makna": "Sahaja aku solat sunat Witir satu rakaat kerana Allah Taala.",
+    "rumi": "Usolli sunnatal-witri rak'atan lillahi ta'ala."
+   },
+   "rumi": "Usolli sunnatal-witri rak'ataini lillahi ta'ala."
+  },
+  "zohor": {
+   "arab": "fardhu_zohor",
+   "makna": "Sahaja aku solat fardhu Zohor empat rakaat tunai kerana Allah Taala.",
+   "rumi": "Usolli fardhaz-zuhri arba'a raka'atin ada'an lillahi ta'ala."
+  }
+ },
+ "TIMING": {
+  "AFTER": 1.8,
+  "FADE_IN": 1.4,
+  "FADE_OUT": 1.6,
+  "HELD": 2.2,
+  "NIAT_HOLD": 3.4,
+  "PUSH": 4.5,
+  "SETTLE": 1.2,
+  "WALK_TIMEOUT": 12
+ },
+ "WAKTU": [
+  "subuh",
+  "zohor",
+  "asar",
+  "maghrib",
+  "isyak"
+ ],
+ "WUDUK_BATAL": {
+  "d2_sebab_batal": {
+   "body": "Ada perkara yang membatalkan wuduk tadi. Ambil wuduk semula.",
+   "title": "Wuduk terbatal"
+  },
+  "default": {
+   "body": "Ambil wuduk dahulu sebelum solat.",
+   "title": "Belum ada wuduk"
+  },
+  "hari baharu": {
+   "body": "Mula hari dengan wuduk yang baharu.",
+   "title": "Hari baharu"
+  },
+  "selesai solat": {
+   "body": "Wuduk tadi sudah dipakai untuk solat lalu. Ambil wuduk semula.",
+   "title": "Perlu wuduk baharu"
+  }
+ }
+}

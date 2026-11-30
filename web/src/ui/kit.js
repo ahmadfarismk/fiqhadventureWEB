@@ -1,0 +1,139 @@
+// UI kit: the only place DOM widgets are styled/built. Brand book: teal 186A72, navy 0E1A33,
+// lamp gold E0A03C, sah green 2C8F5F, batal grey-blue 7A879B (NEVER red for wrong answers), cream F4EFE4.
+// Type scale is four sizes only: 22 / 16 / 16 bold / 13.
+// Red line 4: no <input type=text>/<textarea> anywhere. Red line 5: Arabic only via ui.arab() images.
+import './style.css';
+import { input } from '../core/input.js';
+import { audio } from '../core/audio.js';
+import { bus } from '../core/bus.js';
+
+let root, slots = {}, modalDepth = 0, toastBox, objEl;
+
+export const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export const ui = {
+  el, esc,
+  mount(r) {
+    root = r;
+    for (const s of ['topLeft', 'topCenter', 'topRight', 'left', 'right', 'bottomLeft', 'bottomCenter', 'bottomRight']) root.appendChild(slots[s] = el('div', 'slot slot-' + s));
+    toastBox = el('div', 'toasts'); root.appendChild(toastBox);
+    objEl = el('div', 'objective hidden'); slots.topCenter.appendChild(objEl);
+  },
+  slot(name) { return slots[name]; },
+  get modalOpen() { return modalDepth > 0; },
+
+  button(label, onClick, { kind = 'primary', icon } = {}) {
+    const b = el('button', 'btn btn-' + kind, (icon ? `<img class="ico" src="${icon}" alt="">` : '') + `<span>${label}</span>`);
+    b.addEventListener('click', (e) => { audio.sfx('klik'); onClick?.(e); });
+    return b;
+  },
+
+  toast(text, kind = 'info', ms = 2600) {
+    const t = el('div', 'toast toast-' + kind, esc(text)); toastBox.appendChild(t);
+    setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 400);
+  },
+
+  objective(text) {
+    if (!text) { objEl.classList.add('hidden'); return; }
+    objEl.innerHTML = `<span class="dot"></span>${esc(text)}`; objEl.classList.remove('hidden');
+    objEl.classList.remove('pop'); void objEl.offsetWidth; objEl.classList.add('pop');
+  },
+
+  /** Modal panel. body: html string or Node. buttons: [{label, value, kind}] -> resolves value. */
+  panel({ title, body = '', image, buttons = [{ label: 'OK', value: true }], closable = true, wide = false, cls = '' } = {}) {
+    return new Promise((resolve) => {
+      modalDepth++; input.enabled = false; bus.emit('ui:modal', true);
+      const back = el('div', 'modal-back');
+      const p = el('div', `panel ${wide ? 'wide' : ''} ${cls}`);
+      if (title) p.appendChild(el('div', 'panel-head', `<h2>${esc(title)}</h2>`));
+      if (closable) { const x = el('button', 'panel-x', '✕'); x.onclick = () => done(null); p.querySelector('.panel-head')?.appendChild(x) || p.appendChild(x); }
+      const content = el('div', 'panel-body');
+      if (image) content.appendChild(el('img', 'panel-img')).src = image;
+      if (typeof body === 'string') content.insertAdjacentHTML('beforeend', body); else if (body) content.appendChild(body);
+      p.appendChild(content);
+      if (buttons?.length) {
+        const row = el('div', 'panel-btns');
+        for (const b of buttons) row.appendChild(ui.button(b.label, () => done(b.value), { kind: b.kind || (b.primary === false ? 'ghost' : 'primary') }));
+        p.appendChild(row);
+      }
+      back.appendChild(p); root.appendChild(back);
+      requestAnimationFrame(() => back.classList.add('in'));
+      let closed = false;
+      function done(v) {
+        if (closed) return; closed = true;
+        back.classList.remove('in'); setTimeout(() => back.remove(), 180);
+        modalDepth--; if (!modalDepth) { input.enabled = true; bus.emit('ui:modal', false); }
+        resolve(v);
+      }
+      p.close = done; // allow custom bodies to resolve: panelEl.close(value)
+      content.closePanel = done;
+    });
+  },
+
+  /** Multiple choice. Returns chosen index (or null if closed). options: strings or {text, img} */
+  choice(title, prompt, options, { image, closable = false } = {}) {
+    const body = el('div', 'choice');
+    if (prompt) body.appendChild(el('p', 'lead', esc(prompt)));
+    const list = el('div', 'choice-list');
+    let resolveIdx;
+    options.forEach((o, i) => {
+      const b = el('button', 'choice-btn', (o.img ? `<img src="${o.img}" alt="">` : '') + `<span>${esc(o.text ?? o)}</span>`);
+      b.onclick = () => { audio.sfx('klik'); resolveIdx(i); };
+      list.appendChild(b);
+    });
+    body.appendChild(list);
+    const pr = ui.panel({ title, body, image, buttons: [], closable });
+    return new Promise((res) => { resolveIdx = (i) => { body.parentElement.closePanel(i); }; pr.then(res); });
+  },
+
+  /** Dialogue: lines [{who, text, voice?, face?}] - typewriter, voice, tap/E to continue. */
+  async dialog(lines) {
+    modalDepth++; input.enabled = false; bus.emit('ui:modal', true);
+    const box = el('div', 'dialog'); root.appendChild(box);
+    try {
+      for (const line of lines) {
+        box.innerHTML = `${line.face ? `<img class="dlg-face" src="${line.face}" alt="">` : ''}<div class="dlg-main"><div class="dlg-who">${esc(line.who || '')}</div><div class="dlg-text"></div><div class="dlg-next">Teruskan ▸</div></div>`;
+        const tx = box.querySelector('.dlg-text');
+        let skip = false, i = 0;
+        const voiceDone = line.voice ? audio.voice(line.voice, line.text) : Promise.resolve();
+        await new Promise((res) => {
+          const step = () => { if (skip) { tx.textContent = line.text; return res(); } tx.textContent = line.text.slice(0, ++i); if (i < line.text.length) setTimeout(step, 22); else res(); };
+          const sk = () => { skip = true; }; box.onclick = sk; step();
+        });
+        box.classList.add('ready');
+        await new Promise((res) => {
+          const go = () => { removeEventListener('keydown', key); box.onclick = null; res(); };
+          const key = (e) => { if (['KeyE', 'Space', 'Enter'].includes(e.code)) go(); };
+          box.onclick = go; addEventListener('keydown', key);
+          if (line.auto) voiceDone.then(go);
+        });
+        box.classList.remove('ready'); audio.stopVoice();
+      }
+    } finally {
+      box.remove(); modalDepth--; if (!modalDepth) { input.enabled = true; bus.emit('ui:modal', false); }
+    }
+  },
+
+  /** Verified Arabic (book image). Missing image -> a neutral placeholder, never typed Arabic. */
+  arab(key, cls = '') {
+    const wrap = el('div', 'arab ' + cls);
+    const img = el('img'); img.alt = 'Teks Arab (imej dari buku)'; img.src = `arab/${key}.png`;
+    img.onerror = () => { wrap.innerHTML = '<div class="arab-missing">Imej teks Arab dari buku — menyusul</div>'; };
+    wrap.appendChild(img); return wrap;
+  },
+
+  fade(on, ms = 400) {
+    let f = root.querySelector('.fade'); if (!f) { f = el('div', 'fade'); root.appendChild(f); }
+    f.style.transitionDuration = ms + 'ms'; requestAnimationFrame(() => f.classList.toggle('on', on));
+    return new Promise((r) => setTimeout(r, ms + 30));
+  },
+
+  /** small icon button docked in a slot (phone, map, kad...) */
+  dock(slotName, { icon, label, onClick }) {
+    const b = el('button', 'dock-btn', `<img src="${icon}" alt=""><span>${esc(label)}</span>`);
+    b.onclick = () => { audio.sfx('klik'); onClick(); };
+    slots[slotName].appendChild(b); return b;
+  },
+};
+window.__ui = ui;

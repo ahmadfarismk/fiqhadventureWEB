@@ -1,0 +1,104 @@
+{
+ "BANGUN_AT": 5.5,
+ "KATIL_OFF": [
+  -3,
+  2.4
+ ],
+ "PERABOT": {
+  "katil": {
+   "nama": "Katil",
+   "off": [
+    -3,
+    2.4
+   ],
+   "size": [
+    1.5,
+    0.55,
+    2.2
+   ],
+   "colour": 9071171,
+   "top": 15920868,
+   "percuma": true
+  },
+  "sejadah": {
+   "nama": "Sejadah",
+   "off": [
+    2.6,
+    0.2
+   ],
+   "size": [
+    0.9,
+    0.04,
+    1.4
+   ],
+   "colour": 3042127
+  },
+  "meja": {
+   "nama": "Meja Belajar",
+   "off": [
+    3.6,
+    3.4
+   ],
+   "size": [
+    1.5,
+    0.8,
+    0.8
+   ],
+   "colour": 10516560
+  },
+  "rak_buku": {
+   "nama": "Rak Buku",
+   "off": [
+    5.3,
+    -0.8
+   ],
+   "size": [
+    0.5,
+    1.9,
+    1.7
+   ],
+   "colour": 7229235
+  },
+  "almari": {
+   "nama": "Almari Baju",
+   "off": [
+    -5.3,
+    -1.2
+   ],
+   "size": [
+    0.7,
+    2,
+    1.5
+   ],
+   "colour": 8018492
+  },
+  "lampu": {
+   "nama": "Lampu Pelita",
+   "off": [
+    4.4,
+    -3.2
+   ],
+   "size": [
+    0.3,
+    1.3,
+    0.3
+   ],
+   "colour": 13214044,
+   "neon": true
+  },
+  "kusyen": {
+   "nama": "Kusyen & Tikar",
+   "off": [
+    0,
+    0.8
+   ],
+   "size": [
+    1.8,
+    0.14,
+    1.2
+   ],
+   "colour": 11883067
+  }
+ },
+ "TIDUR_FROM": 21.5
+}

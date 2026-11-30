@@ -1,0 +1,67 @@
+{
+ "_nota": "Data bab cerita. Objective types: event (Bus event + optional match {key:[values]}), zone (walk to at), talk (npc + lines), tidur (sleep at home, ends the chapter), kuiz (Kuiz Kampung). 'at' = POINTS key, 'door:<place>' or [x,z]. scene_start/scene_done = ids in 'scenes'. Voice ids resolve through voice_cerita/roleplay/ibadah.json. mata values are PLACEHOLDERS awaiting approval.",
+ "npcs": {
+  "aisyah": {"name": "Aisyah", "look": {"preset": "aisyah", "gender": "P", "age": "kanak"}},
+  "hafiz": {"name": "Hafiz", "look": {"preset": "hafiz", "gender": "L", "age": "kanak"}},
+  "mak": {"name": "Mak", "look": {"preset": "mak", "gender": "P", "age": "dewasa"}},
+  "abah": {"name": "Abah", "look": {"preset": "abah", "gender": "L", "age": "dewasa"}},
+  "karim": {"name": "Pak Long Karim", "look": {"preset": "karim", "gender": "L", "age": "warga"}},
+  "faiz": {"name": "Abang Faiz", "look": {"preset": "faiz", "gender": "L", "age": "remaja"}},
+  "sofia": {"name": "Kak Sofia", "look": {"preset": "sofia", "gender": "P", "age": "remaja"}},
+  "hakim": {"name": "Ustaz Hakim", "look": {"preset": "hakim", "gender": "L", "age": "dewasa"}},
+  "aminah": {"name": "Ustazah Aminah", "look": {"preset": "aminah", "gender": "P", "age": "dewasa"}},
+  "hamid": {"name": "Pak Hamid", "look": {"preset": "hamid", "gender": "L", "age": "warga"}},
+  "encik_faiz": {"name": "Encik Faiz", "look": {"preset": "encik_faiz", "gender": "L", "age": "dewasa"}}
+ },
+ "scenes": {
+  "prolog": ["ct_p01", "ct_p02", "ct_p03"],
+  "kawan": ["ct_p04", "ct_p05"],
+  "b1_wuduk_sah": ["ct_1_02", "ct_1_03"],
+  "b1_kawan": ["ct_1_04"],
+  "b1_kelas": ["ct_1_05", "ct_1_06"],
+  "b2_karim": ["karim.hello", "ct_j01"],
+  "b2_sapu": ["ct_2_02", "ct_2_03"],
+  "b2_kelas": ["ct_2_04", "ct_2_05", "ct_2_06"],
+  "b3_kedai": ["ct_3_02", "ct_3_03"],
+  "b4_sofia": ["ct_4_02", "ct_4_03", "ct_4_04"],
+  "b5_hafiz": ["ct_5_04"],
+  "b6_hamid": ["ct_6_02"],
+  "b6_faiz": ["ct_6_03", "ct_6_04"],
+  "b7_abah": ["ct_7_02"],
+  "b7_hakim": ["ct_7_03"],
+  "b7_tahniah": ["ct_7_04", "ct_7_05", "ct_7_06", "ct_7_07"]
+ },
+ "bab": [
+  {"id": 1, "hari": "Isnin", "title": "Pagi Pertama", "mata": 20, "mula": ["ct_1_01"], "objectives": [
+   {"id": "wuduk", "text": "Ambil wuduk di Tempat Wuduk", "type": "event", "event": "wuduk_sah", "at": "door:wuduk", "scene_done": "b1_wuduk_sah"},
+   {"id": "kawan", "text": "Jumpa Aisyah di jalan ke sekolah", "type": "talk", "npc": "aisyah", "at": [58, 22], "lines": "b1_kawan"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"id": ["silibus_hadas", "d1_kelas_hadas_besar"]}, "at": "door:sekolah", "scene_done": "b1_kelas"},
+   {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil", "lines": "ct_1_07"}]},
+  {"id": 2, "hari": "Selasa", "title": "Kawan dan Kerja", "mata": 20, "mula": ["ct_2_01"], "objectives": [
+   {"id": "karim", "text": "Jumpa Pak Long Karim di Papan Kerja", "type": "talk", "npc": "karim", "at": "sapuStesen", "lines": "b2_karim"},
+   {"id": "sapu", "text": "Siapkan syif Tukang Sapu", "type": "event", "event": "kerja_selesai", "at": "sapuStesen", "scene_done": "b2_sapu"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"id": ["d1_kelas_baligh", "d2_kelas_solat_fardhu"]}, "at": "door:sekolah", "scene_done": "b2_kelas"},
+   {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
+  {"id": 3, "hari": "Rabu", "title": "Pakaian Kemas", "mata": 20, "mula": ["ct_3_01"], "objectives": [
+   {"id": "kedai", "text": "Pergi ke Kedai Baju", "type": "talk", "npc": "faiz", "at": "kedaiKaunter", "lines": "b3_kedai"},
+   {"id": "ceramah", "text": "Dengar ceramah di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"id": ["d1_ceramah_aurat"]}, "at": "door:sekolah", "scene_start": "", "scene_done": ""},
+   {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
+  {"id": 4, "hari": "Khamis", "title": "Perpustakaan", "mata": 25, "mula": ["ct_4_01"], "objectives": [
+   {"id": "sofia", "text": "Tolong Kak Sofia di Perpustakaan", "type": "talk", "npc": "sofia", "at": "pustakaKaunter", "lines": "b4_sofia"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"id": ["d2_kelas_puasa", "silibus_kamus"]}, "at": "door:sekolah"},
+   {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
+  {"id": 5, "hari": "Jumaat", "title": "Jumaat dan Jemaah", "mata": 25, "mula": ["ct_5_01"], "objectives": [
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"id": ["silibus_jumaat", "silibus_berjemaah"]}, "at": "door:sekolah", "scene_done": "b5_hafiz"},
+   {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
+  {"id": 6, "hari": "Sabtu", "title": "Cerita di Jeti", "mata": 25, "mula": ["ct_6_01"], "objectives": [
+   {"id": "hamid", "text": "Dengar cerita Pak Hamid di Tasik", "type": "talk", "npc": "hamid", "at": [-86, 56], "lines": "b6_hamid"},
+   {"id": "faiz", "text": "Dengar cerita Encik Faiz", "type": "talk", "npc": "encik_faiz", "at": [-86, 68], "lines": "b6_faiz"},
+   {"id": "ceramah", "text": "Dengar ceramah musafir", "type": "event", "event": "kelas_selesai", "match": {"id": ["d2_ceramah_musafir", "silibus_jama", "silibus_qasar"]}, "at": "door:sekolah", "scene_done": ""},
+   {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil", "lines": "ct_6_05"}]},
+  {"id": 7, "hari": "Ahad", "title": "Hari Ilmu", "mata": 30, "mula": ["ct_7_01"], "objectives": [
+   {"id": "abah", "text": "Sambut Abah di rumah", "type": "talk", "npc": "abah", "at": "door:rumahSaya", "lines": "b7_abah"},
+   {"id": "balai", "text": "Pergi ke Balai Raya", "type": "zone", "at": "door:balai", "radius": 5, "scene_done": "b7_hakim"},
+   {"id": "kuiz", "text": "Sertai Kuiz Kampung", "type": "kuiz", "at": "balaiPapan", "scene_done": "b7_tahniah"}]}
+ ],
+ "epilog": {"title": "Epilog", "text": "Hari Ilmu sudah tamat. Kampung terbuka untuk kamu belajar dan bermain bila-bila masa."}
+}

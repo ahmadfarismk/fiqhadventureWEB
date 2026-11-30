@@ -1,0 +1,9 @@
+/* Solat is shown as panels only: niat card, then a calm veil with a rakaat counter. No body, no pose (red line 1). */
+.sl-veil { position: absolute; inset: 0; background: rgba(244,239,228,.98); display: grid; place-items: center; opacity: 0; transition: opacity 1.2s; z-index: 5; pointer-events: auto !important; }
+.sl-veil.in { opacity: 1; }
+.sl-veil-card { text-align: center; display: grid; gap: 14px; justify-items: center; padding: 20px; max-width: 92vw; }
+.sl-veil h2 { color: var(--primary); }
+.sl-rak { display: flex; gap: 12px; }
+.sl-rak span { width: 54px; height: 54px; border-radius: 50%; border: 4px solid var(--primary); display: grid; place-items: center; font-size: var(--f22); font-weight: 800; color: var(--primary); opacity: .35; transition: all .4s; }
+.sl-rak span.on { background: var(--primary); color: #fff; opacity: 1; transform: scale(1.1); }
+.sl-lamp { font-size: var(--f22); }
