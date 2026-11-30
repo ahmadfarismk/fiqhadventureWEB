@@ -403,11 +403,11 @@ func _disc(pos: Vector3) -> MeshInstance3D:
 	cyl.height = 0.03
 	mi.mesh = cyl
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.88, 0.63, 0.24, 0.55)
+	m.albedo_color = Color(0.88, 0.63, 0.24, 0.8)
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = m
-	mi.position = pos + Vector3(0, 0.04, 0)
+	mi.position = pos + Vector3(0, 0.11, 0)  # above the carpet (top y 0.066)
 	if Game.world:
 		Game.world.add_child(mi)
 	else:

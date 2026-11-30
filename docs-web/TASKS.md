@@ -32,6 +32,12 @@ Each agent's notes on what works and what is still placeholder are in `docs-web/
 | D-08 | **Optional: Blender character models.** Rigged glTF kids and adults to replace the procedural avatars, keeping the same `Avatar` API and animation names. Never make prayer animations. | `godot/avatar/` (after G-003 is merged) | A preset swaps to glTF with no feature changes. |
 | D-09 | **Optional: Blender masjid.** Import the existing mosque model (`blender/masjid_sendayan`) as glTF into the world. | `godot/world/` (coordinate with F) | The masjid is the real model, still at or above 50 fps. |
 | D-10 | **Performance profiling.** Hit 50+ fps on a mid phone: MultiMesh, LOD, shadow distance, draw calls. | read everywhere, then propose | Profiler numbers posted in the group chat. |
+| D-11 | **Classroom whiteboard.** Render the kelas slides onto the 3D whiteboard with a SubViewport (web-safe). | `godot/features/ibadah/kelas.gd` (coordinate with F) | Slide text is readable on the board. |
+| D-12 | **Sapu polish.** Bigger or glowing leaves, a heap marker and a beacon, then verify the leaf count and pay. | `godot/features/roleplay/kerja_sapu.gd` | A child finishes a shift without hunting. |
+| D-13 | **Mobile layout of the wuduk gesture pad and tertib panel**, plus a real touch test. | `godot/features/ibadah/wuduk.gd`, `gesture_pad.gd` | Usable at 640x360. |
+| D-14 | **Lesson "ringkasan".** A short recap or skip-to-quiz mode for long lessons (49 slides now). | `godot/features/ibadah/kelas.gd` (after D-11) | First lesson takes about 5 minutes. |
+| D-15 | **Map label collisions** and the "m/s 2-3" jargon on lesson cards. | `godot/features/roleplay/peta.gd` | No overlapping labels. |
+| D-16 | **Release flag.** Put the F7, F8, F9 and F10 debug keys behind a debug-only check. | `godot/main.gd`, `features/cerita` | Not active in the release export. |
 
 ## Faris: next steps (with Claude agents)
 
@@ -42,6 +48,8 @@ Each agent's notes on what works and what is still placeholder are in `docs-web/
 | F-03 | Make the content decisions listed below. |
 | F-04 | Multiplayer rich features: jemaah saf together, co-op sweep, kelas bersama. |
 | F-05 | Red-line audit before any public link. |
+| F-06 | Sign off the wuduk tangan front-view pose (QA flag), or have it redone with a lower, outward arm. |
+| F-07 | Review agent wording: the "Perlu wuduk baharu..." refusal, gesture hints, "Semakan Ustaz" checks, the customer line, the garment catalogue. |
 
 ## Decisions waiting on Faris (content and red lines)
 

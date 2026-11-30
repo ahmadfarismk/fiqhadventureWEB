@@ -100,7 +100,7 @@ static func build(W) -> void:
 	while bx.size() < 220 and try < 4000:
 		try += 1
 		var p := Vector2(rng.randf_range(-154, 154), rng.randf_range(-154, 154))
-		if not ok.call(p, 0.3):
+		if not ok.call(p, 0.3) or p.distance_to(Map.POINTS["spawn"]) < 7.0:  # G-009: keep the spawn / prologue yard clear (Mak stood in a bush)
 			continue
 		var s := rng.randf_range(0.7, 1.4)
 		bx.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 0, p.y)))

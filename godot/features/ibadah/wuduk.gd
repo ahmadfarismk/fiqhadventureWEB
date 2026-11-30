@@ -28,13 +28,13 @@ const ANIM := {
 const WET_POINT := {"MUKA": ["head"], "TANGAN": ["hand_r", "hand_l"], "KEPALA": ["head"], "KAKI": ["foot_r", "foot_l"]}
 ## Camera shots: [target height, distance, pitch, yaw offset from the avatar's facing (right side is negative)].
 const SHOT := {
-	"PICK": [1.1, 3.0, 0.18, 0.4],
+	"PICK": [1.1, 3.0, 0.2, 1.2],
 	"NIAT": [1.25, 1.9, -0.02, 0.45],
-	"MUKA": [1.3, 1.5, 0.08, 0.35],
-	"TANGAN": [[1.0, 1.9, 0.12, -1.1], [1.0, 1.9, 0.12, 1.1]],
-	"KEPALA": [1.45, 1.8, 0.4, 0.4],
-	"KAKI": [[0.4, 1.7, 0.12, -1.0], [0.4, 1.7, 0.12, 1.0]],
-	"TERTIB": [1.1, 3.2, 0.2, 0.3],
+	"MUKA": [1.15, 2.4, 0.1, 1.3],
+	"TANGAN": [[0.95, 2.6, 0.15, -1.3], [0.95, 2.6, 0.15, 1.3]],
+	"KEPALA": [1.2, 2.4, 0.2, 1.3],
+	"KAKI": [[1.1, 3.0, 0.3, -1.3], [1.1, 3.0, 0.3, 1.3]],
+	"TERTIB": [1.1, 3.2, 0.2, 1.3],
 }
 ## Gesture hint texts (positions on the body; "siku" and "buku lali" are words from the book's own subtitles).
 const GESTURE := {
@@ -297,6 +297,7 @@ func _pick(order_idx: Array, next: int, _w: int) -> int:
 		var b: Button = _card_btns[k]
 		var i := int(k)
 		b.disabled = i < next
+		b.visible = i >= next  # G-009: finished cards hide so the rest fit without scrolling (wheel scroll did not work on web)
 		UI.style_choice(b, "sah" if i < next else "")
 		if i < next:
 			b.text = "OK  " + _card_text(i)
@@ -512,10 +513,10 @@ func _build_overlay() -> void:
 	_cards_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(300, minf(vp.y - 240.0, 450.0))
+	sc.custom_minimum_size = Vector2(380, minf(vp.y - 120.0, 540.0))
 	_cards_panel.add_child(sc)
 	_cards_vb = VBoxContainer.new()
-	_cards_vb.add_theme_constant_override("separation", 8)
+	_cards_vb.add_theme_constant_override("separation", 5)
 	_cards_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_cards_vb)
 	_cards_vb.add_child(C.label("Pilih langkah seterusnya", "LabelBold"))
@@ -527,7 +528,7 @@ func _build_overlay() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 62)
+		b.custom_minimum_size = Vector2(0, 56)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_cards_vb.add_child(b)
 		_card_btns[i] = b

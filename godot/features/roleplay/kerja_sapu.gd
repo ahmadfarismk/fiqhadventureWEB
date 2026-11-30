@@ -37,7 +37,7 @@ func _init(kerja: Node) -> void:
 func setup() -> void:
 	S = k.data["SAPU"]
 	var at: Vector2 = Map.POINTS["sapuStesen"]
-	RP.sign_post(at, "Stesen Sapu", Color("B4802E"))
+	# (the world already builds a "Tempat Sapu" signboard here; G-009 removed the duplicate sign_post)
 	Game.interact.add({"id": "kerja-sapu", "at": at, "radius": 2.6, "label": "Mula Kerja · Tukang Sapu",
 		"enabled": func(): return k.active.is_empty(),
 		"on_use": func():

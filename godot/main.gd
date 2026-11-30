@@ -73,6 +73,29 @@ func _unhandled_input(e: InputEvent) -> void:
 		_fps.visible = not _fps.visible
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F4:
 		_ui_demo()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10:
+		_debug_tp()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F7:
+		State.set_v("wuduk", true)  # debug: grant wuduk
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F8:
+		var nw: Dictionary = Clock.next_waktu()  # debug: just before the next prayer time (always on the next day so the azan fires again)
+		Game.debug_hour(float(nw["clock"]) - 0.02, Clock.day + 1)  # always a fresh day: azan fires once per day+waktu
+
+
+## F10 (debug): teleport the player to the next place door in Map.PLACES order.
+var _tp_i := -1
+func _debug_tp() -> void:
+	var keys: Array = Map.PLACES.keys() + ["sapu"]
+	_tp_i = (_tp_i + 1) % keys.size()
+	var k: String = keys[_tp_i]
+	var inner := {"masjid": "masjidSaf", "surau": "surauSaf", "sekolah": "kelasPapan", "perpustakaan": "pustakaKaunter", "kedai": "kedaiKaunter", "sapu": "sapuStesen"}
+	var d: Vector2
+	if inner.has(k):
+		d = Map.POINTS[inner[k]] + Vector2(0, 1.5)
+	else:
+		d = Map.PLACES[k]["door"] + Vector2(0, -2.2)
+	Game.player.teleport(Vector3(d.x, Game.world.ground_at(d.x, d.y) + 0.2, d.y))
+	UI.toast(k, "gold")
 
 
 ## F4: shows every UI widget once (toast, objective, panel with Arabic placeholder, choice, dialogue). Debug only.

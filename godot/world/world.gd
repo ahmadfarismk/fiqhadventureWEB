@@ -445,7 +445,7 @@ func npc(cfg: Dictionary) -> Node3D:
 		l.position = Vector3(0, 2.1, 0)
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.pixel_size = 0.006
-		l.no_depth_test = true
+		l.no_depth_test = false  # G-009: was true, labels showed through house walls
 		l.fixed_size = false
 		l.outline_size = 8
 		l.outline_modulate = Color(0.06, 0.1, 0.18, 0.8)

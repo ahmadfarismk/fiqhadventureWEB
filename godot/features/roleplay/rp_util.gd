@@ -98,11 +98,11 @@ static func npc(cfg: Dictionary) -> Node3D:
 
 # ------------------------------------------------------------------ 3D bits
 
-static func label3d(text: String, size := 0.0075) -> Label3D:
+static func label3d(text: String, size := 0.0055) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
+	l.no_depth_test = false  # G-009: true made labels show through walls (double 'Mak')
 	l.pixel_size = size
 	l.font_size = 48
 	l.outline_size = 12

@@ -1,0 +1,7 @@
+# G-009 QA + red-line audit (2026-12-01)
+selftest OK, ibadah-test OK, no browser console errors. Played in the Browser pane (throttled ~1 fps).
+PASS: title/prologue/Bab 1 chain, wuduk sim (after camera/water/tertib-panel fixes), solat (after saf-disc fix), kelas, kedai, phone, map, perpustakaan menu. PARTIAL: kerja sapu (leaf catching + pay not exercised). Not covered: kuiz, kamus, kad app, pustaka/baju jobs, multiplayer 3+, rumah, Bab 2–Epilog.
+Red lines 1–8: PASS (1 and 7 with flags). Flag: wuduk_tangan_kanan/kiri seen from the FRONT shows the forearm across the belly and may read as sedekap — needs Faris sign-off or a redo with a lower, outward arm.
+Agent wording for Faris to review: "Perlu wuduk baharu..." refusal (stricter than fiqh), gesture hint words, "Semakan Ustaz" checks, "Assalamualaikum. Saya ..." customer line, garment catalogue, muslimat saf layout, Aminah-for-girls.
+Fixes: ui.gd panel close latch; main.gd debug keys F10 next place / F8 next prayer / F7 grant wuduk; wuduk.gd side-angle camera + tertib panel fits; water_fx.gd visible stream ribbon; solat.gd saf discs above carpet; kerja_sapu.gd duplicate sign removed; rp_util/world label depth test; nature.gd no bushes near spawn.
+Open (ranked): 1 wuduk tangan front pose; 2 sapu leaves tiny, no beacon; 3 whiteboard blank (slides in panel only); 4 gesture pad short at 800x600; 5 49-slide first lesson too long; 6 tudung bib / imam beard; 7 map label overlap, "m/s 2-3" jargon; 8 toasts cover wuduk sign; 9 first-time tertib numbers give order away; 10 touch/movement not exercised.

@@ -13,11 +13,13 @@ class Ticket extends RefCounted:
 	signal done(value: Variant)
 	var closable := true
 	var closed := false
+	var value: Variant = null
 
 	func close(v: Variant = null) -> void:
 		if closed:
 			return
 		closed = true
+		value = v
 		done.emit(v)
 
 
@@ -410,7 +412,7 @@ func panel(o: Dictionary) -> Variant:
 	tw.tween_property(back, "modulate:a", 1.0, 0.18)
 	tw.tween_property(pn, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	var result: Variant = await ticket.done
+	var result: Variant = ticket.value if ticket.closed else await ticket.done  # closed during the open animation: signal already fired
 	_panels.erase(ticket)
 	back.queue_free()
 	_end_modal()
