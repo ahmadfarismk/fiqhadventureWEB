@@ -22,7 +22,7 @@ Each agent's notes on what works and what is still placeholder are in `docs-web/
 
 | Id | Task | Folder (Daniel locks it) | Done when |
 |---|---|---|---|
-| D-01 | **Host the multiplayer server.** Deploy `server/` to Render, Fly.io or Railway with wss:// (TLS). Put the URL in `godot/net/servers.json` as "production". | `server/`, `godot/net/servers.json` | Two phones on different networks join the same room. |
+| D-01 (Daniel, in progress) | **Host the multiplayer server.** Deploy `server/` to Render, Fly.io or Railway with wss:// (TLS). Put the URL in `godot/net/servers.json` as "production". | `server/`, `godot/net/servers.json` | Two phones on different networks join the same room. |
 | D-02 | **Publish the web build.** Export Web (nothreads) and upload to itch.io (or GitHub Pages). Check load time, then shrink anything big (voice mp3 bitrate, images). | `export_presets.cfg` (coordinate with F) | A public link plays on a phone and a laptop. |
 | D-03 | **Fonts.** Add Nunito Regular and ExtraBold to `godot/ui/fonts/`, wire them in `ui/theme_builder.gd`, then regenerate `theme.tres` (`--script res://ui/make_theme.gd`). | `godot/ui/` | The whole UI uses Nunito. |
 | D-04 | **Music and ambience.** Fill in `AudioBus.music()` with crossfade: kampung day, night, masjid, kelas. Use a soft azan chime (not a full azan recording until it is approved). Licensed or CC0 audio only. | `godot/autoload/audio_bus.gd`, `godot/assets/audio/` | Music changes by place and time, and the Tetapan toggle works. |
