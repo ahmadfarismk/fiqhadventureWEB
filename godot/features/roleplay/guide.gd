@@ -5,6 +5,9 @@ extends Node
 ## STORY MODE: when the cerita feature is running and the story is not finished, the story owns the objective chip and
 ## this guide stays silent, so the two never fight over UI.objective(). It wakes up on Bus "cerita_tamat" (or from
 ## Tetapan > Ulang panduan). The one-time boy/girl choice (Kedai.ask_jantina) also happens here, only in free roam.
+## TAP THE CHIP (G-011): tapping the objective chip opens "Misi Hari Ini" = unfinished guide steps + today's Harian tasks, each
+## with a "Tunjuk" button that sets the gold marker (and the Kompas arrow). The chip is owned by ui.gd (mouse_filter ignore),
+## so setup() reaches UI._objective to make it clickable. PROPOSAL: a public UI.objective_tapped signal instead.
 ## Port of web/src/features/guide.js.
 
 const RP := preload("res://features/roleplay/rp_util.gd")
@@ -40,6 +43,12 @@ func setup() -> void:
 	Bus.on("waktu_azan", refresh)
 	Bus.on("cerita_tamat", refresh)
 	Bus.on("game_start", _begin)
+	var chip: Control = UI._objective
+	chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	chip.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			open_today())
 
 
 func _on() -> bool:
@@ -125,3 +134,52 @@ func _process(_dt: float) -> void:
 	var p := Game.player.global_position
 	if Vector2(p.x, p.z).distance_to(o) > 5.0:
 		_mark("jalan")
+
+
+# ------------------------------------------------------------------ "Misi Hari Ini" (tap the objective chip)
+
+var _today_open := false
+
+## Where a Harian task is done (Map point), or null when it has no single place.
+func _daily_at(o: Dictionary) -> Variant:
+	var L: Dictionary = Map.PLACES
+	if o.has("job"):
+		return Map.POINTS["balaiPapan"] if o["job"] == "sapu" or o["job"] == "pustaka" or o["job"] == "baju" else null
+	match str(o["event"]):
+		"kelas", "kelas_any":
+			return L["sekolah"]["door"]
+		"kuiz":
+			return L["perpustakaan"]["door"]
+	return null
+
+
+func open_today() -> void:
+	if _today_open or UI.modal_open or not Game.started:
+		return
+	_today_open = true
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	var n := [0]                                   # array: lambdas capture plain ints by copy
+	var add := func(title: String, sub: String, at: Variant):
+		n[0] += 1
+		var btn: Control = null
+		if at != null:
+			btn = UI.button("Tunjuk", "gold", func():
+				Game.telefon.set_objective(at, title)
+				UI.objective(title)
+				UI.panel_close())
+		body.add_child(RP.row(null, title, sub, btn))
+	if _on():
+		for s: Dictionary in steps:
+			if not _done(s["id"]):
+				add.call(str(s["label"]), "Panduan", s["at"])
+	var dl: Node = RP.reg.get("daily")
+	if dl != null:
+		var d: Dictionary = dl.ensure()
+		for o: Dictionary in dl.for_day(str(d["date"])):
+			if not d["paid"].get(o["id"], false):
+				add.call(str(o["label"]), "Harian · %d Syiling" % int(dl.D["REWARD"]), _daily_at(o))
+	if n[0] == 0:
+		body.add_child(RP.lbl("Semua misi hari ini sudah siap. Syabas!", "LabelBold"))
+	await RP.panel({"title": "Misi Hari Ini", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
+	_today_open = false

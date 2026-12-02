@@ -158,9 +158,43 @@ func _on_azan(d: Dictionary) -> void:
 	var w: Dictionary = d["waktu"]
 	_paused_sec[w["id"]] = 0.0
 	UI.toast("Azan %s! Ambil wuduk dan pergi ke masjid." % str(w["label"]), "gold", 4.2)
-	AudioBus.sfx("azan_chime")  # a chime only: no recited azan audio (content not in the book data)
+	_play_azan()
 	_refresh()
 	_show_objective()
+
+
+## Azan hook: if res://assets/audio/azan.ogg (or .mp3) exists, play only its takbir opening (AZAN_SECONDS) and fade out;
+## otherwise the synthesized chime. No recording is shipped yet (licence pending). Honours Tetapan "muzik" (Muzik & bunyi).
+const AZAN_FILES := ["res://assets/audio/azan.ogg", "res://assets/audio/azan.mp3"]
+const AZAN_SECONDS := 30.0
+const AZAN_FADE := 3.0
+var _azan_player: AudioStreamPlayer
+var _azan_tween: Tween
+
+
+func _play_azan() -> void:
+	if not State.get_v("settings").get("muzik", true):
+		return
+	var stream: AudioStream = null
+	for f: String in AZAN_FILES:
+		if ResourceLoader.exists(f):
+			stream = load(f) as AudioStream
+			break
+	if stream == null:
+		AudioBus.sfx("azan_chime")
+		return
+	if _azan_player == null:
+		_azan_player = AudioStreamPlayer.new()
+		add_child(_azan_player)
+	if _azan_tween:
+		_azan_tween.kill()
+	_azan_player.stream = stream
+	_azan_player.volume_db = -6.0
+	_azan_player.play()
+	_azan_tween = create_tween()
+	_azan_tween.tween_interval(AZAN_SECONDS - AZAN_FADE)
+	_azan_tween.tween_property(_azan_player, "volume_db", -60.0, AZAN_FADE)
+	_azan_tween.tween_callback(_azan_player.stop)
 
 
 func _on_tamat(d: Dictionary) -> void:
@@ -251,6 +285,21 @@ func _pray(where: String) -> void:
 	_praying = false
 
 
+## Sunat prayer (solat_sunat.gd): same saf / niat / veil presentation, no wuduk consumed, no record. true = completed.
+func run_sunat(where: String, nama: String, niat: Dictionary, rakaat: int) -> bool:
+	if _praying:
+		return false
+	_praying = true
+	Clock.pause("solat")
+	Game.player.freeze()
+	var done := await _flow(where, nama, niat, rakaat, true)
+	_cleanup_scene()
+	Clock.resume("solat")
+	Game.player.unfreeze()
+	_praying = false
+	return done
+
+
 func _cleanup_scene() -> void:
 	Game.player.camera_release()
 	_choosing = false
@@ -268,7 +317,8 @@ func _cleanup_scene() -> void:
 
 
 ## Everything up to the reward: saf, niat, optional rukun cards, veil, rakaat question. false = the child backed out.
-func _flow(where: String, nama: String, niat: Dictionary, rakaat: int) -> bool:
+## sunat = true skips Ingat Rukun and the rakaat question (those are fardhu teaching, from the fardhu lesson).
+func _flow(where: String, nama: String, niat: Dictionary, rakaat: int, sunat := false) -> bool:
 	if not await _choose_saf(where):
 			return false
 	# niat panel
@@ -291,14 +341,15 @@ func _flow(where: String, nama: String, niat: Dictionary, rakaat: int) -> bool:
 		return false
 	# optional Ingat Rukun (first three prayers): text cards only, no pose is ever shown
 	var seen := int(State.get_v("solatRukun") if State.get_v("solatRukun") != null else 0)
-	if seen < 3 and not _rukun.is_empty():
+	if not sunat and seen < 3 and not _rukun.is_empty():
 		await _rukun_cards()
 		State.set_v("solatRukun", seen + 1)
 	# the veil: the prayer happens off-screen; the screen only counts rakaat
 	# camera: behind the saf, looking toward the mihrab (-z); never from the front (red line 1)
 	Game.player.camera_focus(Game.player.global_position + Vector3(0, 1.5, -6), 8.0, 0.12, 0.0)
 	await _veil(nama, rakaat)
-	await _ask_rakaat(nama, rakaat)
+	if not sunat:
+		await _ask_rakaat(nama, rakaat)
 	return true
 
 

@@ -12,7 +12,8 @@ extends Node3D
 ##   balai_papan_node() -> Node3D       balai raya notice board, 2.6 x 1.3 m, same layout
 ##   get_npc(id) -> Node3D, walk_npc(node, Vector2, speed) -> await, interior_key(pos) -> String ("" outside)
 ##   night_factor -> float 0..1
-## Layout: batch.gd (mesh builder) util.gd (palette/walls/furniture) terrain.gd nature.gd buildings.gd masjid.gd ambient.gd
+##   set_life_level(0|1|2) / get_life_level()   villagers, kids, chickens, cat (off / low / full) - for a future "Grafik" setting
+## Layout: batch.gd (mesh builder) util.gd (palette/walls/furniture) terrain.gd nature.gd buildings.gd masjid.gd penduduk.gd (villagers, kids, chickens, cat, NPC head-look/wave)
 ## Light budget: ONE pool of 12 OmniLight3D (nearest street lamps / interior lights to the player) + sun + moon = under the 14-light cap.
 ## Debug: F6 cycles screenshot vantage points; `-- --shot=NAME --hour=H --out=FILE` renders one frame to a PNG and quits.
 
@@ -21,7 +22,7 @@ const U := preload("res://world/util.gd")
 const Terrain := preload("res://world/terrain.gd")
 const Nature := preload("res://world/nature.gd")
 const Buildings := preload("res://world/buildings.gd")
-const Ambient := preload("res://world/ambient.gd")
+const Penduduk := preload("res://world/penduduk.gd")
 
 const POOL := 12
 
@@ -53,7 +54,7 @@ var _disc_mat: StandardMaterial3D
 var _disc_node: MeshInstance3D
 var _marker: Node3D
 var _npcs: Dictionary = {}
-var _ambient: Node
+var _life: Node  # Penduduk
 var _pool_t := 0.0
 var _roof_t := 0.0
 var _hour := 12.0
@@ -89,10 +90,10 @@ func build(root: Node) -> Node3D:
 	Buildings.build(self)
 	Nature.build(self)
 	_finish()
-	_ambient = Ambient.new()
-	_ambient.name = "Ambient"
-	add_child(_ambient)
-	_ambient.setup(self)
+	_life = Penduduk.new()
+	_life.name = "Penduduk"
+	add_child(_life)
+	_life.setup(self)
 	set_time(10.0)
 	_shot_boot()
 	return self
@@ -451,7 +452,17 @@ func npc(cfg: Dictionary) -> Node3D:
 		l.outline_modulate = Color(0.06, 0.1, 0.18, 0.8)
 		a.add_child(l)
 	_npcs[a.name] = a
+	_life.watch(a)
 	return a
+
+
+## Living-kampung detail: 0 = off, 1 = low (phones), 2 = full. Default 2 on desktop, 1 when Game.is_touch.
+func set_life_level(l: int) -> void:
+	_life.set_level(l)
+
+
+func get_life_level() -> int:
+	return _life.level
 
 
 ## walk an NPC to a ground point (awaitable); plays walk then idle
@@ -569,6 +580,10 @@ const SHOTS := [
 	{"n": "rumah_row", "cam": Vector3(-60, 6, 90), "at": Vector3(-30, 1.5, 112), "pl": Vector3(-38, 0.5, 30), "h": 17.0},
 	{"n": "tasik", "cam": Vector3(-78, 6, 50), "at": Vector3(-112, 0, 62), "pl": Vector3(-38, 0.5, 30), "h": 16.0},
 	{"n": "padang", "cam": Vector3(2, 8, 30), "at": Vector3(22, 0, 52), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
+	{"n": "penduduk", "cam": Vector3(-4, 3.2, 20), "at": Vector3(30, 1.2, 28.5), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
+	{"n": "kanak", "cam": Vector3(0, 4, 36), "at": Vector3(22, 0.8, 52), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
+	{"n": "ayam", "cam": Vector3(-30, 1.6, 100.5), "at": Vector3(-28, 0.2, 105.5), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
+	{"n": "kucing", "cam": Vector3(-26, 1.4, 14.5), "at": Vector3(-21, 0.2, 10.8), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
 	{"n": "kampung", "cam": Vector3(-10, 7, 18), "at": Vector3(20, 3, 8), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
 	{"n": "marker", "cam": Vector3(2, 14, -22), "at": Vector3(0, 2, -62), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
 	{"n": "malam_masjid", "cam": Vector3(14, 4.5, -36), "at": Vector3(0, 5, -78), "pl": Vector3(-38, 0.5, 30), "h": 21.0},

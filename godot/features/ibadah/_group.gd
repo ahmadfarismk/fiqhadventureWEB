@@ -7,4 +7,5 @@ const FEATURES: Array = [
 	preload("res://features/ibadah/kuiz.gd"),
 	preload("res://features/ibadah/kamus.gd"),
 	preload("res://features/ibadah/solat.gd"),
+	preload("res://features/ibadah/solat_sunat.gd"),
 ]
