@@ -206,7 +206,7 @@ func _picker() -> String:
 			b.clip_text = false
 			b.text = "%s%s\nm/s %s  ·  %d/%d kad\n%s%s" % ["✓ " if done else "", str(l["title"]), str(l.get("pages", l.get("page", ""))), have, cards.size(), mins, prog]
 			b.icon = C.tex(C.img_key(str(_cover.get(lid, ""))))
-			b.expand_icon = true
+			b.expand_icon = false  # an icon sized from the button height fed back into the text wrap and looped the layout
 			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			b.add_theme_constant_override("icon_max_width", 96)
 			b.add_theme_font_size_override("font_size", 13)

@@ -35,6 +35,9 @@ func _ready() -> void:
 	UI.add_to("bottom_left", _fps)
 
 	_load_features()
+	for a in OS.get_cmdline_user_args():  # debug: `-- --probe=res://tests/x.gd` adds a script node (screenshots, scripted runs)
+		if a.begins_with("--probe="):
+			add_child(load(a.substr(8)).new())
 	if "--selftest" in OS.get_cmdline_user_args():
 		var t := preload("res://core/selftest.gd").new()
 		add_child(t)

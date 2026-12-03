@@ -238,7 +238,7 @@ func _process(dt: float) -> void:
 	var target := global_position + Vector3(0, 1.3, 0)
 	var d := _dist
 	var p := _pitch
-	if _focus is Node3D and is_instance_valid(_focus):
+	if is_instance_valid(_focus) and _focus is Node3D:  # validity first: `is` on a freed object errors
 		target = (_focus as Node3D).global_position + Vector3(0, 1.2, 0)
 		d = _focus_dist
 		p = _focus_pitch

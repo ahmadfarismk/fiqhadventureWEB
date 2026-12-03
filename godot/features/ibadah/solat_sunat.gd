@@ -86,7 +86,7 @@ func _time_ok(jenis: String) -> bool:
 		"aidilfitri", "aidiladha":
 			return acara == jenis and int(State.get_v("acara_hari") if State.get_v("acara_hari") != null else 0) == 1 and _in_hours(h, PAGI_FROM, PAGI_TO)
 		"gerhana":
-			return bool(State.get_v("gerhana"))
+			return State.get_v("gerhana") == true  # unset (null) = no eclipse; bool(null) errors and kills every prompt that frame
 	return false
 
 

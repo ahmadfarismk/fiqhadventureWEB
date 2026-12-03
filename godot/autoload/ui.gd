@@ -47,6 +47,8 @@ var _dlg_line_id := 0
 
 func _ready() -> void:
 	layer = 10
+	_fit_phone()
+	get_tree().root.size_changed.connect(_fit_phone)
 	theme = load("res://ui/theme.tres") as Theme if ResourceLoader.exists("res://ui/theme.tres") else ThemeBuilder.build()
 	ThemeBuilder.add_bold(theme)
 	root = Control.new()
@@ -126,6 +128,14 @@ func add_to(slot_name: String, node: Control) -> void:
 	_slots[slot_name].add_child(node)
 
 
+## Short screens (phones in landscape): design against 960x540 instead of 1280x720, so the UI scales ~1.35x
+## larger and tap targets stay >= 44 px. Tablets and desktops keep the 1280x720 base.
+func _fit_phone() -> void:
+	var w := get_tree().root
+	var small := DisplayServer.window_get_size().y < 560
+	w.content_scale_size = Vector2i(960, 540) if small else Vector2i(1280, 720)
+
+
 func viewport_size() -> Vector2:
 	return get_viewport().get_visible_rect().size
 
@@ -157,7 +167,23 @@ func button(label: String, kind: String = "primary", on_press: Callable = Callab
 		AudioBus.sfx("klik")
 		if on_press.is_valid():
 			on_press.call())
+	bouncy(b)
 	return b
+
+
+## Hover grows 5 %, press squashes to 93 % (the Roblox Gaya feel). Scale only, so container layout is untouched.
+func bouncy(c: Control) -> void:
+	var to := func(v: float):
+		if not c.is_inside_tree() or (c is BaseButton and (c as BaseButton).disabled):
+			return
+		c.pivot_offset = c.size / 2.0
+		var tw := c.create_tween()
+		tw.tween_property(c, "scale", Vector2(v, v), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	c.mouse_entered.connect(to.bind(1.05))
+	c.mouse_exited.connect(to.bind(1.0))
+	if c is BaseButton:
+		(c as BaseButton).button_down.connect(to.bind(0.93))
+		(c as BaseButton).button_up.connect(to.bind(1.0))
 
 
 ## Rounded HUD chip. kind: "" (navy) | "gold" | "teal". Update with chip_set().
@@ -197,6 +223,7 @@ func dock(slot_name: String, o: Dictionary) -> Button:
 		AudioBus.sfx("klik")
 		if cb.is_valid():
 			cb.call())
+	bouncy(b)
 	add_to(slot_name, b)
 	return b
 
@@ -370,7 +397,8 @@ func panel(o: Dictionary) -> Variant:
 	if img:
 		var tr := TextureRect.new()
 		tr.texture = img
-		tr.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.custom_minimum_size.y = (pn.custom_minimum_size.x - 40.0) * img.get_height() / maxf(1.0, img.get_width())  # fixed height: a width-driven height loops the layout
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		content.add_child(tr)
 	var body: Variant = o.get("body", "")
@@ -440,8 +468,7 @@ func choice(title: String, prompt: String, options: Array, o: Dictionary = {}) -
 		b.custom_minimum_size = Vector2(0, 52)
 		if opt is Dictionary and opt.has("img"):
 			b.icon = tex(str(opt["img"]))
-			b.expand_icon = true
-			b.add_theme_constant_override("icon_max_width", 56)
+			b.add_theme_constant_override("icon_max_width", 56)  # not expand_icon: height-driven icons + autowrap loop the layout
 		b.pressed.connect(func():
 			AudioBus.sfx("klik")
 			panel_close(i))
@@ -478,9 +505,14 @@ func dialog(lines: Array) -> void:
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(vb)
+	var pill := PanelContainer.new()  # speaker name in a teal pill
+	pill.theme_type_variation = "NamePill"
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pill)
 	var who := Label.new()
-	who.theme_type_variation = "LabelTeal"
-	vb.add_child(who)
+	who.theme_type_variation = "LabelOnDark"
+	pill.add_child(who)
 	_dlg_text = RichTextLabel.new()
 	_dlg_text.fit_content = true
 	_dlg_text.scroll_active = false
@@ -505,6 +537,7 @@ func dialog(lines: Array) -> void:
 		face.texture = ft
 		face.visible = ft != null
 		who.text = str(line.get("who", ""))
+		pill.visible = who.text != ""
 		var text := str(line.get("text", ""))
 		_dlg_text.text = text
 		_dlg_text.visible_characters = 0

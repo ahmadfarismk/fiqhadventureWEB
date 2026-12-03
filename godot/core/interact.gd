@@ -78,13 +78,16 @@ func _process(_dt: float) -> void:
 	if not blocked:
 		for p: Dictionary in _prompts.values():
 			var d := pos.distance_to(p["at"])
-			if d > float(p["radius"]) or d >= best_d:
+			if d > float(p["radius"]):
+				continue
+			var score := d - float(p.get("priority", 0)) * 1000.0  # higher priority (story objectives) beats nearer generic prompts
+			if score >= best_d:
 				continue
 			var en: Callable = p.get("enabled", Callable())
 			if en.is_valid() and not en.call():
 				continue
 			best = p
-			best_d = d
+			best_d = score
 	if best.get("id", "") != _current.get("id", ""):
 		_current = best
 		if best.is_empty():
