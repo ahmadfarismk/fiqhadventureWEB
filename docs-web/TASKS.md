@@ -69,9 +69,9 @@ Each agent's notes on what works and what is still placeholder are in `docs-web/
 6. Story inventions (Abah, Adik Iman, Hari Ilmu, chapter mata amounts) need approval.
 7. `dalil_baqarah_222.png` (verified book image) is still missing.
 8. (Superseded 2026-12-02: the repo is now public, by Faris's choice.) The repo contains verbatim book content and book images. Keep the GitHub repo **private** unless the publisher agrees.
-9. Login reward amounts: 5, 5, 10, 10, 15, 15, 30 Syiling over 7 days (placeholder).
-10. Azan recording: choose a licensed recording and approve the reciter. It goes in `godot/assets/audio/azan.ogg`.
-11. Dhuha window: end of Subuh + 28 min until Zohor (derived from the book text). Confirm.
-12. Sensitive items in Hadas Kecil (sebab batal) and Hadas Besar are shown to 11–12 year olds as printed. Confirm.
-13. Free gift: add Baligh (m/s 6)? It sits between Aurat and Solat Fardhu in the book.
-14. The aurat sort has only 4 cards, because the book has no list of items. Do you have a book list to add?
+9. ~~Login reward amounts~~ Decided 2026-12-03: keep 5, 5, 10, 10, 15, 15, 30 Syiling over 7 days.
+10. Azan recording: choose a licensed recording and approve the reciter. It goes in `godot/assets/audio/azan.ogg`. Candidate 2026-12-03: Wikimedia Commons `File:Beautiful_adhan.ogg` (CC0, 2:34, 1.2 MB). Waiting on download OK and Faris listening to the reciter.
+11. ~~Dhuha window~~ Decided 2026-12-03: keep end of Subuh + 28 min until Zohor.
+12. ~~Sensitive Hadas items~~ Decided 2026-12-03: keep exactly as printed. The book is written for this age, and rewording would break red line 7.
+13. ~~Baligh in the free gift~~ Decided 2026-12-03: yes. The lesson is already built and sits between Aurat and Solat Fardhu in the book.
+14. ~~Aurat sort list~~ Decided 2026-12-03: keep the 4 verbatim cards. No invented items (red line 7).

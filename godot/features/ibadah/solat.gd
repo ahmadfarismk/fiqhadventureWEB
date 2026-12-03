@@ -164,7 +164,7 @@ func _on_azan(d: Dictionary) -> void:
 
 
 ## Azan hook: if res://assets/audio/azan.ogg (or .mp3) exists, play only its takbir opening (AZAN_SECONDS) and fade out;
-## otherwise the synthesized chime. No recording is shipped yet (licence pending). Honours Tetapan "muzik" (Muzik & bunyi).
+## otherwise the synthesized chime. Shipped: Wikimedia Commons "Beautiful_adhan.ogg" (CC0). Honours Tetapan "muzik" (Muzik & bunyi).
 const AZAN_FILES := ["res://assets/audio/azan.ogg", "res://assets/audio/azan.mp3"]
 const AZAN_SECONDS := 30.0
 const AZAN_FADE := 3.0
