@@ -611,6 +611,8 @@ func _apply_reactions(dt: float) -> void:
 			r["wave_t"] -= dt
 			if r["wave_t"] <= 0.0 and str(a.get("anim")) == "wave":
 				a.call("play", "idle")  # only if nobody changed it meanwhile
+		if typeof(r["head"]) == TYPE_OBJECT and not is_instance_valid(r["head"]):  # (a freed object == null) apply_look rebuilds the body (kedai baju customers): find the new head
+			r["head"] = a.find_child("Head", true, false)
 		var head: Node3D = r["head"]
 		if head == null:
 			continue

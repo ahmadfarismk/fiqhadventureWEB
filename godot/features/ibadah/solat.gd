@@ -704,7 +704,7 @@ func _rekod() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(0, 52)
 		body.add_child(b)
 	body.add_child(C.label("Rekod kehadiran di masjid dalam permainan sahaja.", "LabelSmall"))
 	await UI.panel({"title": "Rekod Solat  ·  Hari %d" % Clock.day, "body": body, "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}]})

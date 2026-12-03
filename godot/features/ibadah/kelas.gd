@@ -663,7 +663,7 @@ func _order(seg: Dictionary) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(0, 52)
 		b.pressed.connect(func():
 			if item == items[st["k"]]:
 				st["k"] += 1
@@ -894,7 +894,7 @@ func _build_overlay(who: String, title: String) -> void:
 		_aborted = true
 		_go.emit({"k": "abort"}))
 	x.theme_type_variation = "BtnClose"
-	x.custom_minimum_size = Vector2(48, 48)
+	x.custom_minimum_size = Vector2(52, 52)
 	head.add_child(x)
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 10)

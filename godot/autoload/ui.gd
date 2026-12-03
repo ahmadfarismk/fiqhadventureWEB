@@ -36,6 +36,7 @@ var _panels: Array[Ticket] = []
 var _fade: ColorRect
 var _tex_cache: Dictionary = {}
 # dialog state
+signal dialog_closed
 var _dlg_ticket: Ticket = null
 var _dlg_state := 0          # 0 typing, 1 ready for next
 var _dlg_tween: Tween
@@ -132,7 +133,7 @@ func add_to(slot_name: String, node: Control) -> void:
 func _fit_phone() -> void:
 	var w := get_tree().root
 	var small := DisplayServer.window_get_size().y < 560
-	w.content_scale_size = Vector2i(960, 540) if small else Vector2i(1280, 720)
+	w.content_scale_size = Vector2i(820, 460) if small else Vector2i(1280, 720)  # 460: 52 px buttons reach ~44 px on a 390-tall phone
 
 
 func viewport_size() -> Vector2:
@@ -155,12 +156,12 @@ func tex(key: String) -> Texture2D:
 	return t
 
 
-## Touch-friendly button (min 48 px). kind: primary | gold | sah | ghost.
+## Touch-friendly button (min 52 logical px = 44 px on a 390-tall phone). kind: primary | gold | sah | ghost.
 func button(label: String, kind: String = "primary", on_press: Callable = Callable()) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.theme_type_variation = BTN_KINDS.get(kind, "")
-	b.custom_minimum_size = Vector2(0, 48)
+	b.custom_minimum_size = Vector2(0, 52)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func():
 		AudioBus.sfx("klik")
@@ -375,7 +376,7 @@ func panel(o: Dictionary) -> Variant:
 		if ticket.closable:
 			var x := button("X", "primary", ticket.close.bind(null))
 			x.theme_type_variation = "BtnClose"
-			x.custom_minimum_size = Vector2(48, 48)
+			x.custom_minimum_size = Vector2(52, 52)
 			hb.add_child(x)
 		col.add_child(head)
 
@@ -481,6 +482,8 @@ func choice(title: String, prompt: String, options: Array, o: Dictionary = {}) -
 ## Dialogue: lines [{who, text, voice?, face?, auto?}]. Typewriter + voice; tap / E / Space / Enter to continue
 ## (first press completes the text). `auto` lines continue when their voice ends.
 func dialog(lines: Array) -> void:
+	while _dlg_ticket:  # one box at a time: a second dialog started meanwhile used to orphan the first (stuck forever)
+		await dialog_closed
 	_begin_modal()
 	var vp := viewport_size()
 	var box := PanelContainer.new()
@@ -554,6 +557,7 @@ func dialog(lines: Array) -> void:
 	_dlg_ticket = null
 	box.queue_free()
 	_end_modal()
+	dialog_closed.emit()
 
 
 func _speak(id: String, text: String, auto: bool, line_id: int) -> void:

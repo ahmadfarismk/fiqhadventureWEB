@@ -43,7 +43,7 @@ func open() -> void:
 			c.text = str(pair[1])
 			c.focus_mode = Control.FOCUS_NONE
 			c.theme_type_variation = "BtnGold" if st["bab"] == pair[0] else "BtnGhost"
-			c.custom_minimum_size = Vector2(0, 44)
+			c.custom_minimum_size = Vector2(0, 52)
 			c.pressed.connect(func():
 				AudioBus.sfx("klik")
 				st["bab"] = pair[0]

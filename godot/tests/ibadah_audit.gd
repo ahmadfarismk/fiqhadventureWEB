@@ -264,6 +264,8 @@ func _first(n: Node, pred: Callable) -> Node:
 
 
 func _kuiz(q: Node) -> void:
+	Clock.set_hour(10.0, Clock.day)
+	Clock.running = false  # a running clock (x6) crossed midnight or a prayer time mid-kuiz: flaky once/day + cut-short rounds
 	for b: Dictionary in q._bab:
 		var bid := str(b["id"])
 		if OS.get_environment("AUDIT_BAB") != "" and OS.get_environment("AUDIT_BAB") != bid:

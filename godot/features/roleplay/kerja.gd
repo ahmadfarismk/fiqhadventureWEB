@@ -230,7 +230,7 @@ func _make_hud(title: String, hint: String) -> void:
 	_hud_row.add_theme_constant_override("separation", 8)
 	v.add_child(_hud_row)
 	var stop := UI.button("Berhenti", "ghost", cancel)
-	stop.custom_minimum_size = Vector2(110, 44)
+	stop.custom_minimum_size = Vector2(110, 52)
 	_hud_row.add_child(stop)
 	UI.slot("bottom_center").add_child(_hud)
 

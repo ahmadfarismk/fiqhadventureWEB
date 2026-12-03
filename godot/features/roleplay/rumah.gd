@@ -185,8 +185,8 @@ func open_rumah(title: String) -> void:
 	view.owner_node = self
 	view.custom_minimum_size = Vector2(336, 224)
 	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var render: Callable
-	render = func():
+	var R := {}  # lambdas capture locals by value, so a lambda that re-calls itself must go through a reference
+	R.render = func():
 		for c in body.get_children():
 			body.remove_child(c)
 			if c != view:
@@ -207,9 +207,9 @@ func open_rumah(title: String) -> void:
 				act = UI.button("Simpan" if on else "Letak", "ghost" if on else "sah", func():
 					State.update("perabot", func(p: Dictionary): p[pid] = not p.get(pid, false))
 					AudioBus.sfx("kad")
-					render.call())
+					R.render.call())
 			body.add_child(RP.row(RP.swatch(RP.col(d["colour"]) if has else RP.BATAL, Vector2(36, 36)), str(d["nama"]), sub, act))
-	render.call()
+	R.render.call()
 	var r: Variant = await RP.panel({"title": title, "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
 	if r == "tidur":
 		await tidur()
