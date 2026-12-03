@@ -402,7 +402,7 @@ func ground_at(x: float, z: float) -> float:
 	var h := Terrain.height(x, z)
 	for r: Dictionary in raised:
 		if (r["rect"] as Rect2).has_point(Vector2(x, z)):
-			return r["h"]
+			return maxf(h, r["h"])
 	return h
 
 

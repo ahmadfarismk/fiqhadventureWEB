@@ -6,7 +6,7 @@ extends Node
 ## Public API (what other agents use, always behind `if Game.net:`):
 ##   Game.net.broadcast(event: String, data: Dictionary)   send to the OTHER players (never echoed back)
 ##   Game.net.peers() -> Dictionary                         id -> {name, n, a, look}  (the other players)
-##   Game.net.my_id, .is_host, .room_code (Array of 3 picture indexes), .PICTURES
+##   Game.net.my_id, .is_host, .room_code (Array of 4 picture indexes), .PICTURES
 ##   Bus.on("net_<event>", func(d): d = {from: peer id, data: Dictionary})
 ##   Bus events also: net_joined, net_left, net_peer_join {id}, net_peer_leave {id}, net_host {id}
 ## Events/payloads are validated by the server (see server/README.md); free text is impossible.
@@ -14,6 +14,7 @@ extends Node
 signal result(ok: bool, code: String)  # emitted once after open_room(): joined, or failed with an error code
 signal peers_changed
 
+const CODE_LEN := 4  # keep in sync with server/index.js CODE_LEN
 const PICTURES := ["kucing", "bulan", "padi", "bintang", "layang", "perahu", "buku", "lampu"]
 const CONNECT_TIMEOUT := 12.0
 const CLOCK_EVERY := 60.0   # host re-sends the world clock this often (real seconds)
@@ -48,7 +49,7 @@ static func load_json(path: String, fallback: Variant) -> Variant:
 	return fallback
 
 
-## profile = {n: name index, a: animal index, look: Dictionary}. mode "create" or "join" (code = 3 picture indexes).
+## profile = {n: name index, a: animal index, look: Dictionary}. mode "create" or "join" (code = 4 picture indexes).
 ## Await `result`; connect failures give code "tiada_sambungan".
 func open_room(p_url: String, mode: String, code: Array, profile: Dictionary) -> void:
 	url = p_url

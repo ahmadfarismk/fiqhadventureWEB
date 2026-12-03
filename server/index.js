@@ -1,12 +1,16 @@
 'use strict';
-// Fiqh Adventure relay server. Rooms of <= 8, room code = 3 picture ids (8 pictures => 512 codes).
+// Fiqh Adventure relay server. Rooms of <= 10, room code = 4 picture ids (8 pictures => 4096 codes).
+// Wrong join codes are throttled per IP so codes cannot be guessed by trying them all.
 // The server only relays validated JSON; it stores nothing but live room state. There is NO free text:
 // every string must be one of the enumerated ids below (red line 4). See README.md for the protocol.
 const http = require('http');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 9080;
-const MAX_ROOM = 8;
+const MAX_ROOM = 10;
+const CODE_LEN = 4;
+const FAIL_WAIT_MS = 3000;  // after a wrong code, that IP waits this long (x fails, max 60 s) before the next join
 const EMPTY_TTL_MS = 10 * 60 * 1000;
 const MAX_BYTES = 1024;
 
@@ -56,14 +60,15 @@ function cleanLook(l) {
 }
 
 // ---- state ----
-const rooms = new Map(); // code string "a-b-c" -> room
+const rooms = new Map(); // code string "a-b-c-d" -> room
+const fails = new Map(); // ip -> { n, until } wrong-code throttle
 let nextId = 1;
 const newId = () => 'p' + (nextId++).toString(36);
 const send = (ws, obj) => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); };
 
 function randomCode() {
   for (let i = 0; i < 200; i++) {
-    const c = [0, 0, 0].map(() => Math.floor(Math.random() * PICTURES.length));
+    const c = Array.from({ length: CODE_LEN }, () => crypto.randomInt(PICTURES.length));
     if (!rooms.has(c.join('-'))) return c;
   }
   return null;
@@ -114,16 +119,22 @@ function handle(ws, m) {
       if (ws.room) return send(ws, { t: 'error', code: 'sudah_dalam_bilik' });
       const profile = profileOf(m);
       if (!profile) return send(ws, { t: 'error', code: 'tidak_sah' });
+      const f = fails.get(ws.ip);
+      if (m.t === 'join' && f && now < f.until) return send(ws, { t: 'error', code: 'pelan' });
       let code = m.code;
       if (m.t === 'create') code = randomCode();
-      else if (!Array.isArray(code) || code.length !== 3 || !code.every((c) => isInt(c, 0, PICTURES.length - 1))) code = null;
+      else if (!Array.isArray(code) || code.length !== CODE_LEN || !code.every((c) => isInt(c, 0, PICTURES.length - 1))) code = null;
       if (!code) return send(ws, { t: 'error', code: m.t === 'create' ? 'pelayan_penuh' : 'tidak_sah' });
       const key = code.join('-');
       let room = rooms.get(key);
       if (m.t === 'create') {
         room = { key, code, members: new Map(), host: null, timer: null, clock: null };
         rooms.set(key, room);
-      } else if (!room) return send(ws, { t: 'error', code: 'tiada_bilik' });
+      } else if (!room) {
+        const n = (f ? f.n : 0) + 1;
+        fails.set(ws.ip, { n, until: now + Math.min(60000, FAIL_WAIT_MS * n) });
+        return send(ws, { t: 'error', code: 'tiada_bilik' });
+      }
       if (room.members.size >= MAX_ROOM) return send(ws, { t: 'error', code: 'bilik_penuh' });
       return enter(ws, room, profile);
     }
@@ -157,7 +168,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(404); res.end();
 });
 const wss = new WebSocketServer({ server, maxPayload: MAX_BYTES });
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  ws.ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   ws.id = newId(); ws.room = null; ws.last = {}; ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (data, isBinary) => {
@@ -169,7 +181,11 @@ wss.on('connection', (ws) => {
   ws.on('error', () => {});
 });
 // Drop dead sockets (a closed laptop lid sends no close frame).
-const beat = setInterval(() => wss.clients.forEach((ws) => { if (!ws.alive) return ws.terminate(); ws.alive = false; ws.ping(); }), 15000);
+const beat = setInterval(() => {
+  wss.clients.forEach((ws) => { if (!ws.alive) return ws.terminate(); ws.alive = false; ws.ping(); });
+  const now = Date.now();
+  for (const [ip, f] of fails) if (now > f.until + 600000) fails.delete(ip);  // forget old throttles
+}, 15000);
 wss.on('close', () => clearInterval(beat));
 
 if (require.main === module) server.listen(PORT, () => console.log('relay on :' + PORT));

@@ -40,4 +40,17 @@ func _ready() -> void:
 	UI.dialog([{"who": "Ustaz Hakim", "text": "Assalamualaikum, anak-anak. Hari ini kita belajar tentang hadas."}])
 	await get_tree().create_timer(0.8).timeout
 	await _shot("5_dialog")
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n.has_method("_picker"):
+			n.call("_picker")
+			break
+	await get_tree().create_timer(1.0).timeout
+	await _shot("6_picker")
+	UI.panel_close()
+	await get_tree().create_timer(0.5).timeout
+	const RP := preload("res://features/roleplay/rp_util.gd")
+	if RP.reg.has("kenderaan"):
+		RP.reg["kenderaan"].open()
+		await get_tree().create_timer(1.0).timeout
+		await _shot("7_kenderaan")
 	get_tree().quit()

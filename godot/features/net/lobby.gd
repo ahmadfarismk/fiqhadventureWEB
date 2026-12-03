@@ -1,6 +1,6 @@
 extends Node
 ## "Main Bersama" (G-007): lobby UI + session glue. Buttons only, NO text entry (red line 4).
-## Dock button -> Buat Bilik / Sertai Bilik (3-picture picker) / Nama / Main Sendiri.
+## Dock button -> Buat Bilik / Sertai Bilik (4-picture picker) / Nama / Main Sendiri.
 ## When connected: room chip, "Sembang" quick-chat popup, "Pemain" list (Senyapkan, Keluar Bilik).
 ## The wire client is net/net.gd (NetClient); what you see of other players is remotes.gd.
 
@@ -76,7 +76,7 @@ func _open_menu() -> void:
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 8)
-		body.add_child(_rich("Main dengan kawan dalam satu bilik. Pilih [b]Buat Bilik[/b] atau [b]Sertai Bilik[/b] dengan 3 gambar.\nNama anda: [b]%s[/b]" % _my_name()))
+		body.add_child(_rich("Main dengan kawan dalam satu bilik. Pilih [b]Buat Bilik[/b] atau [b]Sertai Bilik[/b] dengan 4 gambar.\nNama anda: [b]%s[/b]" % _my_name()))
 		if _servers.size() > 1:
 			body.add_child(_rich("Pelayan:"))
 			var row := HFlowContainer.new()
@@ -142,13 +142,13 @@ func _name_picker() -> void:
 	State.save_soon()
 
 
-## 3-picture picker. Returns Array of 3 indexes, or null when cancelled.
+## 4-picture picker. Returns Array of 4 indexes, or null when cancelled.
 func _code_picker() -> Variant:
 	var code: Array = []
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 10)
-		body.add_child(_rich("Tekan 3 gambar yang kawan anda beritahu:"))
+		body.add_child(_rich("Tekan 4 gambar yang kawan anda beritahu:"))
 		var slots := HBoxContainer.new()
 		slots.alignment = BoxContainer.ALIGNMENT_CENTER
 		slots.add_theme_constant_override("separation", 12)
@@ -156,7 +156,7 @@ func _code_picker() -> Variant:
 		var redraw := func():
 			for c in slots.get_children():
 				c.queue_free()
-			for i in 3:
+			for i in NetClient.CODE_LEN:
 				slots.add_child(_pic(code[i] if i < code.size() else -1, 64))
 		redraw.call()
 		var grid := GridContainer.new()
@@ -174,7 +174,7 @@ func _code_picker() -> Variant:
 			b.add_child(icon)
 			b.pressed.connect(func():
 				AudioBus.sfx("klik")
-				if code.size() < 3:
+				if code.size() < NetClient.CODE_LEN:
 					code.append(i)
 					redraw.call())
 			cell.add_child(b)
@@ -194,9 +194,9 @@ func _code_picker() -> Variant:
 		var r = await UI.panel({"title": "Sertai Bilik", "body": body, "wide": true, "buttons": [
 			{"label": "Sertai", "value": "ok", "kind": "sah"}, {"label": "Batal", "value": "batal", "kind": "ghost"}]})
 		if r == "ok":
-			if code.size() == 3:
+			if code.size() == NetClient.CODE_LEN:
 				return code
-			UI.toast("Pilih 3 gambar dahulu.", "batal")
+			UI.toast("Pilih 4 gambar dahulu.", "batal")
 		else:
 			return null
 	return null
@@ -224,13 +224,13 @@ func _connect(mode: String, code: Array) -> void:
 
 func _error_text(code: String) -> String:
 	return {"tiada_sambungan": "Tidak dapat menyambung ke pelayan. Cuba lagi nanti.", "tiada_bilik": "Bilik itu tidak dijumpai. Semak gambar.",
-		"bilik_penuh": "Bilik sudah penuh (8 orang).", "pelayan_penuh": "Pelayan sibuk. Cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
+		"bilik_penuh": "Bilik sudah penuh (10 orang).", "pelan": "Tunggu sekejap, kemudian cuba gambar lagi.", "pelayan_penuh": "Pelayan sibuk. Cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
 
 
 func _show_code(code: Array) -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
-	body.add_child(_rich("Beritahu kawan 3 gambar ini untuk Sertai Bilik:"))
+	body.add_child(_rich("Beritahu kawan 4 gambar ini untuk Sertai Bilik:"))
 	body.add_child(_code_row(code, 72))
 	await UI.panel({"title": "Bilik Anda", "body": body, "buttons": [{"label": "Faham", "value": true, "kind": "sah"}]})
 
@@ -281,7 +281,7 @@ func _players_panel() -> void:
 	_busy = true
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	body.add_child(_rich("Bilik anda (beritahu kawan 3 gambar ini):"))
+	body.add_child(_rich("Bilik anda (beritahu kawan 4 gambar ini):"))
 	body.add_child(_code_row(Game.net.room_code, 48))
 	body.add_child(_rich("Pemain: [b]%s[/b] (anda)%s" % [_my_name(), "  [i]hos[/i]" if Game.net.is_host else ""]))
 	for pid: String in Game.net.peers():

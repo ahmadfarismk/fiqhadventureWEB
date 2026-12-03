@@ -145,12 +145,24 @@ static func build() -> Theme:
 	return t
 
 
-## Runtime-only: bold text needs a Font object that cannot live in theme.tres (it wraps the engine default font).
-## When Daniel adds Nunito, set it as the theme default font and a Nunito ExtraBold as the bold one here.
+## Runtime-only: fonts are applied here so theme.tres stays a pure generated file.
+## Nunito (body, ExtraBold for bold text) and Fredoka (titles + buttons), both OFL, in assets/fonts/.
+static func _weight(path: String, w: int) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = load(path)
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}
+	return f
+
+
 static func add_bold(t: Theme) -> void:
-	var bold := FontVariation.new()
-	bold.base_font = ThemeDB.fallback_font
-	bold.variation_embolden = 0.6
-	for n in ["Button", "BtnGold", "BtnSah", "BtnGhost", "BtnClose", "Prompt", "ChoiceBtn", "ChoiceSah", "ChoiceBatal", "LabelOnDark", "LabelBold", "LabelNavy", "LabelTeal", "LabelTitle", "LabelGold", "LabelLogo"]:
+	var body := _weight("res://assets/fonts/Nunito.ttf", 600)
+	var bold := _weight("res://assets/fonts/Nunito.ttf", 800)
+	var display := _weight("res://assets/fonts/Fredoka.ttf", 600)
+	t.default_font = body
+	ThemeDB.fallback_font = display  # the map and rumah signs draw with the fallback font
+	ThemeDB.get_default_theme().default_font = display  # Label3D (signs, name tags) reads the engine default theme
+	for n in ["LabelOnDark", "LabelBold", "LabelNavy", "LabelTeal"]:
 		t.set_font("font", n, bold)
+	for n in ["Button", "BtnGold", "BtnSah", "BtnGhost", "BtnClose", "Prompt", "ChoiceBtn", "ChoiceSah", "ChoiceBatal", "Dock", "LabelTitle", "LabelGold", "LabelLogo"]:
+		t.set_font("font", n, display)
 	t.set_font("bold_font", "RichTextLabel", bold)

@@ -172,6 +172,19 @@ static func icon(key: String) -> Texture2D:
 	return UI.tex(key)
 
 
+## White line-art icon on a teal tile, for rows on cream panels (the bare icon is near-invisible there).
+static func icon_tile(key: String) -> Control:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "ChipTeal"
+	var tr := TextureRect.new()
+	tr.texture = icon(key)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(48, 48)
+	p.add_child(tr)
+	return p
+
+
 static func _gen_icon(kind: String) -> Texture2D:
 	if _icons.has(kind):
 		return _icons[kind]

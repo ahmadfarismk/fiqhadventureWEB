@@ -175,12 +175,7 @@ func open() -> void:
 		var act: Control = null
 		if has:
 			act = UI.button("Turun" if riding == vid else "Naik", "ghost" if riding == vid else "sah", UI.panel_close.bind("turun" if riding == vid else vid))
-		var ic := TextureRect.new()
-		ic.texture = UI.tex("app_kenderaan")
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size = Vector2(44, 44)
-		body.add_child(RP.row(ic, str(J["nama"]), sub, act))
+		body.add_child(RP.row(RP.icon_tile("app_kenderaan"), str(J["nama"]), sub, act))
 	if not any:
 		body.add_child(RP.lbl("Belum ada kenderaan. Bekerja untuk dapat Syiling, lalu beli di Kedai Baju, tab Kenderaan.", "LabelSmall"))
 	var r: Variant = await RP.panel({"title": "Kenderaan", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})

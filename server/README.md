@@ -1,6 +1,6 @@
 # Fiqh Adventure relay server
 
-A small Node.js WebSocket relay for "Main Bersama". It keeps rooms of up to 8 players and forwards validated JSON events between them. It stores nothing except live room state.
+A small Node.js WebSocket relay for "Main Bersama". It keeps rooms of up to 10 players and forwards validated JSON events between them. It stores nothing except live room state.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ The Godot client picks its server from `godot/net/servers.json` (first entry is 
 
 - No free text anywhere. Names are `n` (index 0-11 into `names.json` "nama") and `a` (0-7 into "haiwan"); chat is a phrase id from a fixed list; colours must be `#rrggbb`. Anything else is rejected with `{"t":"error","code":"tidak_sah"}`.
 - Max message 1024 bytes, text frames only.
-- Room: at most 8 players. Code = 3 pictures out of 8 (`kucing bulan padi bintang layang perahu buku lampu`), sent as an index array such as `[0,3,5]`.
+- Room: at most 10 players. Code = 4 pictures out of 8 (`kucing bulan padi bintang layang perahu buku lampu`, 4096 codes), sent as an index array such as `[0,3,5,1]`. A wrong join code makes that IP wait 3 s x fails (max 60 s) before the next join (error `pelan`).
 - Rate limits per client: `pos` 15 Hz, `chat` 1 per 2 s (the client is told `pelan`), `emote` 2 per s, other events 5-10 per s. Excess is dropped.
 - Host-only events: `clock`, `kelas_slide`. The host is the first player; if the host leaves, the next player becomes host (`{"t":"host"}`).
 - A room is deleted 10 minutes after its last player leaves. Dead sockets are dropped by ping/pong every 15 s.

@@ -37,7 +37,7 @@ func setup() -> void:
 	var P: Dictionary = Map.POINTS
 	var bp: Vector2 = P["balaiPapan"]
 	RP.npc({"id": "karim", "name": "Pak Long Karim", "at": bp + Vector2(2.4, 1.2), "face": -2.2, "preset": "pak_long"})
-	Game.interact.add({"id": "kerja-papan", "at": bp, "radius": 4.5, "label": "Papan Kerja · Pak Long Karim", "on_use": _talk_board})
+	Game.interact.add({"id": "kerja-papan", "at": bp + Vector2(0, -0.9), "radius": 4.5, "label": "Papan Kerja · Pak Long Karim", "on_use": _talk_board})
 	Game.telefon.register({"id": "kerja", "label": "Kerja", "icon": "app_kerja", "open": open_board.bind(true)})
 	sapu.setup()
 	pustaka.setup()

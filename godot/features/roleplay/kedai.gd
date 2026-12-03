@@ -194,12 +194,7 @@ func d_slot(slot: String) -> String:
 
 func _icon_for(it: Dictionary) -> Control:
 	if it["kedai"] == "kenderaan":
-		var tr := TextureRect.new()
-		tr.texture = UI.tex("app_kenderaan")
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(44, 44)
-		return tr
+		return RP.icon_tile("app_kenderaan")
 	if it.has("warna"):
 		var w: Dictionary = it["warna"]
 		return RP.swatch(RP.col(w.get("baju", w.get("songkok", 0x888888))), Vector2(40, 40))

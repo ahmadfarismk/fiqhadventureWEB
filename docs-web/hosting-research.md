@@ -28,8 +28,8 @@ G-010, 2026-12-02. Exchange rate: **1 USD = 4.123 MYR** (Wise, 2026-12-02).
   - The child's tablet is paired by tapping a picture code, which keeps the no-text-input red line.
   - About US$0 to 25 a month.
 - **Code changes needed before promising "10 per room":**
-  - `MAX_ROOM` is 8 in `server/index.js`. Change it to 10.
-  - Room codes are 3 of 8 pictures: only 512 codes per process, and guessable.
+  - DONE 2026-12-03: `MAX_ROOM` is now 10.
+  - DONE 2026-12-03: codes are 4 of 8 pictures (4,096) and wrong guesses are throttled per IP.
   - Messages are converted to text once per recipient. Convert once per broadcast.
   - Add a check on which website is connecting (Origin), and a cap on connections per address.
 
