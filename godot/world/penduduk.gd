@@ -604,7 +604,7 @@ func _react_tick() -> void:
 
 func _apply_reactions(dt: float) -> void:
 	for r: Dictionary in _react.values():
-		var a: Node3D = r["n"]
+		var a: Node3D = r["n"] if is_instance_valid(r["n"]) else null
 		if not is_instance_valid(a):
 			continue
 		if r["wave_t"] > 0.0:

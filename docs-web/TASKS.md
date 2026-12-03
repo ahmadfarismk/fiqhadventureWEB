@@ -19,6 +19,9 @@ Rule: one owner per folder at a time (see the table in `godot-brief.md`). To wor
 | G-011 | Daily login reward, screen compass, balik rumah 22:00, Misi Hari Ini list | `godot/features/roleplay` |
 | G-012 | Sunat prayers (Dhuha live; event ones wait for acara) + azan audio hook | `godot/features/ibadah` |
 | G-013 | Living kampung: villagers, kids, chickens, cat, NPC look/wave, `set_life_level` | `godot/world` |
+| G-015 | Kuiz: stars, best-score banner, ustaz reactions (voiced), page hint | `features/ibadah/kuiz.gd` |
+| G-016 | Kelas: chapters + Rehat + resume, picker ticks/minutes, reactions, page hint | `features/ibadah/kelas.gd` |
+| G-017 | Latihan (wuduk order, aurat sort) + Kad Ilmu collection screen | `features/ibadah/latihan.gd`, `kad_ilmu.gd` |
 | G-014 | Lesson content audit (100% match with Roblox) + fun ideas | `docs-web/reports/content-audit.md`, `godot/tests/` |
 
 Each agent's notes on what works and what is still placeholder are in `docs-web/reports/`.
@@ -71,3 +74,4 @@ Each agent's notes on what works and what is still placeholder are in `docs-web/
 11. Dhuha window: end of Subuh + 28 min until Zohor (derived from the book text). Confirm.
 12. Sensitive items in Hadas Kecil (sebab batal) and Hadas Besar are shown to 11–12 year olds as printed. Confirm.
 13. Free gift: add Baligh (m/s 6)? It sits between Aurat and Solat Fardhu in the book.
+14. The aurat sort has only 4 cards, because the book has no list of items. Do you have a book list to add?
