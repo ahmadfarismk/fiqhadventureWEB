@@ -413,6 +413,15 @@ func panel(o: Dictionary) -> Variant:
 		rt.text = str(body)
 		content.add_child(rt)
 
+	var footer: Variant = o.get("footer")  # caller-built row pinned under the scroll (stays visible on short screens)
+	if footer is Control:
+		var fm := MarginContainer.new()
+		for side in ["left", "right"]:
+			fm.add_theme_constant_override("margin_" + side, 20)
+		fm.add_theme_constant_override("margin_bottom", 18)
+		fm.add_theme_constant_override("margin_top", 6)
+		fm.add_child(footer)
+		col.add_child(fm)
 	var buttons: Array = o.get("buttons", [{"label": "OK", "value": true}])
 	if not buttons.is_empty():
 		var bm := MarginContainer.new()
