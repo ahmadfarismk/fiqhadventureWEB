@@ -112,11 +112,11 @@ static func label3d(text: String, size := 0.0055) -> Label3D:
 
 
 static func mat(c: Color, unshaded := false) -> StandardMaterial3D:
+	if not unshaded:
+		return preload("res://world/batch.gd").lit(c)  # shared lit shader; see Batch.lit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.roughness = 0.9
-	if unshaded:
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
 

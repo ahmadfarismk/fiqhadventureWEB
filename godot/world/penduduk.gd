@@ -135,8 +135,7 @@ func _build_kids() -> void:
 	sm.radial_segments = 10
 	sm.rings = 6
 	_ball.mesh = sm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("f6f1e4")
+	var m := Batch.lit(Color("f6f1e4"))
 	_ball.material_override = m
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_w.add_child(_ball)

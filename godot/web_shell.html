@@ -51,6 +51,11 @@ $GODOT_HEAD_INCLUDE
   </div>
 </div>
 
+<script>
+// Cap the pixel density the engine sees: a DPR-3 phone would otherwise render ~3 M pixels a frame (half the frame rate).
+(function () { const cap = 1.5, real = window.devicePixelRatio || 1;
+	if (real > cap) Object.defineProperty(window, 'devicePixelRatio', { get: () => cap }); }());
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 // Loading-screen minigame: catch falling lanterns. Score only, no rewards, nothing carried into the game.
@@ -129,7 +134,9 @@ const engine = new Engine(GODOT_CONFIG);
 	if (missing.length !== 0) { fail('Ciri pelayar tiada: ' + missing.join(', ')); return; }
 	engine.startGame({
 		onProgress: function (current, total) {
-			if (current > 0 && total > 0 && go.style.display !== 'block') { const p = Math.floor(current / total * 100); fill.style.width = p + '%'; msg.textContent = 'Memuatkan kampung... ' + p + '%'; }
+			if (current > 0 && total > 0 && go.style.display !== 'block') { const p = Math.floor(current / total * 100); fill.style.width = p + '%';
+					// at 100% the engine builds the world and its graphics: the page can't animate for a few seconds, so say so
+					msg.textContent = p >= 100 ? 'Menyediakan grafik... sila tunggu sebentar' : 'Memuatkan kampung... ' + p + '%'; }
 		},
 	}).then(() => {
 		fill.style.width = '100%'; msg.textContent = 'Siap!';

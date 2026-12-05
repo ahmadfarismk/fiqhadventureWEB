@@ -191,9 +191,7 @@ func _build_fallback_tap(stand: Vector3) -> void:
 
 
 func _mat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	return m
+	return preload("res://world/batch.gd").lit(c)
 
 
 # ---------------------------------------------------------------- the run

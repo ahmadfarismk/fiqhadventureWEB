@@ -299,9 +299,7 @@ static func board_node(W, w: float, h: float, pos: Vector3, yaw: float, nm: Stri
 	var q := QuadMesh.new()
 	q.size = Vector2(w, h)
 	surf.mesh = q
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.97, 0.97, 0.94)
-	m.roughness = 0.6
+	var m := Batch.lit(Color(0.97, 0.97, 0.94), 0.6)
 	surf.material_override = m
 	surf.position = Vector3(0, 0, 0.035)
 	n.add_child(surf)

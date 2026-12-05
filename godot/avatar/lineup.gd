@@ -43,8 +43,7 @@ func _ready() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(60, 12)
 	ground.mesh = pm
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color("#8DB36B")
+	var gm := preload("res://world/batch.gd").lit(Color("#8DB36B"))
 	ground.material_override = gm
 	add_child(ground)
 	for i in range(ids.size()):

@@ -128,11 +128,16 @@ func add_to(slot_name: String, node: Control) -> void:
 	_slots[slot_name].add_child(node)
 
 
-## Short screens (phones in landscape): design against 960x540 instead of 1280x720, so the UI scales ~1.35x
-## larger and tap targets stay >= 44 px. Tablets and desktops keep the 1280x720 base.
+## Short screens (phones in landscape): design against 820x460 instead of 1280x720, so the UI scales larger
+## and tap targets stay >= 44 px. Tablets and desktops keep the 1280x720 base.
+## Sizes are in CSS pixels: on the web a DPR-3 phone reports a 2532x1170 window, which is still a 390-tall phone.
+## (web_shell.html caps devicePixelRatio, which keeps phone canvases small; scaling_3d_scale < 1 was 2x SLOWER in
+## the web renderer -- it adds a full-screen upscale pass.)
 func _fit_phone() -> void:
 	var w := get_tree().root
-	var small := DisplayServer.window_get_size().y < 560
+	var px := Vector2(DisplayServer.window_get_size())
+	var dpr := maxf(1.0, DisplayServer.screen_get_scale()) if OS.has_feature("web") else 1.0  # native window sizes are already real pixels
+	var small := px.y / dpr < 560
 	w.content_scale_size = Vector2i(820, 460) if small else Vector2i(1280, 720)  # 460: 52 px buttons reach ~44 px on a 390-tall phone
 
 

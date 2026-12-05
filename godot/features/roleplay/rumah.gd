@@ -143,7 +143,6 @@ func _render_furniture() -> void:
 		var m := RP.box_mesh(_furn, Vector3(sz[0], sz[1], sz[2]), RP.col(d["colour"]),
 			Vector3(c.x + float(off[0]), y + float(sz[1]) / 2.0 + 0.02, c.y + float(off[1])))
 		if d.get("neon", false):
-			(m.material_override as StandardMaterial3D).emission_enabled = true
 			(m.material_override as StandardMaterial3D).emission = RP.GOLD
 		if d.has("top"):
 			RP.box_mesh(_furn, Vector3(float(sz[0]) * 0.94, 0.12, float(sz[2]) * 0.7), RP.col(d["top"]),

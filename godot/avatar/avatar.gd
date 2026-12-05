@@ -98,12 +98,7 @@ static func _col(v: Variant, fallback: Color) -> Color:
 static func _mat(c: Color, rough: float = 0.9, two_sided: bool = false) -> StandardMaterial3D:
 	var key := "m%s%s%s" % [c.to_html(false), rough, two_sided]
 	if not _mc.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = rough
-		m.metallic_specular = 0.25
-		if two_sided:
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var m := preload("res://world/batch.gd").lit(c, rough)  # shared lit shader (always two-sided); see Batch.lit
 		_mc[key] = m
 	return _mc[key]
 

@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/kad_kamus_02.webp-1e1b5b3dedf7d377db85c8c65f1
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
