@@ -8,6 +8,7 @@ extends RefCounted
 const Batch := preload("res://world/batch.gd")
 const U := preload("res://world/util.gd")
 const Masjid := preload("res://world/masjid.gd")
+const Perabot := preload("res://perabot/perabot.gd")
 
 const STILT := 0.6
 
@@ -190,21 +191,25 @@ static func house(W, key: String, p: Dictionary, wall_i: int, roof_i: int, is_ho
 	var rug := U.c(0x2f6f73) if wall_i % 2 == 0 else U.c(0xa3402f)
 	wb.slab(cx - 2.2, cz - 1.5, cx + 2.2, cz + 1.5, y0 + 0.01, rug)
 	wb.slab(cx - 1.9, cz - 1.2, cx + 1.9, cz + 1.2, y0 + 0.012, U.c(0xf2dca0))
+	# furniture: perabot/perabot.gd (Daniel). Pieces stand against the walls, clear of the windows.
 	if is_home:
 		# katil exactly at POINTS.rumahKatil
 		var k: Vector2 = Map.POINTS["rumahKatil"]
-		U.bed(wb, k.x, y0, k.y, U.c(0x2c6bd6))
-		U.table(wb, cx + 3.6, y0, cz - 3.2, 1.2, 0.7, 0.72)  # meja belajar
-		U.stool(wb, cx + 3.6, y0, cz - 2.4)
-		U.shelf(wb, r.end.x - 0.5, y0, cz + 1.2, 0.4, 2.0, 1.9, 0.0, true, 3)
-		wb.bb(cx + 3.8, y0, cz + 3.2, 1.8, 0.9, 0.6, U.c(0xe8dfd0), true)  # dapur counter
-		wb.bb(cx + 3.8, y0 + 0.9, cz + 3.2, 1.8, 0.05, 0.62, U.c(0x6b7280))
-		wb.bb(cx - 3.8, y0, cz + 3.4, 1.4, 1.9, 0.6, U.c(0x9a6a3f), true)  # almari
-		U.table(wb, cx - 0.5, y0, cz - 0.3, 1.0, 0.8, 0.4)  # meja kopi
+		Perabot.katil(wb, k.x, y0, k.y, U.c(0x2c6bd6))
+		Perabot.meja_belajar(wb, cx + 3.6, y0, inner.position.y + 0.35, 0.0)  # under the north window
+		Perabot.kerusi(wb, cx + 3.6, y0, inner.position.y + 1.05, 0.0)
+		Perabot.jam_dinding(wb, cx + 1.6, y0 + 2.05, inner.position.y + 0.03, 0.0)
+		Perabot.rak_buku(wb, inner.end.x - 0.2, y0, cz, -PI * 0.5, 2.0, 1.9, 4)  # between the east windows
+		Perabot.dapur(wb, cx + 3.6, y0, inner.end.y - 0.31, PI)
+		Perabot.almari(wb, inner.position.x + 0.75, y0, inner.end.y - 0.31, PI)
+		Perabot.meja_kopi(wb, cx - 0.5, y0, cz - 0.3)
+		for kp: Vector2 in [Vector2(-0.5, 0.6), Vector2(-1.5, -0.3), Vector2(0.5, -0.3)]:
+			Perabot.kusyen(wb, cx + kp.x, y0, cz + kp.y, U.c(0xc25b3c) if kp.y > 0.0 else U.c(0x2f6f73))
 	else:
-		U.table(wb, cx, y0, cz - 0.5, 1.1, 0.8, 0.42)
-		wb.bb(cx - 3.6, y0, cz + 2.8, 1.4, 1.9, 0.55, U.c(0x9a6a3f), true)
-		U.bed(wb, cx + 2.6, y0, cz + 2.9, U.c(0xd6455a))
+		Perabot.meja_kopi(wb, cx, y0, cz - 0.5, 1.1, 0.8, 0.42)
+		Perabot.kusyen(wb, cx, y0, cz + 0.35, U.c(U.BOOKS[number % U.BOOKS.size()]))
+		Perabot.almari(wb, inner.position.x + 0.75, y0, inner.end.y - 0.31, PI, 1.4, 0.55)
+		Perabot.katil(wb, cx + 2.6, y0, cz + 2.9, U.c(0xd6455a))
 	# yard: fence with a gate, pot plants, clothesline
 	var yard := r.grow_individual(2.5, 3.2, 2.5, 3.0)
 	U.fence_rect(W, yard, ds["side"], ds["u"], 2.6)
