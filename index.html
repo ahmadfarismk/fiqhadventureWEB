@@ -121,7 +121,7 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
 	requestAnimationFrame(frame);
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":23938384,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":23973692,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -137,8 +137,8 @@ const engine = new Engine(GODOT_CONFIG);
 	engine.startGame({
 		onProgress: function (current, total) {
 			if (current > 0 && total > 0 && go.style.display !== 'block') { const p = Math.floor(current / total * 100); fill.style.width = p + '%';
-					// at 100% the engine builds the world and its graphics: the page can't animate for a few seconds, so say so
-					msg.textContent = p >= 100 ? 'Menyediakan grafik... sila tunggu sebentar' : 'Memuatkan kampung... ' + p + '%'; }
+					// from ~95% (wasm compile, then world + shaders) the engine builds the world and its graphics: the page can't animate for a few seconds, so say so
+					msg.textContent = p >= 95 ? 'Menyediakan grafik... sila tunggu sebentar' : 'Memuatkan kampung... ' + p + '%'; }
 		},
 	}).then(() => {
 		fill.style.width = '100%'; msg.textContent = 'Siap!';
