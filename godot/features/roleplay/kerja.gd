@@ -159,7 +159,8 @@ func finish(job: String, done: int, total: int) -> void:
 			State.add_wang(pay, "kerja")
 			AudioBus.sfx("syiling")
 			UI.toast("+%d Syiling" % pay, "gold")
-		Bus.emit_event("kerja_selesai", {"job": job, "pay": pay, "done": done, "total": total, "shifts": shifts(job)})
+		if done > 0:  # an empty shift is not a finished job (story, daily tasks)
+			Bus.emit_event("kerja_selesai", {"job": job, "pay": pay, "done": done, "total": total, "shifts": shifts(job)})
 	var after := RP.job_level(J, shifts(job))
 	var up: bool = int(after["level"]) > before and not too_fast
 	var bb := "[b]%s: %d/%d siap[/b]\n\n" % [J["label"], done, total]

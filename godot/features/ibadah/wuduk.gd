@@ -308,7 +308,7 @@ func _pick(order_idx: Array, next: int, _w: int) -> int:
 		st["wrong"] += 1
 		C.wrong_flash(_card_btns[i])
 		_hint_lbl.text = "Belum lagi, cuba langkah lain. Petunjuk: %s" % str(_steps[next]["subtitle"])
-		if st["wrong"] >= 2:
+		if st["wrong"] >= (1 if _first else 2):  # first wuduk: glow the right card after one try (the cards carry no numbers)
 			(_card_btns[next] as Button).theme_type_variation = "BtnGold"
 	for i in _card_btns:
 		for c in (_card_btns[i] as Button).pressed.get_connections():
@@ -326,8 +326,7 @@ func _pick(order_idx: Array, next: int, _w: int) -> int:
 
 func _card_text(i: int) -> String:
 	var s: Dictionary = _steps[i]
-	var num := "%d.  " % (i + 1) if _first else ""
-	return "%s%s\n%s" % [num, str(s["label"]), str(s["subtitle"])]
+	return "%s\n%s" % [str(s["label"]), str(s["subtitle"])]  # no "1." numbers: they gave the tertib answer away
 
 
 # ---------------------------------------------------------------- performing a step

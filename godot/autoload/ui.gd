@@ -116,6 +116,12 @@ func slot(slot_name: String) -> Container:
 	return _slots[slot_name]
 
 
+## Show/hide every HUD slot at once (cutscenes). Panels, dialogs and toasts are not in slots and stay visible.
+func hud_visible(on: bool) -> void:
+	for b: Control in _slots.values():
+		b.visible = on
+
+
 ## Add a node to a slot with sensible alignment (right slots hug the right edge, etc.).
 func add_to(slot_name: String, node: Control) -> void:
 	if _slots[slot_name] is VBoxContainer:
@@ -265,6 +271,11 @@ func toast(text: String, kind: String = "info", seconds: float = 2.6) -> void:
 	var l := Label.new()
 	l.text = text
 	l.theme_type_variation = "LabelNavy" if kind == "gold" else "LabelOnDark"
+	if text.length() > 48:  # long message: wrap inside a fixed width (fits the 820-wide phone design) instead of running off screen
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 540
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seconds = maxf(seconds, text.length() / 16.0)  # give an 11-year-old time to read it
 	p.add_child(l)
 	p.modulate.a = 0.0
 	_toasts.add_child(p)

@@ -12,7 +12,7 @@ var _timer: Timer
 static func fresh() -> Dictionary:
 	return {
 		"v": 1, "mode": "open",
-		"wang": 0, "mata": 0, "streak": 0,
+		"wang": 0, "mata": 0, "streak": 0, "ilmu": 0,
 		"wuduk": false,
 		"solat": {},   # { "<day>": { "subuh": "awal" | "lewat" | "tertinggal" } }
 		"kad": {}, "kelas": {}, "kuiz": {}, "kerja": {},
@@ -69,7 +69,27 @@ func add_wang(n: int, sebab: String = "") -> void:
 	Bus.emit_event("wang_delta", {"n": n, "sebab": sebab})
 
 
+## Ilmu rank: counts only mata from learning (kelas, kuiz, latihan, story), never from solat (red line 3).
+const RANKS := [[0, "Murid Baru"], [40, "Pelajar Rajin"], [120, "Bintang Kelas"], [250, "Pelajar Cemerlang"], [450, "Pakar Ilmu"]]
+const ILMU_FROM := ["kelas", "kuiz", "latihan", "cerita"]
+
+
+func rank(ilmu: int = -1) -> Dictionary:
+	var v := int(data.get("ilmu", 0)) if ilmu < 0 else ilmu
+	var out := {"i": 0, "name": RANKS[0][1], "next": RANKS[1][0]}
+	for i in RANKS.size():
+		if v >= int(RANKS[i][0]):
+			out = {"i": i, "name": RANKS[i][1], "next": int(RANKS[i + 1][0]) if i + 1 < RANKS.size() else -1}
+	return out
+
+
 func add_mata(n: int, sebab: String = "") -> void:
+	if sebab.get_slice(" ", 0) in ILMU_FROM and n > 0:
+		var before := rank()
+		data["ilmu"] = int(data.get("ilmu", 0)) + n
+		var after := rank()
+		if after["i"] > before["i"]:
+			Bus.emit_event("ilmu_naik", after)
 	set_v("mata", int(data["mata"]) + n)
 	Bus.emit_event("mata_delta", {"n": n, "sebab": sebab})
 

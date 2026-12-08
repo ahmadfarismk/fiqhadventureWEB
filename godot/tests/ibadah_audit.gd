@@ -292,13 +292,16 @@ func _kuiz(q: Node) -> void:
 			match jenis:
 				"mcq":
 					for bt: Button in _buttons(body):
-						if bt.theme_type_variation == "ChoiceBtn" and not (str(it[1]) in bt.text):
+						if bt.theme_type_variation == "ChoiceBtn" and not bt.text.ends_with("   " + str(it[1])):
 							rounds["wrong"] += 1
 							bt.pressed.emit()
 							if bt.theme_type_variation == "ChoiceBatal":
 								rounds["neutral"] += 1
 							break
-					var rb := _find(body, str(it[1]))
+					var rb: Button = null
+					for bt: Button in _buttons(body):  # exact text: "Kedua" is a substring of "Kedua-duanya tidak"
+						if bt.text.ends_with("   " + str(it[1])):
+							rb = bt
 					if rb:
 						rb.pressed.emit()
 					else:

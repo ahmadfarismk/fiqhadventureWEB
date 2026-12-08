@@ -113,6 +113,9 @@ func _look_of(cfg: Dictionary) -> Variant:
 # ---------------------------------------------------------------- flow
 
 func _begin() -> void:
+	var kedai: Node = get_parent().get_node_or_null("kedai")
+	if kedai:
+		await kedai.ask_jantina()  # before the story, so a girl plays the week as a girl (asks once)
 	if not _st().get("prolog", false):
 		await _prolog()
 	var s := _st()
@@ -131,7 +134,10 @@ func _start_bab(n: int, announce: bool) -> void:
 		return
 	var b: Dictionary = _bab[n - 1]
 	if announce:
-		await _card("Bab %d — %s" % [n, b["title"]], b["hari"])
+		var first: String = str(b["objectives"][0]["text"]) if not b["objectives"].is_empty() else ""
+		await _card("Bab %d — %s" % [n, b["title"]], "%s
+
+[b]Mula:[/b] %s" % [b["hari"], first] if first else b["hari"])
 		Bus.emit_event("cerita_bab_mula", {"bab": n})
 		_busy = true
 		await _say_ids(b.get("mula", []))
@@ -203,14 +209,30 @@ func _complete(after_scene := true) -> void:
 	_next_objective()
 
 
-func _on_event(name: String, data: Dictionary) -> void:
-	if _cur.is_empty() or _busy or _cur.get("type") != "event" or _cur.get("event") != name:
-		return
-	var m: Dictionary = _cur.get("match", {})
+func _matches(o: Dictionary, name: String, data: Dictionary) -> bool:
+	if o.get("type") != "event" or o.get("event") != name:
+		return false
+	var m: Dictionary = o.get("match", {})
 	for k: String in m:
 		if not (str(data.get(k, "")) in m[k]):  # a missing key is a mismatch (it used to accept any lesson)
-			return
-	_complete()
+			return false
+	return true
+
+
+func _on_event(name: String, data: Dictionary) -> void:
+	if not _cur.is_empty() and not _busy and _matches(_cur, name, data):
+		_complete()
+		return
+	# Done ahead of time (e.g. class before meeting Aisyah): remember it so _next_objective skips it later.
+	var sv: Variant = State.get_v("cerita")  # null after a save reset (tests)
+	if not sv is Dictionary or int(sv.get("bab", 0)) < 1 or int(sv["bab"]) > _bab.size():
+		return
+	var s: Dictionary = sv
+	var b: Dictionary = _bab[int(s["bab"]) - 1]
+	for o: Dictionary in b["objectives"]:
+		if o != _cur and _matches(o, name, data):
+			s["done"]["%d_%s" % [b["id"], o["id"]]] = true
+			_save()
 
 
 func _bab_selesai() -> void:
@@ -240,6 +262,10 @@ func _epilog_start() -> void:
 	UI.objective("")
 	if Game.world:
 		Game.world.clear_marker()
+	if _st().get("epilog", false):
+		return  # shown once, not on every load
+	_st()["epilog"] = true
+	_save()
 	_card(str(_epilog.get("title", "Epilog")), str(_epilog.get("text", "")))
 
 
@@ -289,25 +315,38 @@ func _talk(at: Vector2) -> void:
 	_handles.append(pid)
 	var lines := str(_cur.get("lines", ""))
 	Game.interact.add({"id": pid, "priority": 1, "at": p_at, "radius": 3.0, "label": "Bercakap dengan %s" % _npcs_cfg.get(key, {}).get("name", key),
-		"on_use": func(): await Game.interact.run(func():
+		"on_use": func():  # Interact._use already wraps on_use in run(); a nested run() would be ignored
 			if is_instance_valid(_talk_to.get(key)) and Game.player:
 				Game.player.face_towards(_talk_to[key].global_position)
 			await _say(lines)
-			_complete())})
+			_complete()})
 
 
 func _tidur(at: Vector2) -> void:
 	var pid := "cerita_tidur"
 	_handles.append(pid)
+	var rh: Node = get_parent().get_node_or_null("rumah")
+	if rh and not rh.is_night(Clock.hour):
+		UI.objective("Main dan solat di kampung. Selepas 21:30, pulang dan tidur")
 	var lines := str(_cur.get("lines", ""))
 	Game.interact.add({"id": pid, "priority": 1, "at": at, "radius": 3.0, "label": "Tidur",
-		"on_use": func(): await Game.interact.run(func():
-			await _say(lines)
-			await UI.fade(true, 0.6)
-			var n := int(_st()["bab"])
-			Clock.set_hour(6.0, n + 1)  # next morning (days map to Isnin..Ahad)
-			await UI.fade(false, 0.6)
-			_complete(false))})
+		"on_use": func():
+			var rumah: Node = get_parent().get_node_or_null("rumah")
+			if rumah and rumah.is_night(Clock.hour):
+				await _say(lines)  # bedtime line, only when it really is bedtime
+			if await _sleep_to_morning():
+				_complete(false)})
+
+
+## Story sleep uses the house's own Tidur (night only, ends open prayer windows, fires clock_day), so the
+## story can't skip prayers, keep wuduk overnight or move the day backwards. False when it is not night yet.
+func _sleep_to_morning() -> bool:
+	var rumah: Node = get_parent().get_node_or_null("rumah")
+	if rumah == null:
+		return false
+	var night: bool = rumah.is_night(Clock.hour)
+	await rumah.tidur()  # toasts "Belum masa tidur" itself when it is still day
+	return night
 
 
 ## Kuiz Kampung: 3 rounds of multiple choice from ibadah_kuiz BANK (verbatim). Wrong answers are neutral; always finishes.
@@ -315,7 +354,7 @@ func _kuiz(at: Vector2) -> void:
 	var pid := "cerita_kuiz"
 	_handles.append(pid)
 	Game.interact.add({"id": pid, "priority": 1, "at": at, "radius": 4.0, "label": "Sertai Kuiz Kampung",
-		"on_use": func(): await Game.interact.run(_run_kuiz)})
+		"on_use": _run_kuiz})
 
 
 func _run_kuiz() -> void:
@@ -352,9 +391,11 @@ func _prolog() -> void:
 	Clock.pause("cerita_prolog")
 	Clock.set_hour(18.83, 1)  # dusk, just before Maghrib
 	player.freeze()
-	_skip_btn = UI.button("Langkau", "ghost", func(): _skip = true)
-	UI.add_to("top_right", _skip_btn)
 	var bars := _letterbox()
+	UI.hud_visible(false)  # the letterbox used to cut the HUD in half; the cutscene owns the screen
+	_skip_btn = UI.button("Langkau", "ghost", func(): _skip = true)
+	bars.add_child(_skip_btn)
+	_skip_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	await UI.fade(true, 0.01)
 	var door := Map.PLACES["rumahSaya"]["door"] as Vector2
 	# The door faces north (-z) onto the main road (z=24): walk in along the road, then up to the door.
@@ -406,8 +447,8 @@ func _prolog() -> void:
 	player.teleport(Map.v3(Map.POINTS["rumahKatil"], 0.5), 0.0)
 	Clock.set_hour(6.0, 1)  # Isnin pagi
 	Clock.resume("cerita_prolog")
-	bars.queue_free()
-	_skip_btn.queue_free()
+	bars.queue_free()  # also frees _skip_btn
+	UI.hud_visible(true)
 	_skip = false  # re-enable dialogue for chapters
 	player.unfreeze()
 	var s := _st()
@@ -418,7 +459,7 @@ func _prolog() -> void:
 	Bus.emit_event("cerita_prolog_selesai")
 
 
-const MAK_OFS := Vector2(1.4, 0.4)
+const MAK_OFS := Vector2(1.1, 1.1)  # diagonal: beside the child on both legs of the walk (1.4, 0.4 walked through them)
 const WALK_SPEED := 3.0  # calm stroll; the walk cycle reads right at 3-4 m/s
 
 
@@ -485,5 +526,5 @@ func _process(_dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9 and not _cur.is_empty():
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9 and not _cur.is_empty() and OS.is_debug_build():
 		_complete(false)  # debug: skip current objective

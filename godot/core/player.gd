@@ -249,6 +249,11 @@ func _process(dt: float) -> void:
 	_pivot.global_position = _pivot.global_position.lerp(target, k)
 	_pivot.rotation = Vector3(-p, _yaw, 0.0)
 	_arm.spring_length = lerpf(_arm.spring_length, d, k)
+	if Game.world:  # never below the ground (the one-sided terrain mesh let the arm slip into hills)
+		var cp := camera.global_position
+		var gy: float = Game.world.ground_at(cp.x, cp.z) + 0.4
+		if cp.y < gy:
+			camera.global_position.y = gy
 
 
 func _snap_camera() -> void:

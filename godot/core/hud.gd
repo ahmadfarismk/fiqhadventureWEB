@@ -23,6 +23,9 @@ func _ready() -> void:
 	Bus.on("clock_minute", _draw_clock)
 	Bus.on("state_wang", _draw_money)
 	Bus.on("state_mata", _draw_money)
+	Bus.on("ilmu_naik", func(r: Dictionary):
+		AudioBus.sfx("betul")
+		UI.toast("Naik pangkat ilmu: %s!" % r["name"], "gold", 4.0))
 	_draw_clock()
 	_draw_money()
 	_build_title()
@@ -51,7 +54,7 @@ func _draw_clock() -> void:
 
 func _draw_money() -> void:
 	UI.chip_set(_wang, "%d Syiling" % State.get_v("wang"))
-	UI.chip_set(_mata, "%d mata" % State.get_v("mata"))
+	UI.chip_set(_mata, "%d mata · %s" % [State.get_v("mata"), State.rank()["name"]])
 
 
 func _build_title() -> void:

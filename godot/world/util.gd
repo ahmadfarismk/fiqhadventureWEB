@@ -276,15 +276,16 @@ static func flag(W, x: float, z: float, h := 7.0, yaw := 0.0) -> void:
 		var y := h - 0.1 - (i + 0.5) * fh / 14.0
 		var o := bs * Vector3(0.05 + fw * 0.5, 0, 0)
 		W.solid.box(Vector3(x + o.x, y, z + o.z), Vector3(fw, fh / 14.0, 0.02), c(0xcc2233 if i % 2 == 0 else 0xf8f8f8), false, yaw)
-	var o2 := bs * Vector3(0.05 + fw * 0.25, 0, 0.012)
-	W.solid.box(Vector3(x + o2.x, h - 0.1 - fh * 0.285, z + o2.z), Vector3(fw * 0.5, fh * 0.57, 0.02), c(0x1b2f7a), false, yaw)
-	# gold crescent + star on the blue canton (Malaysian flag, not a lookalike of any other)
-	var o3 := bs * Vector3(0.05 + fw * 0.2, 0, 0.026)
-	W.solid.sphere(Vector3(x + o3.x, h - 0.1 - fh * 0.285, z + o3.z), 0.16, 0.16, 0.012, c(0xf2c200), 1, 8)
-	var o4 := bs * Vector3(0.05 + fw * 0.2 + 0.05, 0, 0.034)
-	W.solid.sphere(Vector3(x + o4.x, h - 0.1 - fh * 0.285, z + o4.z), 0.13, 0.13, 0.012, c(0x1b2f7a), 1, 8)
-	var o5 := bs * Vector3(0.05 + fw * 0.34, 0, 0.03)
-	W.solid.sphere(Vector3(x + o5.x, h - 0.1 - fh * 0.285, z + o5.z), 0.07, 0.07, 0.012, c(0xf2c200), 1, 5)
+	var o2 := bs * Vector3(0.05 + fw * 0.25, 0, 0)
+	W.solid.box(Vector3(x + o2.x, h - 0.1 - fh * 0.285, z + o2.z), Vector3(fw * 0.5, fh * 0.57, 0.05), c(0x1b2f7a), false, yaw)  # thicker than the stripes: blue on both faces
+	# gold crescent + star on the blue canton, on BOTH faces (one-sided it read as the US flag from the road)
+	for sd in [1.0, -1.0]:
+		var o3 := bs * Vector3(0.05 + fw * 0.2, 0, 0.03 * sd)
+		W.solid.sphere(Vector3(x + o3.x, h - 0.1 - fh * 0.285, z + o3.z), 0.16, 0.16, 0.012, c(0xf2c200), 1, 8)
+		var o4 := bs * Vector3(0.05 + fw * 0.2 + 0.05, 0, 0.038 * sd)
+		W.solid.sphere(Vector3(x + o4.x, h - 0.1 - fh * 0.285, z + o4.z), 0.13, 0.13, 0.012, c(0x1b2f7a), 1, 8)
+		var o5 := bs * Vector3(0.05 + fw * 0.34, 0, 0.034 * sd)
+		W.solid.sphere(Vector3(x + o5.x, h - 0.1 - fh * 0.285, z + o5.z), 0.07, 0.07, 0.012, c(0xf2c200), 1, 5)
 	W.solid.sphere(Vector3(x, h + 0.05, z), 0.09, 0.09, 0.09, c(GOLD), 2, 6)
 
 

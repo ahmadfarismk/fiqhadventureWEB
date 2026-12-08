@@ -137,7 +137,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 ## Full map. Tap a place to set it as the objective.
 func open() -> void:
-	if UI.modal_open or not Game.started:
+	if UI.modal_open or not Game.started or Game.player.frozen:  # frozen = cutscene (prologue) or a minigame
 		return
 	var vp := UI.viewport_size()
 	var side := clampf(minf(vp.y * 0.46, vp.x - 60.0), 240.0, 560.0)
@@ -172,7 +172,7 @@ func open() -> void:
 	body.add_child(redraw)
 	var r: Variant = await RP.panel({"title": "Peta Kampung", "body": body, "wide": true,
 		"buttons": [{"label": "Padam penanda", "value": "padam", "kind": "ghost"}, {"label": "Tutup", "value": true, "kind": "ghost"}]})
-	if r == "padam" and Game.telefon:
+	if str(r) == "padam" and Game.telefon:
 		Game.telefon.clear_objective()
 
 

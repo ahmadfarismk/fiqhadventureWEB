@@ -81,16 +81,14 @@ func next_waktu() -> Dictionary:
 
 
 func _process(dt: float) -> void:
-	if not running:
-		return
+	if not running or not _pauses.is_empty():
+		return  # a paused clock (lesson, cutscene, panel) also stops the prayer window, so time spent learning never costs a prayer
 	for id: String in _azan_at.keys():
 		_azan_at[id] += dt
 		var w := _find(id)
 		if _azan_at[id] >= w["window"]:
 			_azan_at.erase(id)
 			_fire("%d:%s:tamat" % [day, id], func(): Bus.emit_event("waktu_tamat", {"waktu": w}))
-	if not _pauses.is_empty():
-		return
 	var night := hour >= NIGHT_FROM or hour < NIGHT_TO
 	hour += (dt / SPM / 60.0) * (NIGHT_X if night else 1.0) * speed
 	if hour >= 24.0:

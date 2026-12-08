@@ -26,7 +26,20 @@ func setup() -> void:
 	_servers = NetClient.load_json("res://net/servers.json", [{"id": "local", "label": "Pelayan sendiri", "url": "ws://localhost:9080"}])
 	_names = NetClient.load_json("res://net/names.json", NetClient._DEF_NAMES)
 	_phrases = NetClient.load_json("res://net/phrases.json", [])
+	_servers = _servers.filter(func(sv: Dictionary): return not sv.get("placeholder", false))
+	if OS.has_feature("web"):
+		var host := str(JavaScriptBridge.eval("location.hostname"))
+		var q := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('relay') || ''"))  # ?relay=wss://... to try a server without a rebuild
+		if q.begins_with("wss://") or q.begins_with("ws://"):
+			_servers.push_front({"id": "url", "label": "Pelayan (pautan)", "url": q})
+		if host != "localhost" and host != "127.0.0.1":  # a kid's browser can't reach "this computer"
+			_servers = _servers.filter(func(sv: Dictionary): return not str(sv["url"]).contains("localhost"))
+	if _servers.is_empty():
+		return  # no relay deployed yet: no "Main Bersama" button rather than one that can never connect
 	_server_i = _default_server()
+	var wake := str(_servers[_server_i]["url"]).replace("wss://", "https://").replace("ws://", "http://")
+	if OS.has_feature("web") and not wake.contains("localhost"):
+		JavaScriptBridge.eval("fetch('%s/health').catch(() => {})" % wake)  # a free host sleeps when idle; wake it while the kid plays
 	_dock_main = _dock_button("Main Bersama", "gold", _open_menu)
 	Bus.on("net_left", _on_left)
 
@@ -51,6 +64,9 @@ func _default_server() -> int:
 
 func _profile() -> Dictionary:
 	var p: Variant = State.get_v("net_profil")
+	if not p is Dictionary:  # first time: a random name, so two kids who never press "Tukar Nama" aren't both "Aiman Kancil"
+		p = {"n": randi() % _names["nama"].size(), "a": randi() % _names["haiwan"].size()}
+		State.set_v("net_profil", p)
 	var n := 0
 	var a := 0
 	if p is Dictionary:

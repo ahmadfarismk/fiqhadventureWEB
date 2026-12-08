@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 func sfx(name: String) -> void:
-	if not _sfx.has(name):
+	if not _sfx.has(name) or not State.get_v("settings").get("muzik", true):  # Tetapan "Muzik & bunyi" off = no sound effects
 		return
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()

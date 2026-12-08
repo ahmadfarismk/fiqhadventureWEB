@@ -182,7 +182,8 @@ func _login_auto() -> void:
 	var calm := 0
 	while calm < 3:
 		await get_tree().create_timer(1.0).timeout
-		var intro: bool = State.get_v("firstDone").get("intro", false) or story
+		var cs: Variant = State.get_v("cerita")  # with the story on: wait until Bab 1's lesson is done, so day 1 starts calm
+		var intro: bool = (cs is Dictionary and (int(cs.get("bab", 0)) > 1 or cs.get("done", {}).has("1_kelas"))) if story else State.get_v("firstDone").get("intro", false)
 		calm = calm + 1 if (intro and not UI.modal_open and not Game.interact.busy and not Game.player.frozen and not Clock.paused) else 0
 		if not login_claimable():
 			return
