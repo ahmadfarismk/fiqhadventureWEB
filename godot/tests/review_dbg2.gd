@@ -1,0 +1,15 @@
+extends "res://tests/review_base.gd"
+func run() -> void:
+	UI.panel({"title": "x", "body": "hello", "buttons": [{"label": "ok", "value": 1}]})
+	await wait(0.6)
+	print("PANEL ok modal=", UI.modal_open)
+	UI.panel_close(1)
+	await wait(0.3)
+	feat("kuiz")._picker()
+	await wait(1.0)
+	print("KUIZPICK ok modal=", UI.modal_open)
+	UI.panel_close("")
+	await wait(0.3)
+	feat("kelas")._picker()
+	await wait(1.0)
+	print("KELASPICK ok modal=", UI.modal_open)

@@ -1,6 +1,6 @@
 extends Node
 ## "Main Bersama" (G-007): lobby UI + session glue. Buttons only, NO text entry (red line 4).
-## Dock button -> Buat Bilik / Sertai Bilik (3-picture picker) / Nama / Main Sendiri.
+## Dock button -> Buat Bilik / Sertai Bilik (4-picture picker) / Nama / Main Sendiri.
 ## When connected: room chip, "Sembang" quick-chat popup, "Pemain" list (Senyapkan, Keluar Bilik).
 ## The wire client is net/net.gd (NetClient); what you see of other players is remotes.gd.
 
@@ -26,7 +26,20 @@ func setup() -> void:
 	_servers = NetClient.load_json("res://net/servers.json", [{"id": "local", "label": "Pelayan sendiri", "url": "ws://localhost:9080"}])
 	_names = NetClient.load_json("res://net/names.json", NetClient._DEF_NAMES)
 	_phrases = NetClient.load_json("res://net/phrases.json", [])
+	_servers = _servers.filter(func(sv: Dictionary): return not sv.get("placeholder", false))
+	if OS.has_feature("web"):
+		var host := str(JavaScriptBridge.eval("location.hostname"))
+		var q := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('relay') || ''"))  # ?relay=wss://... to try a server without a rebuild
+		if q.begins_with("wss://") or q.begins_with("ws://"):
+			_servers.push_front({"id": "url", "label": "Pelayan (pautan)", "url": q})
+		if host != "localhost" and host != "127.0.0.1":  # a kid's browser can't reach "this computer"
+			_servers = _servers.filter(func(sv: Dictionary): return not str(sv["url"]).contains("localhost"))
+	if _servers.is_empty():
+		return  # no relay deployed yet: no "Main Bersama" button rather than one that can never connect
 	_server_i = _default_server()
+	var wake := str(_servers[_server_i]["url"]).replace("wss://", "https://").replace("ws://", "http://")
+	if OS.has_feature("web") and not wake.contains("localhost"):
+		JavaScriptBridge.eval("fetch('%s/health').catch(() => {})" % wake)  # a free host sleeps when idle; wake it while the kid plays
 	_dock_main = _dock_button("Main Bersama", "gold", _open_menu)
 	Bus.on("net_left", _on_left)
 
@@ -51,6 +64,9 @@ func _default_server() -> int:
 
 func _profile() -> Dictionary:
 	var p: Variant = State.get_v("net_profil")
+	if not p is Dictionary:  # first time: a random name, so two kids who never press "Tukar Nama" aren't both "Aiman Kancil"
+		p = {"n": randi() % _names["nama"].size(), "a": randi() % _names["haiwan"].size()}
+		State.set_v("net_profil", p)
 	var n := 0
 	var a := 0
 	if p is Dictionary:
@@ -76,7 +92,7 @@ func _open_menu() -> void:
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 8)
-		body.add_child(_rich("Main dengan kawan dalam satu bilik. Pilih [b]Buat Bilik[/b] atau [b]Sertai Bilik[/b] dengan 3 gambar.\nNama anda: [b]%s[/b]" % _my_name()))
+		body.add_child(_rich("Main dengan kawan dalam satu bilik. Pilih [b]Buat Bilik[/b] atau [b]Sertai Bilik[/b] dengan 4 gambar.\nNama anda: [b]%s[/b]" % _my_name()))
 		if _servers.size() > 1:
 			body.add_child(_rich("Pelayan:"))
 			var row := HFlowContainer.new()
@@ -142,13 +158,13 @@ func _name_picker() -> void:
 	State.save_soon()
 
 
-## 3-picture picker. Returns Array of 3 indexes, or null when cancelled.
+## 4-picture picker. Returns Array of 4 indexes, or null when cancelled.
 func _code_picker() -> Variant:
 	var code: Array = []
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 10)
-		body.add_child(_rich("Tekan 3 gambar yang kawan anda beritahu:"))
+		body.add_child(_rich("Tekan 4 gambar yang kawan anda beritahu:"))
 		var slots := HBoxContainer.new()
 		slots.alignment = BoxContainer.ALIGNMENT_CENTER
 		slots.add_theme_constant_override("separation", 12)
@@ -156,7 +172,7 @@ func _code_picker() -> Variant:
 		var redraw := func():
 			for c in slots.get_children():
 				c.queue_free()
-			for i in 3:
+			for i in NetClient.CODE_LEN:
 				slots.add_child(_pic(code[i] if i < code.size() else -1, 64))
 		redraw.call()
 		var grid := GridContainer.new()
@@ -174,7 +190,7 @@ func _code_picker() -> Variant:
 			b.add_child(icon)
 			b.pressed.connect(func():
 				AudioBus.sfx("klik")
-				if code.size() < 3:
+				if code.size() < NetClient.CODE_LEN:
 					code.append(i)
 					redraw.call())
 			cell.add_child(b)
@@ -194,9 +210,9 @@ func _code_picker() -> Variant:
 		var r = await UI.panel({"title": "Sertai Bilik", "body": body, "wide": true, "buttons": [
 			{"label": "Sertai", "value": "ok", "kind": "sah"}, {"label": "Batal", "value": "batal", "kind": "ghost"}]})
 		if r == "ok":
-			if code.size() == 3:
+			if code.size() == NetClient.CODE_LEN:
 				return code
-			UI.toast("Pilih 3 gambar dahulu.", "batal")
+			UI.toast("Pilih 4 gambar dahulu.", "batal")
 		else:
 			return null
 	return null
@@ -224,13 +240,13 @@ func _connect(mode: String, code: Array) -> void:
 
 func _error_text(code: String) -> String:
 	return {"tiada_sambungan": "Tidak dapat menyambung ke pelayan. Cuba lagi nanti.", "tiada_bilik": "Bilik itu tidak dijumpai. Semak gambar.",
-		"bilik_penuh": "Bilik sudah penuh (8 orang).", "pelayan_penuh": "Pelayan sibuk. Cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
+		"bilik_penuh": "Bilik sudah penuh (10 orang).", "pelan": "Tunggu sekejap, kemudian cuba gambar lagi.", "pelayan_penuh": "Pelayan sibuk. Cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
 
 
 func _show_code(code: Array) -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
-	body.add_child(_rich("Beritahu kawan 3 gambar ini untuk Sertai Bilik:"))
+	body.add_child(_rich("Beritahu kawan 4 gambar ini untuk Sertai Bilik:"))
 	body.add_child(_code_row(code, 72))
 	await UI.panel({"title": "Bilik Anda", "body": body, "buttons": [{"label": "Faham", "value": true, "kind": "sah"}]})
 
@@ -281,7 +297,7 @@ func _players_panel() -> void:
 	_busy = true
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	body.add_child(_rich("Bilik anda (beritahu kawan 3 gambar ini):"))
+	body.add_child(_rich("Bilik anda (beritahu kawan 4 gambar ini):"))
 	body.add_child(_code_row(Game.net.room_code, 48))
 	body.add_child(_rich("Pemain: [b]%s[/b] (anda)%s" % [_my_name(), "  [i]hos[/i]" if Game.net.is_host else ""]))
 	for pid: String in Game.net.peers():

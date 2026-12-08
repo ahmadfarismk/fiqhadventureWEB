@@ -153,5 +153,45 @@
   "id": "kelas_silibus_kamus",
   "who": "Pustakawan",
   "text": "Jom uji kamus ibadah kamu."
+ },
+ {
+  "id": "reaksi.betul.1",
+  "who": "Ustaz Hakim",
+  "text": "Betul! Bagus, teruskan."
+ },
+ {
+  "id": "reaksi.betul.2",
+  "who": "Ustaz Hakim",
+  "text": "Tepat sekali! Kamu pandai."
+ },
+ {
+  "id": "reaksi.betul.3",
+  "who": "Ustaz Hakim",
+  "text": "Hebat! Ingatan kamu kuat."
+ },
+ {
+  "id": "reaksi.betul.4",
+  "who": "Ustaz Hakim",
+  "text": "Ya, betul! Syabas."
+ },
+ {
+  "id": "reaksi.cuba.1",
+  "who": "Ustaz Hakim",
+  "text": "Hampir! Cuba fikir sekali lagi."
+ },
+ {
+  "id": "reaksi.cuba.2",
+  "who": "Ustaz Hakim",
+  "text": "Tidak apa-apa. Cuba lagi, ya."
+ },
+ {
+  "id": "reaksi.cuba.3",
+  "who": "Ustaz Hakim",
+  "text": "Belum lagi. Baca soalan perlahan-lahan."
+ },
+ {
+  "id": "reaksi.rekod",
+  "who": "Ustaz Hakim",
+  "text": "Rekod baharu! Kamu makin pandai."
  }
 ]

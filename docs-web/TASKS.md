@@ -15,6 +15,14 @@ Rule: one owner per folder at a time (see the table in `godot-brief.md`). To wor
 | G-006 | Roleplay: telefon, peta, kerja minigames, kedai, rumah, harian, kenderaan, tetapan | `godot/features/roleplay` |
 | G-007 | Multiplayer: Node relay server, lobby, remote players, quick-chat, emotes | `server/`, `godot/net`, `godot/features/net` |
 | G-008 | Story: prologue, Bab 1–2 scripted, Bab 3–7 as data | `godot/features/cerita` |
+| G-010 | Hosting and cost research (rooms of 10) | `docs-web/hosting-research.md` |
+| G-011 | Daily login reward, screen compass, balik rumah 22:00, Misi Hari Ini list | `godot/features/roleplay` |
+| G-012 | Sunat prayers (Dhuha live; event ones wait for acara) + azan audio hook | `godot/features/ibadah` |
+| G-013 | Living kampung: villagers, kids, chickens, cat, NPC look/wave, `set_life_level` | `godot/world` |
+| G-015 | Kuiz: stars, best-score banner, ustaz reactions (voiced), page hint | `features/ibadah/kuiz.gd` |
+| G-016 | Kelas: chapters + Rehat + resume, picker ticks/minutes, reactions, page hint | `features/ibadah/kelas.gd` |
+| G-017 | Latihan (wuduk order, aurat sort) + Kad Ilmu collection screen | `features/ibadah/latihan.gd`, `kad_ilmu.gd` |
+| G-014 | Lesson content audit (100% match with Roblox) + fun ideas | `docs-web/reports/content-audit.md`, `godot/tests/` |
 
 Each agent's notes on what works and what is still placeholder are in `docs-web/reports/`.
 
@@ -60,4 +68,10 @@ Each agent's notes on what works and what is still placeholder are in `docs-web/
 5. Abang Faiz (kedai) and Encik Faiz (jeti) have clashing names. Rename one?
 6. Story inventions (Abah, Adik Iman, Hari Ilmu, chapter mata amounts) need approval.
 7. `dalil_baqarah_222.png` (verified book image) is still missing.
-8. The repo contains verbatim book content and book images. Keep the GitHub repo **private** unless the publisher agrees.
+8. (Superseded 2026-12-02: the repo is now public, by Faris's choice.) The repo contains verbatim book content and book images. Keep the GitHub repo **private** unless the publisher agrees.
+9. ~~Login reward amounts~~ Decided 2026-12-03: keep 5, 5, 10, 10, 15, 15, 30 Syiling over 7 days.
+10. Azan recording: choose a licensed recording and approve the reciter. It goes in `godot/assets/audio/azan.ogg`. Candidate 2026-12-03: Wikimedia Commons `File:Beautiful_adhan.ogg` (CC0, 2:34, 1.2 MB). Waiting on download OK and Faris listening to the reciter.
+11. ~~Dhuha window~~ Decided 2026-12-03: keep end of Subuh + 28 min until Zohor.
+12. ~~Sensitive Hadas items~~ Decided 2026-12-03: keep exactly as printed. The book is written for this age, and rewording would break red line 7.
+13. ~~Baligh in the free gift~~ Decided 2026-12-03: yes. The lesson is already built and sits between Aurat and Solat Fardhu in the book.
+14. ~~Aurat sort list~~ Decided 2026-12-03: keep the 4 verbatim cards. No invented items (red line 7).

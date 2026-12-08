@@ -7,6 +7,10 @@ extends Node
 ##   * Tidur: only at night (21:30 -> 05:30, OPEN_CLOCK). You wake at 05:30, before Subuh. Event: Bus "rumah_tidur" {day}.
 ##   QADA FIX (kept from the web build): sleeping closes any open prayer window FIRST (waktu_tamat is emitted so the solat
 ##   record can mark it missed), so a window can never carry into the next morning and be prayed "late" for free.
+##   BALIK RUMAH (G-011, from the Roblox game): 21:45 warning toast; at 22:00 the screen fades and the child is put beside
+##   their bed (their claimed house, if walkable) or at their house door (claimed house / family home), vehicle dismounted.
+##   If the player is busy (panel/dialog, minigame, interact.busy, frozen, clock paused) it waits and happens the moment they
+##   are free, any time until dawn (05:30). Once per night. Skipped while the story is still running (cerita owns the night).
 ## Port of web/src/features/rumah.js.
 
 const RP := preload("res://features/roleplay/rp_util.gd")
@@ -18,6 +22,11 @@ var D: Dictionary                       # roleplay_rumah.json
 var sleeping := false
 var _furn: Node3D
 var _signs: Array = []
+const AMARAN_AT := 21.75
+const BALIK_AT := 22.0
+var _warned := false
+var _sent := false
+var _going := false
 
 
 ## Top-down room picture (12 x 8 m) with the placed pieces. Used in the house panel.
@@ -134,7 +143,6 @@ func _render_furniture() -> void:
 		var m := RP.box_mesh(_furn, Vector3(sz[0], sz[1], sz[2]), RP.col(d["colour"]),
 			Vector3(c.x + float(off[0]), y + float(sz[1]) / 2.0 + 0.02, c.y + float(off[1])))
 		if d.get("neon", false):
-			(m.material_override as StandardMaterial3D).emission_enabled = true
 			(m.material_override as StandardMaterial3D).emission = RP.GOLD
 		if d.has("top"):
 			RP.box_mesh(_furn, Vector3(float(sz[0]) * 0.94, 0.12, float(sz[2]) * 0.7), RP.col(d["top"]),
@@ -176,8 +184,8 @@ func open_rumah(title: String) -> void:
 	view.owner_node = self
 	view.custom_minimum_size = Vector2(336, 224)
 	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var render: Callable
-	render = func():
+	var R := {}  # lambdas capture locals by value, so a lambda that re-calls itself must go through a reference
+	R.render = func():
 		for c in body.get_children():
 			body.remove_child(c)
 			if c != view:
@@ -198,9 +206,9 @@ func open_rumah(title: String) -> void:
 				act = UI.button("Simpan" if on else "Letak", "ghost" if on else "sah", func():
 					State.update("perabot", func(p: Dictionary): p[pid] = not p.get(pid, false))
 					AudioBus.sfx("kad")
-					render.call())
+					R.render.call())
 			body.add_child(RP.row(RP.swatch(RP.col(d["colour"]) if has else RP.BATAL, Vector2(36, 36)), str(d["nama"]), sub, act))
-	render.call()
+	R.render.call()
 	var r: Variant = await RP.panel({"title": title, "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
 	if r == "tidur":
 		await tidur()
@@ -236,3 +244,64 @@ func tidur() -> void:
 	Game.player.unfreeze()
 	UI.toast("Selamat pagi! %s, Hari %d. Sekejap lagi Subuh." % [Clock.hari, Clock.day], "gold")
 	sleeping = false
+
+
+# ------------------------------------------------------------------ balik rumah at 22:00
+
+func _after_hours() -> bool:
+	return Clock.hour >= BALIK_AT or Clock.hour < float(D["BANGUN_AT"])
+
+
+func _story_running() -> bool:
+	if get_parent() == null or not get_parent().has_node("cerita"):
+		return false
+	var c: Variant = State.get_v("cerita")
+	return not (c is Dictionary and (c.get("tamat", false) or (c.get("selesai", {}) as Dictionary).size() >= 7))
+
+
+func _process(_dt: float) -> void:
+	if not Game.started or Game.player == null:
+		return
+	var h: float = Clock.hour
+	if h >= float(D["BANGUN_AT"]) and h < AMARAN_AT:       # daytime: re-arm for tonight
+		_warned = false
+		_sent = false
+		return
+	if h >= AMARAN_AT and h < BALIK_AT and not _warned:
+		_warned = true
+		UI.toast("Sudah hampir pukul 10 malam. Sila balik rumah.", "gold", 4.0)
+		AudioBus.voice("rumah.amaran", "Dah nak pukul sepuluh malam, sayang. Mula-mula balik rumah, ya.")
+	if _after_hours() and not _sent and not _going and not sleeping and not _story_running():
+		if UI.modal_open or Game.interact.busy or Game.player.frozen or Clock.paused:
+			return                                             # busy: try again next frame, until dawn
+		_balik()
+
+
+## Where the child is put: beside the bed of their own walkable house, else a house door (claimed house or family home).
+func balik_spot() -> Vector2:
+	if _enterable():
+		return _bed_at() + Vector2(1.6, 0.0)
+	if not _mine().is_empty():
+		return (_mine()["door"] as Vector2) + Vector2(0, 1.5)
+	return (Map.PLACES["rumahSaya"]["door"] as Vector2) + Vector2(0, 1.5)
+
+
+func _balik() -> void:
+	_going = true
+	_sent = true
+	Game.player.freeze()
+	Clock.pause("balik")
+	await UI.fade(true, 0.6)
+	var kd: Node = RP.reg.get("kenderaan")
+	if kd != null and kd.riding != "":
+		kd.dismount()
+	var at := balik_spot()
+	Game.player.teleport(Map.v3(at, Game.world.ground_at(at.x, at.y) + 0.1))
+	Game.player.face_towards(Map.v3(at + Vector2(0, -3)))
+	await get_tree().create_timer(0.4).timeout
+	Clock.resume("balik")
+	await UI.fade(false, 0.6)
+	Game.player.unfreeze()
+	UI.toast("Sudah lewat malam. Kamu dibawa balik rumah. Boleh tidur.", "gold", 4.0)
+	AudioBus.voice("rumah.balik", "Dah lewat malam. Mak bawa kamu balik. Tidur dulu, esok sambung main.")
+	_going = false

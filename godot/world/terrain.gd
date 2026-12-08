@@ -381,7 +381,7 @@ static func _lake(W) -> void:
 
 const WATER_SHADER := """
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, unshaded;  // unshaded: a lit custom shader costs ~7 s of web startup compile (see Batch.lit)
 uniform vec3 deep_col : source_color = vec3(0.09, 0.42, 0.52);
 uniform vec3 shallow_col : source_color = vec3(0.32, 0.74, 0.72);
 uniform vec2 centre = vec2(0.0);
@@ -398,11 +398,8 @@ void fragment() {
 	vec3 base = mix(deep_col, shallow_col, shore);
 	base += vec3(0.5, 0.55, 0.5) * glint * 0.5;
 	base *= 1.0 - night * 0.55;
-	ALBEDO = base;
+	ALBEDO = base * 0.9 + vec3(0.04, 0.07, 0.09) * glint;
 	ALPHA = mix(0.88, 0.62, shore);
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.7;
-	EMISSION = vec3(0.04, 0.07, 0.09) * glint;
 }
 """
 

@@ -9,6 +9,10 @@ extends Node
 ## Content: Data.table("ibadah_kelas") LESSONS / HEADING (verbatim), ibadah_gambar COVER / PEL (pictures), ibadah_kad (cards).
 ## Slides render in a UI board panel over the 3D classroom. If the world later offers world.papan_node() a SubViewport mirror can be
 ## added (see report); this file only reads world.kelas_nodes() {seat, board} when it exists.
+## G-016: lessons over LONG_LESSON slides are split into parts (chapters) at existing segment boundaries (nothing reordered or edited).
+## Between parts a "Rehat" screen offers Teruskan / Simpan & keluar; State kelas[lid].bahagian = parts finished (resumable from the picker).
+## Mata + cards are unchanged: mata once at the very end (_finish), cards as before. No extra reward per part.
+## Right/wrong answers get an Ustaz reaction (voice ids reaksi.betul.1-4 / reaksi.cuba.1-3 from voice_ibadah.json, fallback text here).
 ## Public: open_board() (picker), run_lesson(id, speaker := "", staged := true). Event: Bus "kelas_selesai" {lessonId, first}.
 
 const C := preload("res://features/ibadah/common.gd")
@@ -51,6 +55,18 @@ var _staged := true
 var _cam_target := Vector3.ZERO
 var _cam_flip := false
 var _cur: Dictionary = {}          # the item on the board now (read by the e2e test)
+var _plans: Dictionary = {}        # lesson id -> {items, parts: [[lo, hi), ...]} (G-016)
+var _part_lo := 0
+var _part_hi := 0
+var _part_i := 0
+var _part_n := 1
+var _page := ""                    # page ref of the running lesson, for the "Lihat m/s N" hint
+var _vo: Dictionary = {}           # voice id -> text, lazily read from voice_ibadah.json
+
+const LONG_LESSON := 25            # more slides than this -> chapters
+const PART_SIZE := 16.0            # aim for ~this many slides per part
+const REAKSI_BETUL := ["Betul, bagus!", "Tepat sekali!", "Pandai!", "Syabas, teruskan!"]
+const REAKSI_CUBA := ["Cuba lagi, ya.", "Hampir. Fikir sekali lagi.", "Tidak mengapa, cuba lagi."]
 
 
 func setup() -> void:
@@ -170,6 +186,17 @@ func _picker() -> String:
 			var done: bool = State.get_v("kelas").get(lid, {}).get("done", false)
 			var cards := lesson_cards(l)
 			var have := cards.filter(func(c): return C.kad_has(c)).size()
+			var plan := _plan(l)
+			var parts: Array = plan["parts"]
+			var sv := mini(_saved_part(lid), parts.size() - 1)
+			var mins: String
+			if parts.size() > 1:
+				mins = "%d bahagian  ·  ≈%d min setiap bahagian" % [parts.size(), maxi(1, roundi(_secs(plan["items"], parts[0][0], parts[0][1]) / 60.0))]
+			else:
+				mins = "≈%d min" % maxi(1, roundi(_secs(plan["items"], 0, plan["items"].size()) / 60.0))
+			var prog := ""
+			if sv > 0:
+				prog = "\nBahagian %d/%d  ·  Sambung bahagian %d" % [sv, parts.size(), sv + 1]
 			var b := Button.new()
 			b.theme_type_variation = "ChoiceSah" if done else "ChoiceBtn"
 			b.focus_mode = Control.FOCUS_NONE
@@ -177,12 +204,14 @@ func _picker() -> String:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.clip_text = false
-			b.text = "%s\nm/s %s  ·  %d/%d kad%s" % [str(l["title"]), str(l.get("pages", l.get("page", ""))), have, cards.size(), "  ·  Sudah" if done else ""]
+			b.text = "%s%s\nm/s %s  ·  %d/%d kad\n%s%s" % ["✓ " if done else "", str(l["title"]), str(l.get("pages", l.get("page", ""))), have, cards.size(), mins, prog]
 			b.icon = C.tex(C.img_key(str(_cover.get(lid, ""))))
-			b.expand_icon = true
-			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			b.add_theme_constant_override("icon_max_width", 96)
-			b.add_theme_font_size_override("font_size", 13)
+			b.expand_icon = false  # an icon sized from the button height fed back into the text wrap and looped the layout
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+			b.add_theme_constant_override("icon_max_width", 110)
+			b.add_theme_constant_override("h_separation", 14)
+			b.add_theme_font_size_override("font_size", 16)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.pressed.connect(func():
 				AudioBus.sfx("klik")
 				UI.panel_close(lid))
@@ -222,25 +251,44 @@ func _run(lid: String, speaker: String, staged: bool) -> void:
 	_staged = staged
 	_aborted = false
 	_earned = []
+	_page = str(l.get("pages", l.get("page", "")))
+	var plan := _plan(l)
+	var items: Array = plan["items"]
+	var parts: Array = plan["parts"]
+	var p0 := clampi(_saved_part(lid), 0, parts.size() - 1)   # resume after the last finished part
+	if p0 > 0:
+		_earned = (State.get_v("kelas").get(lid, {}).get("earned", []) as Array).duplicate()
 	var who := _who(l, speaker)
 	_teacher = _aminah if who == "Ustazah Aminah" else (_hakim if who == "Ustaz Hakim" else null)
-	if _teacher:
-		_teacher.call("play", "talk")
-	await UI.dialog([{"who": who, "text": str(l["ustazLine"]), "voice": "kelas_" + lid}])
-	_say_end()
+	if p0 == 0:
+		if _teacher:
+			_teacher.call("play", "talk")
+		await UI.dialog([{"who": who, "text": str(l["ustazLine"]), "voice": "kelas_" + lid}])
+		_say_end()
 	_build_overlay(who, str(l["title"]))
-	var items := _build_items(l)
-	var i := 0
-	while i < items.size():
-		var r := await _item(items[i], l, i, items.size())
+	_part_n = parts.size()
+	for p in range(p0, parts.size()):
+		_part_i = p
+		_part_lo = parts[p][0]
+		_part_hi = parts[p][1]
+		var i := _part_lo
+		while i < _part_hi:
+			var r := await _item(items[i], l, i, items.size())
+			if _aborted:
+				break
+			if r == "back":
+				i = maxi(i - 1, _part_lo)
+				while i > _part_lo and items[i]["type"] != "slide":
+					i -= 1
+			else:
+				i += 1
 		if _aborted:
 			break
-		if r == "back":
-			i = maxi(i - 1, 0)
-			while i > 0 and items[i]["type"] != "slide":
-				i -= 1
-		else:
-			i += 1
+		if p < parts.size() - 1:
+			_save_part(lid, p + 1)
+			await _rehat(p + 1, parts.size())
+			if _aborted:
+				break
 	var finished := not _aborted
 	if finished:
 		await _finish(l)
@@ -288,6 +336,7 @@ func _build_items(l: Dictionary) -> Array:
 	var segs: Array = l["segments"]
 	for si in segs.size():
 		var seg: Dictionary = segs[si]
+		var n0 := items.size()
 		match str(seg["kind"]):
 			"read":
 				var steps := _steps(seg, l)
@@ -314,7 +363,59 @@ func _build_items(l: Dictionary) -> Array:
 			"order":
 				items.append({"type": "order", "seg": seg, "awards": seg.get("awards", [])})
 				since = 0
+		for q in range(n0, items.size()):
+			items[q]["si"] = si
 	return items
+
+
+## {items, parts}: parts = [[lo, hi), ...] item ranges. Lessons over LONG_LESSON slides are cut at segment boundaries nearest to equal shares.
+func _plan(l: Dictionary) -> Dictionary:
+	var lid := str(l["id"])
+	if _plans.has(lid):
+		return _plans[lid]
+	var items := _build_items(l)
+	var slides := 0
+	var cuts: Array = []   # [item index where a new segment starts, slides so far]
+	for q in items.size():
+		if q > 0 and items[q]["si"] != items[q - 1]["si"]:
+			cuts.append([q, slides])
+		if items[q]["type"] == "slide":
+			slides += 1
+	var bounds: Array = [0]
+	if slides > LONG_LESSON and not cuts.is_empty():
+		var n := ceili(slides / PART_SIZE)
+		for k in range(1, n):
+			var target := float(slides) * k / n
+			var best: Array = []
+			for c: Array in cuts:
+				if c[0] > bounds[-1] and (best.is_empty() or absf(c[1] - target) < absf(best[1] - target)):
+					best = c
+			if not best.is_empty():
+				bounds.append(best[0])
+	bounds.append(items.size())
+	var parts: Array = []
+	for q in range(bounds.size() - 1):
+		parts.append([bounds[q], bounds[q + 1]])
+	_plans[lid] = {"items": items, "parts": parts}
+	return _plans[lid]
+
+
+## Estimated seconds for items [lo, hi): 12 s per slide, 10 s per check / question, 15 s per sort / order / gate.
+func _secs(items: Array, lo: int, hi: int) -> int:
+	var t := 0
+	for q in range(lo, hi):
+		match str(items[q]["type"]):
+			"slide":
+				t += 12
+			"check", "quiz":
+				t += 10
+			_:
+				t += 15
+	return t
+
+
+func _saved_part(lid: String) -> int:
+	return int(State.get_v("kelas").get(lid, {}).get("bahagian", 0))
 
 
 func _picture_for(l: Dictionary, key: String) -> Texture2D:
@@ -332,7 +433,10 @@ func _picture_for(l: Dictionary, key: String) -> Texture2D:
 func _item(it: Dictionary, l: Dictionary, i: int, total: int) -> String:
 	C.clear(_content)
 	_cur = it
-	_head_prog.text = "%d / %d" % [i + 1, total]
+	if _part_n > 1:
+		_head_prog.text = "Bahagian %d/%d  ·  %d / %d" % [_part_i + 1, _part_n, i - _part_lo + 1, _part_hi - _part_lo]
+	else:
+		_head_prog.text = "%d / %d" % [i + 1, total]
 	if it["type"] == "slide":
 		for a: String in it.get("awards", []):
 			_award(a)
@@ -415,7 +519,7 @@ func _slide(s: Dictionary, l: Dictionary, i: int) -> String:
 	nav.add_theme_constant_override("separation", 10)
 	_content.add_child(nav)
 	var back := UI.button("Kembali", "ghost", func(): _go.emit({"k": "back"}))
-	back.visible = i > 0
+	back.visible = i > _part_lo
 	nav.add_child(back)
 	nav.add_child(UI.button("Seterusnya", "primary", func(): _go.emit({"k": "next"})))
 	var d: Dictionary = await _go
@@ -426,7 +530,7 @@ func _slide(s: Dictionary, l: Dictionary, i: int) -> String:
 func _ask(text: String, options: Array) -> void:
 	_content.add_child(C.label(text, "LabelTitle"))
 	var hint := C.label("", "LabelSmallLight")
-	var st := {"done": false}   # one right answer only: later taps in the 0.55 s delay are ignored
+	var st := {"done": false, "wrong": 0}   # one right answer only: later taps in the 0.55 s delay are ignored
 	for n in options.size():
 		var o: Dictionary = options[n]
 		var b := Button.new()
@@ -443,14 +547,43 @@ func _ask(text: String, options: Array) -> void:
 				st["done"] = true
 				AudioBus.sfx("betul")
 				UI.style_choice(b, "sah")
-				hint.text = "Betul!"
+				hint.text = _react(true)
 				get_tree().create_timer(0.55).timeout.connect(func(): _go.emit({"k": "ok"}))
 			else:
 				C.wrong_flash(b)
-				hint.text = "Cuba lagi")
+				hint.text = _react(false)
+				st["wrong"] += 1
+				if st["wrong"] == 2 and _page != "":   # G-016: after 2 wrong tries point at the book (neutral grey-blue chip)
+					var chip := C.panel_box(Color("#7A879B", 0.35), 10)
+					chip.add_child(C.label("Lihat m/s %s" % _page, "LabelOnDark", false))
+					_content.add_child(chip))
 		_content.add_child(b)
 	_content.add_child(hint)
 	await _go
+
+
+## Ustaz reaction to an answer: a voice line (ids reaksi.betul.1-4 / reaksi.cuba.1-3), its text, and a small gesture. Never red, never a buzzer.
+func _react(right: bool) -> String:
+	var n := randi_range(1, 4) if right else randi_range(1, 3)
+	var id := "reaksi.%s.%d" % ["betul" if right else "cuba", n]
+	var fb: Array = REAKSI_BETUL if right else REAKSI_CUBA
+	if _vo.is_empty():
+		var f := FileAccess.open("res://data/voice_ibadah.json", FileAccess.READ)
+		var arr: Variant = JSON.parse_string(f.get_as_text()) if f else []
+		if arr is Array:
+			for r: Dictionary in arr:
+				_vo[str(r.get("id", ""))] = str(r.get("text", ""))
+		_vo["_"] = "_"
+	var text: String = _vo.get(id, fb[n - 1])
+	AudioBus.voice(id, text)
+	if _teacher:   # no "nod" anim exists: talk bobs the head, think is a calm neutral
+		_talk_token += 1
+		var my := _talk_token
+		_teacher.call("play", "talk" if right else "think")
+		get_tree().create_timer(1.8).timeout.connect(func():
+			if my == _talk_token and _teacher:
+				_teacher.call("play", "idle"))
+	return text
 
 
 ## Gate (Sijil Mukallaf): hold the stamp ring to confirm.
@@ -530,7 +663,7 @@ func _order(seg: Dictionary) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(0, 52)
 		b.pressed.connect(func():
 			if item == items[st["k"]]:
 				st["k"] += 1
@@ -624,6 +757,8 @@ func _finish(l: Dictionary) -> void:
 		r["done"] = true
 		r["kali"] = int(r.get("kali", 0)) + 1
 		r["hari"] = day
+		r.erase("bahagian")   # chapters done: nothing left to resume
+		r.erase("earned")
 		k[lid] = r)
 	if first:
 		State.add_mata(MATA_PELAJARAN, "kelas")
@@ -660,6 +795,43 @@ func _finish(l: Dictionary) -> void:
 	nav.alignment = BoxContainer.ALIGNMENT_END
 	_content.add_child(nav)
 	nav.add_child(UI.button("Teruskan", "sah", func(): _go.emit({"k": "ok"})))
+	await _go
+
+
+## Remember how many parts are finished (and the cards earned so far) so the picker can offer "Sambung bahagian N". No reward here.
+func _save_part(lid: String, done_parts: int) -> void:
+	var earned := _earned.duplicate()
+	State.update("kelas", func(k):
+		var r: Dictionary = k.get(lid, {})
+		r["bahagian"] = done_parts
+		r["earned"] = earned
+		k[lid] = r)
+
+
+## The "Rehat" screen between parts: progress dots, Teruskan / Simpan & keluar. Nothing is lost either way.
+func _rehat(done_parts: int, total: int) -> void:
+	C.clear(_content)
+	_head_tag.text = "Rehat"
+	_head_prog.text = ""
+	_say_end()
+	_content.add_child(C.label("Bahagian %d daripada %d selesai!" % [done_parts, total], "LabelTitle"))
+	var dots := HBoxContainer.new()
+	dots.add_theme_constant_override("separation", 8)
+	for q in total:
+		var d := C.panel_box(Color(TB.LAMP) if q < done_parts else Color("#7A879B", 0.5), 10, Vector4(0, 0, 0, 0))
+		d.custom_minimum_size = Vector2(22, 22)
+		dots.add_child(d)
+	_content.add_child(dots)
+	_content.add_child(C.label("Minum air, regangkan badan. Kemajuan kamu sudah disimpan.", "LabelSmallLight"))
+	var nav := HBoxContainer.new()
+	nav.alignment = BoxContainer.ALIGNMENT_END
+	nav.add_theme_constant_override("separation", 10)
+	_content.add_child(nav)
+	nav.add_child(UI.button("Simpan & keluar", "ghost", func():
+		_aborted = true
+		_go.emit({"k": "abort"})))
+	nav.add_child(UI.button("Teruskan", "sah", func(): _go.emit({"k": "ok"})))
+	AudioBus.sfx("kad")
 	await _go
 
 
@@ -722,7 +894,7 @@ func _build_overlay(who: String, title: String) -> void:
 		_aborted = true
 		_go.emit({"k": "abort"}))
 	x.theme_type_variation = "BtnClose"
-	x.custom_minimum_size = Vector2(48, 48)
+	x.custom_minimum_size = Vector2(52, 52)
 	head.add_child(x)
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 10)

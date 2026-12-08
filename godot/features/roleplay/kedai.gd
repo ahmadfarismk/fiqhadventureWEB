@@ -154,20 +154,21 @@ func open_shop(tab := "baju") -> void:
 	body.add_child(bal)
 	body.add_child(tabs)
 	body.add_child(list)
-	var render: Callable
-	render = func():
+	var R := {}  # lambdas capture locals by value, so a lambda that re-calls itself must go through a reference
+	R.tab = tab
+	R.render = func():
 		bal.text = "Syiling kamu: %d  (Syiling datang dari bekerja)" % int(State.get_v("wang"))
 		for c in tabs.get_children():
 			c.queue_free()
 		for t: Array in TABS:
-			var b := UI.button(str(t[1]), "gold" if t[0] == tab else "ghost", func():
-				tab = t[0]
-				render.call())
+			var b := UI.button(str(t[1]), "gold" if t[0] == R.tab else "ghost", func():
+				R.tab = t[0]
+				R.render.call())
 			tabs.add_child(b)
 		for c in list.get_children():
 			c.queue_free()
 		for it: Dictionary in items:
-			if it["kedai"] != tab or (it.has("jantina") and it["jantina"] != jantina()):
+			if it["kedai"] != R.tab or (it.has("jantina") and it["jantina"] != jantina()):
 				continue
 			var has := owned(it["id"])
 			var sub := ("%s · " % d_slot(it["slot"]) if it.has("slot") else "") + "%d Syiling" % int(it["harga"])
@@ -176,15 +177,15 @@ func open_shop(tab := "baju") -> void:
 				var on := worn_now(it["id"])
 				act = UI.button("Tanggal" if on else "Pakai", "ghost" if on else "sah", func():
 					wear(it["id"])
-					render.call())
+					R.render.call())
 			elif has:
 				act = RP.tag("Dimiliki", true)
 			else:
 				var can: bool = int(State.get_v("wang")) >= int(it["harga"])
 				act = UI.button("Beli" if can else "Kurang %d" % (int(it["harga"]) - int(State.get_v("wang"))), "gold" if can else "ghost",
-					func(): _buy(it, render))
+					func(): _buy(it, R.render))
 			list.add_child(RP.row(_icon_for(it), str(it["nama"]), sub, act))
-	render.call()
+	R.render.call()
 	await RP.panel({"title": "Kedai Baju", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}]})
 
 
@@ -194,12 +195,7 @@ func d_slot(slot: String) -> String:
 
 func _icon_for(it: Dictionary) -> Control:
 	if it["kedai"] == "kenderaan":
-		var tr := TextureRect.new()
-		tr.texture = UI.tex("app_kenderaan")
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(44, 44)
-		return tr
+		return RP.icon_tile("app_kenderaan")
 	if it.has("warna"):
 		var w: Dictionary = it["warna"]
 		return RP.swatch(RP.col(w.get("baju", w.get("songkok", 0x888888))), Vector2(40, 40))
@@ -230,8 +226,8 @@ func _buy(it: Dictionary, render: Callable) -> void:
 func open_pakaian() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	var render: Callable
-	render = func():
+	var R := {}  # lambdas capture locals by value, so a lambda that re-calls itself must go through a reference
+	R.render = func():
 		for c in body.get_children():
 			c.queue_free()
 		body.add_child(RP.lbl("Watak: %s. Pakaian asas yang kemas dipakai secara automatik." % jantina(), "LabelBold"))
@@ -243,9 +239,9 @@ func open_pakaian() -> void:
 			var on := worn_now(it["id"])
 			var b := UI.button("Tanggal" if on else "Pakai", "ghost" if on else "sah", func():
 				wear(it["id"])
-				render.call())
+				R.render.call())
 			body.add_child(RP.row(_icon_for(it), str(it["nama"]), d_slot(it["slot"]), b))
 		if not any:
 			body.add_child(RP.lbl("Belum ada pakaian baharu. Bekerja dapat Syiling, lalu beli di Kedai Baju.", "LabelSmall"))
-	render.call()
+	R.render.call()
 	await RP.panel({"title": "Pakaian", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}]})

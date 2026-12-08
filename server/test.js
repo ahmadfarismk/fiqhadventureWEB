@@ -10,7 +10,7 @@ server.listen(0, async () => {
   const port = server.address().port;
   const a = await open(port), b = await open(port);
   a.send(JSON.stringify({ t: 'create', n: 1, a: 2, look })); await wait(100);
-  const joined = a.msgs.find((m) => m.t === 'joined'); assert(joined && joined.code.length === 3);
+  const joined = a.msgs.find((m) => m.t === 'joined'); assert(joined && joined.code.length === 4);
   b.send(JSON.stringify({ t: 'join', code: joined.code, n: 3, a: 4, look })); await wait(100);
   assert(b.msgs.find((m) => m.t === 'joined').peers[joined.id], 'b sees a');
   assert(a.msgs.find((m) => m.t === 'peer_join'), 'a sees b');
@@ -20,6 +20,12 @@ server.listen(0, async () => {
   assert(b.msgs.find((m) => m.t === 'error'), 'free text rejected');
   b.send(JSON.stringify({ t: 'ev', e: 'clock', d: { hour: 7, day: 1 } })); await wait(100);
   assert(b.msgs.filter((m) => m.t === 'error').length >= 2, 'non-host clock rejected');
+  const c = await open(port);
+  c.send(JSON.stringify({ t: 'join', code: [7, 7, 7, 7].map((v, i) => (joined.code[i] + 1) % 8), n: 1, a: 1, look })); await wait(100);
+  assert(c.msgs.find((m) => m.code === 'tiada_bilik'), 'wrong code rejected');
+  c.send(JSON.stringify({ t: 'join', code: joined.code, n: 1, a: 1, look })); await wait(100);
+  assert(c.msgs.find((m) => m.code === 'pelan') && !c.msgs.find((m) => m.t === 'joined'), 'guessing throttled');
+  c.send(JSON.stringify({ t: 'join', code: [0, 0, 0], n: 1, a: 1, look })); await wait(100);
   b.close(); await wait(100);
   assert(a.msgs.find((m) => m.t === 'peer_leave'), 'leave relayed');
   console.log('server tests OK'); process.exit(0);

@@ -1,0 +1,12 @@
+# Render Blueprint: the Main Bersama relay (server/) as a free web service in Singapore.
+# Free instances sleep after ~15 min without visitors; the game pings /health on load to wake it.
+services:
+  - type: web
+    name: fiqh-relay
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: node index.js
+    healthCheckPath: /health

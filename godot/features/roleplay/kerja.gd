@@ -37,7 +37,7 @@ func setup() -> void:
 	var P: Dictionary = Map.POINTS
 	var bp: Vector2 = P["balaiPapan"]
 	RP.npc({"id": "karim", "name": "Pak Long Karim", "at": bp + Vector2(2.4, 1.2), "face": -2.2, "preset": "pak_long"})
-	Game.interact.add({"id": "kerja-papan", "at": bp, "radius": 4.5, "label": "Papan Kerja · Pak Long Karim", "on_use": _talk_board})
+	Game.interact.add({"id": "kerja-papan", "at": bp + Vector2(0, -0.9), "radius": 4.5, "label": "Papan Kerja · Pak Long Karim", "on_use": _talk_board})
 	Game.telefon.register({"id": "kerja", "label": "Kerja", "icon": "app_kerja", "open": open_board.bind(true)})
 	sapu.setup()
 	pustaka.setup()
@@ -159,7 +159,8 @@ func finish(job: String, done: int, total: int) -> void:
 			State.add_wang(pay, "kerja")
 			AudioBus.sfx("syiling")
 			UI.toast("+%d Syiling" % pay, "gold")
-		Bus.emit_event("kerja_selesai", {"job": job, "pay": pay, "done": done, "total": total, "shifts": shifts(job)})
+		if done > 0:  # an empty shift is not a finished job (story, daily tasks)
+			Bus.emit_event("kerja_selesai", {"job": job, "pay": pay, "done": done, "total": total, "shifts": shifts(job)})
 	var after := RP.job_level(J, shifts(job))
 	var up: bool = int(after["level"]) > before and not too_fast
 	var bb := "[b]%s: %d/%d siap[/b]\n\n" % [J["label"], done, total]
@@ -230,7 +231,7 @@ func _make_hud(title: String, hint: String) -> void:
 	_hud_row.add_theme_constant_override("separation", 8)
 	v.add_child(_hud_row)
 	var stop := UI.button("Berhenti", "ghost", cancel)
-	stop.custom_minimum_size = Vector2(110, 44)
+	stop.custom_minimum_size = Vector2(110, 52)
 	_hud_row.add_child(stop)
 	UI.slot("bottom_center").add_child(_hud)
 

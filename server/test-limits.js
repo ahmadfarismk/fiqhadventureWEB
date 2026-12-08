@@ -34,7 +34,7 @@ server.listen(0, async () => {
   assert(ok4.send, '4th socket allowed');
   assert.strictEqual(over.closed, 1013, '5th socket from same IP refused');
 
-  // Room creation limit: 2 per minute per IP, then "pelan".
+  // Room creation limit: 2 per minute per IP, then "pelayan_penuh".
   ok1.send(JSON.stringify({ t: 'create', n: 0, a: 0, look })); await wait(80);
   ok2.send(JSON.stringify({ t: 'create', n: 1, a: 1, look })); await wait(80);
   ok3.send(JSON.stringify({ t: 'create', n: 2, a: 2, look })); await wait(80);
@@ -45,7 +45,7 @@ server.listen(0, async () => {
   // Joining is not limited by the create cap (after the 1 s per-socket create/join spacing).
   const code = ok1.msgs.find((m) => m.t === 'joined').code;
   ok3.send(JSON.stringify({ t: 'join', code, n: 2, a: 2, look })); await wait(80);
-  assert(ok3.msgs.filter((m) => m.code === 'pelayan_penuh').length === 2, 'join right after a create is spaced');
+  assert(ok3.msgs.find((m) => m.code === 'pelan') && !ok3.msgs.find((m) => m.t === 'joined'), 'join right after a create is spaced');
   await wait(1000);
   ok3.send(JSON.stringify({ t: 'join', code, n: 2, a: 2, look })); await wait(80);
   assert(ok3.msgs.find((m) => m.t === 'joined'), 'join still works');

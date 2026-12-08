@@ -163,5 +163,15 @@
     "id": "karim.naik",
     "who": "Pak Long Karim",
     "text": "Tahniah, kamu naik tahap! Gaji kamu pun bertambah."
+  },
+  {
+    "id": "rumah.amaran",
+    "who": "Mak",
+    "text": "Dah nak pukul sepuluh malam, sayang. Jom balik rumah, ya."
+  },
+  {
+    "id": "rumah.balik",
+    "who": "Mak",
+    "text": "Dah lewat malam. Mak bawa kamu balik. Tidur dulu, esok sambung main."
   }
 ]

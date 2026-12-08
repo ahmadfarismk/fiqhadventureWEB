@@ -8,6 +8,7 @@ const FEATURES: Array = [
 	preload("res://features/roleplay/rumah.gd"),
 	preload("res://features/roleplay/daily.gd"),
 	preload("res://features/roleplay/guide.gd"),
+	preload("res://features/roleplay/kompas.gd"),
 	preload("res://features/roleplay/kenderaan.gd"),
 	preload("res://features/roleplay/tetapan.gd"),
 ]

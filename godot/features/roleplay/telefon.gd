@@ -73,7 +73,8 @@ func open() -> void:
 	is_open = true
 	Game.player.freeze()
 	var vp := UI.viewport_size()
-	var w := minf(330.0, vp.x - 24.0)
+	var short := vp.y < 560.0  # phone landscape (820x460 design): go wide, 6 small tiles per row, so 11 apps fit in 2 rows
+	var w := minf(600.0 if short else 330.0, vp.x - 24.0)
 	var wrap := Control.new()
 	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrap.mouse_filter = Control.MOUSE_FILTER_STOP     # tapping outside the phone closes it
@@ -98,7 +99,7 @@ func open() -> void:
 	bar.add_child(RP.lbl("%d Syiling" % State.get_v("wang"), "LabelOnDark", false))
 	col.add_child(bar)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 6 if short else 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 8)
 	col.add_child(grid)
@@ -106,7 +107,7 @@ func open() -> void:
 		var b := Button.new()
 		b.theme_type_variation = "Dock"
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(96, 100)
+		b.custom_minimum_size = Vector2(88, 84) if short else Vector2(96, 100)
 		var ic: Variant = a.get("icon", "")
 		b.icon = ic if ic is Texture2D else RP.icon(str(ic))
 		b.expand_icon = true
@@ -119,8 +120,8 @@ func open() -> void:
 	if not is_open:
 		return
 	p.reset_size()
-	var final_y := vp.y - p.size.y - 108.0
-	p.position = Vector2(vp.x - w - 14.0, vp.y + 10.0)
+	var final_y := maxf(8.0, vp.y - p.size.y - (70.0 if short else 108.0))
+	p.position = Vector2((vp.x - w) * 0.5 if short else vp.x - w - 14.0, vp.y + 10.0)  # short screens: centred, clear of the minimap
 	create_tween().tween_property(p, "position:y", final_y, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	AudioBus.sfx("buka")
 

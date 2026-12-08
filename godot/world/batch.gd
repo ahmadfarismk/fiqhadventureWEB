@@ -18,13 +18,26 @@ static var _lamp: StandardMaterial3D
 const BOX_FACES := [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]]
 
 
-static func _vc_mat(rough: float) -> StandardMaterial3D:
+## EVERY lit material in the game comes from here, with identical feature flags, so they all share ONE shader.
+## Why: the web (Compatibility) renderer compiles a slow "all lights" version of each distinct lit shader at startup,
+## ~3-4 s each on a laptop iGPU through ANGLE; 6 distinct shaders froze the page for ~40 s. Only values may differ
+## (colour, roughness, emission colour/energy) -- never flags (cull, emission_enabled, vertex colours, transparency).
+## Meshes without vertex colours read COLOR = white, so albedo_color alone works for them.
+static func lit(c := Color.WHITE, rough := 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = Color.BLACK
+	m.albedo_color = c
 	m.roughness = rough
 	m.metallic_specular = 0.25
 	return m
+
+
+static func _vc_mat(rough: float) -> StandardMaterial3D:
+	return lit(Color.WHITE, rough)
 
 
 static func solid_mat() -> StandardMaterial3D:
@@ -36,7 +49,6 @@ static func solid_mat() -> StandardMaterial3D:
 static func leaf_mat() -> StandardMaterial3D:
 	if _leaf == null:
 		_leaf = _vc_mat(0.9)
-		_leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _leaf
 
 
@@ -44,10 +56,8 @@ static func leaf_mat() -> StandardMaterial3D:
 static func glow_mat() -> StandardMaterial3D:
 	if _glow == null:
 		_glow = _vc_mat(0.3)
-		_glow.emission_enabled = true
 		_glow.emission = Color(1.0, 0.8, 0.45)
 		_glow.emission_energy_multiplier = 0.0
-		_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _glow
 
 
@@ -55,7 +65,6 @@ static func glow_mat() -> StandardMaterial3D:
 static func lamp_mat() -> StandardMaterial3D:
 	if _lamp == null:
 		_lamp = _vc_mat(0.5)
-		_lamp.emission_enabled = true
 		_lamp.emission = Color(1.0, 0.86, 0.55)
 		_lamp.emission_energy_multiplier = 0.0
 	return _lamp

@@ -4,6 +4,11 @@ extends Node
 ## {lessonId}, kuiz_selesai. NEVER from prayer (red line 3). Reward = REWARD Syiling per task, BONUS_ALL when all are done.
 ## Left out on purpose (as in the web build): the wuduk personal task and the Acara pool.
 ## Port of web/src/features/daily.js, data in roleplay_daily.json.
+## LOGIN REWARD (G-011): a fixed 7-day cycle, shown as a calendar panel the first time the game is free each real day
+## (and from the phone, app "Ganjaran"). Amounts are fixed and visible in advance (red line 2: no random reward);
+## it pays Syiling for showing up, never for prayer (red line 3). Missing days never punishes: the cycle simply continues
+## from where it was. Save: State "login" = {last: "YYYY-MM-DD" (device date), next: 0..6, total: n}. State.write_now() is
+## called after a claim so the web build flushes IndexedDB immediately. LOGIN_AMOUNTS are PLACEHOLDER values (unconfirmed).
 
 const RP := preload("res://features/roleplay/rp_util.gd")
 
@@ -11,6 +16,8 @@ var id := "daily"
 var order := 20
 
 var D: Dictionary
+const LOGIN_AMOUNTS := [5, 5, 10, 10, 15, 15, 30]
+var _login_busy := false
 
 const WHERE := {"kelas": "di Sekolah KAFA", "ceramah": "di Sekolah KAFA (kelas)", "jeti": "di Sekolah KAFA (kelas)",
 	"kerja": "ambil kerja di Papan Kerja", "kuiz": "di Perpustakaan", "kelas_any": "di Sekolah KAFA"}
@@ -27,6 +34,8 @@ func setup() -> void:
 		progress("kelas_any"))
 	Bus.on("kuiz_selesai", func(): progress("kuiz"))
 	Game.telefon.register({"id": "harian", "label": "Harian", "icon": "harian", "open": open})
+	Game.telefon.register({"id": "ganjaran", "label": "Ganjaran", "icon": "harian", "open": open_login})
+	Bus.on("game_start", _login_auto)
 
 
 ## MYT date key "YYYY-MM-DD".
@@ -131,3 +140,86 @@ func open() -> void:
 		body.add_child(RP.lbl("Bonus semua tugasan: %d Syiling sudah diterima." % int(D["BONUS_ALL"]), "LabelBold"))
 	body.add_child(RP.lbl("Tugasan baharu setiap hari (mengikut tarikh sebenar, waktu Malaysia).", "LabelSmall"))
 	await RP.panel({"title": "Tugasan Harian", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}]})
+
+
+# ------------------------------------------------------------------ daily login reward
+
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+func login_state() -> Dictionary:
+	var l: Variant = State.get_v("login")
+	if not (l is Dictionary):
+		l = {}
+	return {"last": str(l.get("last", "")), "next": clampi(int(l.get("next", 0)), 0, LOGIN_AMOUNTS.size() - 1), "total": int(l.get("total", 0))}
+
+
+func login_claimable() -> bool:
+	return login_state()["last"] != today()
+
+
+## Pays today's amount and moves the cycle on by one. No-op when already claimed today. Returns the amount paid.
+func login_claim() -> int:
+	if not login_claimable():
+		return 0
+	var l := login_state()
+	var amt: int = LOGIN_AMOUNTS[l["next"]]
+	State.set_v("login", {"last": today(), "next": (int(l["next"]) + 1) % LOGIN_AMOUNTS.size(), "total": int(l["total"]) + 1})
+	State.add_wang(amt, "login")
+	State.write_now()
+	AudioBus.sfx("syiling")
+	UI.toast("Ganjaran log masuk: +%d Syiling" % amt, "gold")
+	Bus.emit_event("login_reward", {"n": amt})
+	return amt
+
+
+## Waits for a calm moment (intro done, nothing open), then offers the reward once per real day.
+func _login_auto() -> void:
+	if not login_claimable():
+		return
+	var story: bool = get_parent() != null and get_parent().has_node("cerita")
+	var calm := 0
+	while calm < 3:
+		await get_tree().create_timer(1.0).timeout
+		var cs: Variant = State.get_v("cerita")  # with the story on: wait until Bab 1's lesson is done, so day 1 starts calm
+		var intro: bool = (cs is Dictionary and (int(cs.get("bab", 0)) > 1 or cs.get("done", {}).has("1_kelas"))) if story else State.get_v("firstDone").get("intro", false)
+		calm = calm + 1 if (intro and not UI.modal_open and not Game.interact.busy and not Game.player.frozen and not Clock.paused) else 0
+		if not login_claimable():
+			return
+	await open_login()
+
+
+func open_login() -> void:
+	if _login_busy:
+		return
+	_login_busy = true
+	var l := login_state()
+	var can := login_claimable()
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	body.add_child(RP.lbl("Log masuk setiap hari untuk ganjaran Syiling. Terlepas sehari? Tidak mengapa, kitaran diteruskan." if can
+		else "Ganjaran hari ini sudah diambil. Datang lagi esok!", "LabelBold"))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	body.add_child(grid)
+	for i in LOGIN_AMOUNTS.size():
+		var done: bool = i < int(l["next"]) or (not can and int(l["next"]) == 0 and int(l["total"]) > 0)   # cycle wrapped = all 7 ticked
+		var cur: bool = can and i == int(l["next"])
+		var cell := PanelContainer.new()
+		cell.theme_type_variation = "ArabBox"
+		cell.custom_minimum_size = Vector2(88, 58)
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(RP.lbl("Hari %d" % (i + 1), "LabelSmall", false))
+		v.add_child(UI.chip("Diterima" if done else "+%d" % LOGIN_AMOUNTS[i], "teal" if done else ("gold" if cur else "")))
+		cell.add_child(v)
+		grid.add_child(cell)
+	body.add_child(RP.lbl("Sudah diambil: %d hari. Ganjaran ini tidak berkait dengan solat." % int(l["total"]), "LabelSmall"))
+	var btns: Array = [{"label": "Nanti", "value": false, "kind": "ghost"}, {"label": "Ambil +%d Syiling" % LOGIN_AMOUNTS[l["next"]], "value": true, "kind": "gold"}] if can 		else [{"label": "Tutup", "value": false, "kind": "ghost"}]
+	var r: Variant = await RP.panel({"title": "Ganjaran Harian", "body": body, "wide": true, "buttons": btns})
+	if r == true:
+		login_claim()
+	_login_busy = false

@@ -6,6 +6,7 @@
 !/web/
 !/server/
 !/docs-web/
+!/render.yaml
 godot/.godot/
 build/
 web/node_modules/

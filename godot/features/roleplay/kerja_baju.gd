@@ -149,9 +149,9 @@ func _serve(c: Dictionary, n: int, total: int) -> Variant:
 	go.disabled = true
 	row.add_child(quit)
 	row.add_child(go)
-	body.add_child(row)
+	body.set_meta("go", go)
 	_refresh(eq, frame, btns, [d_head, d_top, d_bot], body)
-	return await RP.panel({"title": "Pelanggan", "body": body, "buttons": [], "closable": false, "wide": true})
+	return await RP.panel({"title": "Pelanggan", "body": body, "footer": row, "buttons": [], "closable": false, "wide": true})
 
 
 func _toggle(eq: Dictionary, g: Dictionary, frame: String, btns: Dictionary, _doll: Control, doll_parts: Array, body: Control) -> void:
@@ -188,7 +188,7 @@ func _refresh(eq: Dictionary, frame: String, btns: Dictionary, doll_parts: Array
 		props.add_child(RP.tag(("✓ " if ok2 else "· ") + str(p["label"]), ok2))
 	var msg := body.get_node("Msg") as Label
 	msg.text = str(j["message"])
-	(body.find_child("Go", true, false) as Button).disabled = not j["done"]
+	(body.get_meta("go") as Button).disabled = not j["done"]
 	_dress_customer(eq, frame)
 
 

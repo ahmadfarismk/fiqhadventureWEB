@@ -112,11 +112,11 @@ static func label3d(text: String, size := 0.0055) -> Label3D:
 
 
 static func mat(c: Color, unshaded := false) -> StandardMaterial3D:
+	if not unshaded:
+		return preload("res://world/batch.gd").lit(c)  # shared lit shader; see Batch.lit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.roughness = 0.9
-	if unshaded:
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
 
@@ -170,6 +170,19 @@ static func icon(key: String) -> Texture2D:
 	if ResourceLoader.exists(own):
 		return load(own) as Texture2D
 	return UI.tex(key)
+
+
+## White line-art icon on a teal tile, for rows on cream panels (the bare icon is near-invisible there).
+static func icon_tile(key: String) -> Control:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "ChipTeal"
+	var tr := TextureRect.new()
+	tr.texture = icon(key)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(48, 48)
+	p.add_child(tr)
+	return p
 
 
 static func _gen_icon(kind: String) -> Texture2D:

@@ -35,6 +35,9 @@ func _ready() -> void:
 	UI.add_to("bottom_left", _fps)
 
 	_load_features()
+	for a in OS.get_cmdline_user_args():  # debug: `-- --probe=res://tests/x.gd` adds a script node (screenshots, scripted runs)
+		if a.begins_with("--probe="):
+			add_child(load(a.substr(8)).new())
 	if "--selftest" in OS.get_cmdline_user_args():
 		var t := preload("res://core/selftest.gd").new()
 		add_child(t)
@@ -71,6 +74,8 @@ func _process(_dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("toggle_debug"):
 		_fps.visible = not _fps.visible
+	elif not OS.is_debug_build():
+		return  # F4/F7/F8/F10 are developer cheats; the exported (release) game ignores them
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F4:
 		_ui_demo()
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10:

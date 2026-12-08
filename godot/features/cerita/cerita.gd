@@ -21,7 +21,8 @@ var _epilog: Dictionary = {}
 var _lines: Dictionary = {}     # voice id -> {id, who, text}
 var _events: Dictionary = {}    # event name -> true (already subscribed)
 var _cur: Dictionary = {}       # current objective
-var _spawned: Dictionary = {}   # npc nodes for the current objective
+var _spawned: Dictionary = {}   # npc nodes this objective spawned (freed on cleanup)
+var _talk_to: Dictionary = {}   # key -> npc to face (spawned or resident)
 var _handles: Array = []        # interact/zone ids to remove when the objective ends
 var _busy := false              # a scene/cutscene is running; ignore objective completion until done
 var _skip := false
@@ -112,6 +113,9 @@ func _look_of(cfg: Dictionary) -> Variant:
 # ---------------------------------------------------------------- flow
 
 func _begin() -> void:
+	var kedai: Node = get_parent().get_node_or_null("kedai")
+	if kedai:
+		await kedai.ask_jantina()  # before the story, so a girl plays the week as a girl (asks once)
 	if not _st().get("prolog", false):
 		await _prolog()
 	var s := _st()
@@ -130,7 +134,10 @@ func _start_bab(n: int, announce: bool) -> void:
 		return
 	var b: Dictionary = _bab[n - 1]
 	if announce:
-		await _card("Bab %d — %s" % [n, b["title"]], b["hari"])
+		var first: String = str(b["objectives"][0]["text"]) if not b["objectives"].is_empty() else ""
+		await _card("Bab %d — %s" % [n, b["title"]], "%s
+
+[b]Mula:[/b] %s" % [b["hari"], first] if first else b["hari"])
 		Bus.emit_event("cerita_bab_mula", {"bab": n})
 		_busy = true
 		await _say_ids(b.get("mula", []))
@@ -202,15 +209,30 @@ func _complete(after_scene := true) -> void:
 	_next_objective()
 
 
-func _on_event(name: String, data: Dictionary) -> void:
-	if _cur.is_empty() or _busy or _cur.get("type") != "event" or _cur.get("event") != name:
-		return
-	var m: Dictionary = _cur.get("match", {})
+func _matches(o: Dictionary, name: String, data: Dictionary) -> bool:
+	if o.get("type") != "event" or o.get("event") != name:
+		return false
+	var m: Dictionary = o.get("match", {})
 	for k: String in m:
-		# Payload may not carry the key (another agent's naming): then accept, never block progress.
-		if data.has(k) and not (str(data[k]) in m[k]):
-			return
-	_complete()
+		if not (str(data.get(k, "")) in m[k]):  # a missing key is a mismatch (it used to accept any lesson)
+			return false
+	return true
+
+
+func _on_event(name: String, data: Dictionary) -> void:
+	if not _cur.is_empty() and not _busy and _matches(_cur, name, data):
+		_complete()
+		return
+	# Done ahead of time (e.g. class before meeting Aisyah): remember it so _next_objective skips it later.
+	var sv: Variant = State.get_v("cerita")  # null after a save reset (tests)
+	if not sv is Dictionary or int(sv.get("bab", 0)) < 1 or int(sv["bab"]) > _bab.size():
+		return
+	var s: Dictionary = sv
+	var b: Dictionary = _bab[int(s["bab"]) - 1]
+	for o: Dictionary in b["objectives"]:
+		if o != _cur and _matches(o, name, data):
+			s["done"]["%d_%s" % [b["id"], o["id"]]] = true
+			_save()
 
 
 func _bab_selesai() -> void:
@@ -240,6 +262,10 @@ func _epilog_start() -> void:
 	UI.objective("")
 	if Game.world:
 		Game.world.clear_marker()
+	if _st().get("epilog", false):
+		return  # shown once, not on every load
+	_st()["epilog"] = true
+	_save()
 	_card(str(_epilog.get("title", "Epilog")), str(_epilog.get("text", "")))
 
 
@@ -252,6 +278,7 @@ func _cleanup_objective() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_spawned.clear()
+	_talk_to.clear()
 
 
 # ---------------------------------------------------------------- objective types
@@ -262,47 +289,72 @@ func _zone(at: Vector2) -> void:
 	Game.interact.zone({"id": zid, "at": at, "radius": float(_cur.get("radius", 4.0)), "on_enter": func(): _complete()})
 
 
-func _spawn_npc(key: String, at: Vector2) -> void:
+## Story keys of characters that already stand in the world (spawned by their feature). The story talks to
+## that one instead of spawning a twin next to it.
+const RESIDENT := {"mak": "mak", "faiz": "faiz", "karim": "karim", "sofia": "kak_sofia", "hakim": "ustaz_hakim", "aminah": "ustazah_aminah"}
+
+
+## Returns where to put the talk prompt: the resident NPC's spot, or next to the freshly spawned one.
+func _spawn_npc(key: String, at: Vector2) -> Vector2:
 	if Game.world == null:
-		return
+		return at
+	var resident: Node3D = Game.world.get_npc(RESIDENT.get(key, "")) if RESIDENT.has(key) else null
+	if is_instance_valid(resident) and Vector2(resident.global_position.x, resident.global_position.z).distance_to(at) < 8.0:  # far away: the objective marker points here, so spawn the story copy
+		_talk_to[key] = resident  # not in _spawned: cleanup must never free a resident
+		return Vector2(resident.global_position.x, resident.global_position.z)
 	var cfg: Dictionary = _npcs_cfg.get(key, {})
 	_spawned[key] = Game.world.npc({"id": "cerita_" + key, "name": cfg.get("name", key), "at": at + Vector2(1.5, 0), "look": _look_of(cfg), "anim": "idle"})
+	_talk_to[key] = _spawned[key]
+	return at + Vector2(1.5, 0)
 
 
 func _talk(at: Vector2) -> void:
 	var key := str(_cur["npc"])
-	_spawn_npc(key, at)
+	var p_at := _spawn_npc(key, at)
 	var pid := "cerita_talk_%s" % _cur["id"]
 	_handles.append(pid)
 	var lines := str(_cur.get("lines", ""))
-	Game.interact.add({"id": pid, "at": at + Vector2(1.5, 0), "radius": 3.0, "label": "Bercakap dengan %s" % _npcs_cfg.get(key, {}).get("name", key),
-		"on_use": func(): await Game.interact.run(func():
-			if is_instance_valid(_spawned.get(key)) and Game.player:
-				Game.player.face_towards(_spawned[key].global_position)
+	Game.interact.add({"id": pid, "priority": 1, "at": p_at, "radius": 3.0, "label": "Bercakap dengan %s" % _npcs_cfg.get(key, {}).get("name", key),
+		"on_use": func():  # Interact._use already wraps on_use in run(); a nested run() would be ignored
+			if is_instance_valid(_talk_to.get(key)) and Game.player:
+				Game.player.face_towards(_talk_to[key].global_position)
 			await _say(lines)
-			_complete())})
+			_complete()})
 
 
 func _tidur(at: Vector2) -> void:
 	var pid := "cerita_tidur"
 	_handles.append(pid)
+	var rh: Node = get_parent().get_node_or_null("rumah")
+	if rh and not rh.is_night(Clock.hour):
+		UI.objective("Main dan solat di kampung. Selepas 21:30, pulang dan tidur")
 	var lines := str(_cur.get("lines", ""))
-	Game.interact.add({"id": pid, "at": at, "radius": 3.0, "label": "Tidur",
-		"on_use": func(): await Game.interact.run(func():
-			await _say(lines)
-			await UI.fade(true, 0.6)
-			var n := int(_st()["bab"])
-			Clock.set_hour(6.0, n + 1)  # next morning (days map to Isnin..Ahad)
-			await UI.fade(false, 0.6)
-			_complete(false))})
+	Game.interact.add({"id": pid, "priority": 1, "at": at, "radius": 3.0, "label": "Tidur",
+		"on_use": func():
+			var rumah: Node = get_parent().get_node_or_null("rumah")
+			if rumah and rumah.is_night(Clock.hour):
+				await _say(lines)  # bedtime line, only when it really is bedtime
+			if await _sleep_to_morning():
+				_complete(false)})
+
+
+## Story sleep uses the house's own Tidur (night only, ends open prayer windows, fires clock_day), so the
+## story can't skip prayers, keep wuduk overnight or move the day backwards. False when it is not night yet.
+func _sleep_to_morning() -> bool:
+	var rumah: Node = get_parent().get_node_or_null("rumah")
+	if rumah == null:
+		return false
+	var night: bool = rumah.is_night(Clock.hour)
+	await rumah.tidur()  # toasts "Belum masa tidur" itself when it is still day
+	return night
 
 
 ## Kuiz Kampung: 3 rounds of multiple choice from ibadah_kuiz BANK (verbatim). Wrong answers are neutral; always finishes.
 func _kuiz(at: Vector2) -> void:
 	var pid := "cerita_kuiz"
 	_handles.append(pid)
-	Game.interact.add({"id": pid, "at": at, "radius": 4.0, "label": "Sertai Kuiz Kampung",
-		"on_use": func(): await Game.interact.run(_run_kuiz)})
+	Game.interact.add({"id": pid, "priority": 1, "at": at, "radius": 4.0, "label": "Sertai Kuiz Kampung",
+		"on_use": _run_kuiz})
 
 
 func _run_kuiz() -> void:
@@ -339,33 +391,35 @@ func _prolog() -> void:
 	Clock.pause("cerita_prolog")
 	Clock.set_hour(18.83, 1)  # dusk, just before Maghrib
 	player.freeze()
-	_skip_btn = UI.button("Langkau", "ghost", func(): _skip = true)
-	UI.add_to("top_right", _skip_btn)
 	var bars := _letterbox()
+	UI.hud_visible(false)  # the letterbox used to cut the HUD in half; the cutscene owns the screen
+	_skip_btn = UI.button("Langkau", "ghost", func(): _skip = true)
+	bars.add_child(_skip_btn)
+	_skip_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	await UI.fade(true, 0.01)
 	var door := Map.PLACES["rumahSaya"]["door"] as Vector2
-	var start := Vector2(door.x, door.y + 26.0)
-	player.teleport(Map.v3(start, 0.5), PI)
-	var mak: Node3D = Game.world.npc({"id": "cerita_mak", "name": "Mak", "at": start + Vector2(1.6, 0), "look": _look("mak"), "anim": "walk"}) if Game.world else null
+	# The door faces north (-z) onto the main road (z=24): walk in along the road, then up to the door.
+	var path: Array[Vector2] = [door + Vector2(-16, -10), door + Vector2(0, -8), door + Vector2(0, -1)]
+	var start: Vector2 = path[0]
+	player.teleport(Map.v3(start, _gy(start) + 0.5), PI / 2)
+	var home_mak: Node3D = Game.world.get_npc("mak") if Game.world else null  # rumah.gd's Mak; hidden so there is one Mak on screen
+	if is_instance_valid(home_mak):
+		home_mak.visible = false
+	var mak: Node3D = Game.world.npc({"id": "cerita_mak", "name": "Mak", "at": start + MAK_OFS, "look": _look("mak"), "anim": "idle", "face": PI / 2}) if Game.world else null
 	if not _skip:
 		await UI.fade(false, 1.2)
 		# Wide establishing shot, then follow the child walking to the door (animated by tween; avatars face -Z when yaw PI).
 		player.camera_focus(Map.v3(door, 1.0), 14.0, 0.35)
 		await _wait(1.6)
 		player.camera_focus(player, 5.0, 0.3)
-		var tw := create_tween().set_parallel(true)
-		tw.tween_property(player, "global_position", Map.v3(door + Vector2(0, 4), 0.5), 5.0)
-		if mak:
-			tw.tween_property(mak, "global_position", Map.v3(door + Vector2(1.6, 4), 0.5), 5.0)
-		if player.avatar:
-			player.avatar.play("walk")
-		while tw.is_running() and not _skip:
-			await get_tree().process_frame
-		tw.kill()
+		await _walk_pair(player, mak, path)
+	var end: Vector2 = path[path.size() - 1]
+	player.teleport(Map.v3(end, _gy(end) + 0.5), PI / 2)  # face Mak, who stands at +x
 	if player.avatar:
 		player.avatar.play("idle")
 	if mak:
-		mak.rotation.y = PI
+		mak.position = Map.v3(end + MAK_OFS, _gy(end + MAK_OFS))
+		mak.rotation.y = -PI / 2  # face the child (-x)
 		mak.play("talk")
 	if not _skip:
 		AudioBus.sfx("azan_chime")  # sound only; nobody prays on screen
@@ -374,12 +428,17 @@ func _prolog() -> void:
 	var aisyah: Node3D = null
 	var hafiz: Node3D = null
 	if Game.world and not _skip:
-		var road := door + Vector2(-5, 10)
-		aisyah = Game.world.npc({"id": "cerita_aisyah_p", "name": "Aisyah", "at": road, "look": _look("aisyah"), "anim": "wave"})
-		hafiz = Game.world.npc({"id": "cerita_hafiz_p", "name": "Hafiz", "at": road + Vector2(2, 0), "look": _look("hafiz"), "anim": "wave"})
+		var road := door + Vector2(-3, -9.5)  # on the main road, facing the house (+z)
+		aisyah = Game.world.npc({"id": "cerita_aisyah_p", "name": "Aisyah", "at": road, "look": _look("aisyah"), "anim": "wave", "face": 0.0})
+		hafiz = Game.world.npc({"id": "cerita_hafiz_p", "name": "Hafiz", "at": road + Vector2(2, 0), "look": _look("hafiz"), "anim": "wave", "face": 0.0})
+		if player.avatar:
+			player.avatar.rotation.y = PI  # turn to the road
 		player.camera_focus(aisyah, 6.0, 0.25)
 		await _say("kawan")
 	_skip = true  # end: stop injecting
+	player.camera_release()  # before freeing the friend the camera is looking at
+	if is_instance_valid(home_mak):
+		home_mak.visible = true
 	for n: Node in [mak, aisyah, hafiz]:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -388,8 +447,8 @@ func _prolog() -> void:
 	player.teleport(Map.v3(Map.POINTS["rumahKatil"], 0.5), 0.0)
 	Clock.set_hour(6.0, 1)  # Isnin pagi
 	Clock.resume("cerita_prolog")
-	bars.queue_free()
-	_skip_btn.queue_free()
+	bars.queue_free()  # also frees _skip_btn
+	UI.hud_visible(true)
 	_skip = false  # re-enable dialogue for chapters
 	player.unfreeze()
 	var s := _st()
@@ -398,6 +457,37 @@ func _prolog() -> void:
 	await UI.fade(false, 0.8)
 	_busy = false
 	Bus.emit_event("cerita_prolog_selesai")
+
+
+const MAK_OFS := Vector2(1.1, 1.1)  # diagonal: beside the child on both legs of the walk (1.4, 0.4 walked through them)
+const WALK_SPEED := 3.0  # calm stroll; the walk cycle reads right at 3-4 m/s
+
+
+func _gy(p: Vector2) -> float:
+	return Game.world.ground_at(p.x, p.y) if Game.world else 0.0
+
+
+## Walk the child along `path` on the ground (Mak keeps her offset), facing the way they move. Stops on Langkau.
+func _walk_pair(player: Node3D, mak: Node3D, path: Array[Vector2]) -> void:
+	if player.avatar:
+		player.avatar.play("walk")
+	if mak:
+		mak.play("walk")
+	var cur: Vector2 = path[0]
+	for i in range(1, path.size()):
+		var to: Vector2 = path[i]
+		while cur.distance_to(to) > 0.05 and not _skip:
+			var d := to - cur
+			cur += d.normalized() * minf(d.length(), WALK_SPEED * get_process_delta_time())
+			var yaw := atan2(d.x, d.y)
+			player.global_position = Map.v3(cur, _gy(cur) + 0.5)
+			if player.avatar:
+				player.avatar.rotation.y = lerp_angle(player.avatar.rotation.y, yaw, 0.15)
+			if mak:
+				var m := cur + MAK_OFS
+				mak.position = Map.v3(m, _gy(m))
+				mak.rotation.y = lerp_angle(mak.rotation.y, yaw, 0.15)
+			await get_tree().process_frame
 
 
 func _wait(sec: float) -> void:
@@ -436,5 +526,5 @@ func _process(_dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9 and not _cur.is_empty():
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9 and not _cur.is_empty() and OS.is_debug_build():
 		_complete(false)  # debug: skip current objective

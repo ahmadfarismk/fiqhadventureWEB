@@ -61,6 +61,7 @@ static func room(W, key: String, p: Dictionary, o: Dictionary) -> Dictionary:
 	U.walls(W, wb, r, t, 0.0, H, U.c(o["wall"]), door, o.get("wins", auto_wins(r, ds, o.get("nx", 3), o.get("nz", 2))), plinth)
 	var inner := r.grow(-t)
 	wb.slab(inner.position.x, inner.position.y, inner.end.x, inner.end.y, 0.045, U.c(o.get("floor", 0xd9cdb4)))
+	W.raised.append({"rect": inner, "h": 0.06})  # NPCs stand on the floor slab, not the terrain under it
 	var rb: Batch = bld["rb"]
 	var roof := U.c(o.get("roof", 0xc25b3c))
 	if o.get("hip", false):
@@ -408,6 +409,7 @@ static func balai(W) -> void:
 	var wb: Batch = bld["wb"]
 	var rb: Batch = bld["rb"]
 	wb.bb(cx, 0, cz, r.size.x, 0.12, r.size.y, U.c(0xd8cfba))
+	W.raised.append({"rect": r, "h": 0.125})
 	for i in int(r.size.x):
 		for j in int(r.size.y):
 			if (i + j) % 2 == 0:

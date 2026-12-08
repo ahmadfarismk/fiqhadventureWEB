@@ -24,8 +24,8 @@ func _put(key: String, v: bool) -> void:
 func open() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	var render: Callable
-	render = func():
+	var R := {}  # lambdas capture locals by value, so a lambda that re-calls itself must go through a reference
+	R.render = func():
 		for c in body.get_children():
 			body.remove_child(c)
 			c.queue_free()
@@ -34,7 +34,7 @@ func open() -> void:
 			var on: bool = st.get(t[0], true)
 			var b := UI.button("Hidup" if on else "Mati", "sah" if on else "ghost", func():
 				_put(t[0], not on)
-				render.call())
+				R.render.call())
 			b.custom_minimum_size = Vector2(90, 48)
 			body.add_child(RP.row(null, str(t[1]), "", b))
 		var changed := int((State.get_v("watak") as Dictionary).get("changed", 0)) >= 1
@@ -42,7 +42,7 @@ func open() -> void:
 		body.add_child(RP.row(null, "Ulang panduan permulaan", "Mak tunjuk langkah pertama semula", UI.button("Ulang", "ghost", UI.panel_close.bind("panduan"))))
 		body.add_child(RP.row(null, "Tentang permainan", "Kredit", UI.button("Lihat", "ghost", UI.panel_close.bind("kredit"))))
 		body.add_child(RP.row(null, "Padam simpanan", "Padam semua kemajuan dan mula semula", UI.button("Padam...", "ghost", UI.panel_close.bind("reset"))))
-	render.call()
+	R.render.call()
 	var r: Variant = await RP.panel({"title": "Tetapan", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
 	match r:
 		"watak":

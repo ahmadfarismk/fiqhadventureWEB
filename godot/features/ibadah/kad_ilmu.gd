@@ -7,6 +7,7 @@ extends Node
 ## Content: Data.table("ibadah_kad") CARDS / TOPIC_LABEL / TOPIC_ORDER; pictures res://assets/img/<kad_*>.webp via UI.tex().
 
 const C := preload("res://features/ibadah/common.gd")
+const Latihan := preload("res://features/ibadah/latihan.gd")
 
 var id := "kadilmu"
 var order := 20
@@ -67,7 +68,7 @@ func unlock(card_id: String, silent: bool = false) -> bool:
 func _from(c: Dictionary) -> String:
 	var e := str(c.get("earnedBy", ""))
 	if _lesson_title.has(e):
-		return "Pelajaran: %s" % _lesson_title[e]
+		return "Belajar: %s" % _lesson_title[e]
 	if e == "d1_wuduk":
 		return "Selesaikan wuduk di Tempat Wuduk"
 	if e == "feri_musafir":
@@ -88,7 +89,10 @@ func open() -> void:
 
 func _grid(body: VBoxContainer) -> void:
 	C.clear(body)
-	body.add_child(C.label("Kad dikumpul kerana belajar  ·  %d / %d" % [count(), _cards.size()], "LabelBold"))
+	body.add_child(C.label("Semua kad  ·  %d / %d" % [count(), _cards.size()], "LabelBold"))
+	body.add_child(UI.button("Latihan", "ghost", func():
+		if Latihan.inst != null:
+			Latihan.inst.open(true)))
 	for t: String in _topic_order:
 		var list: Array = _cards.filter(func(c): return c["topic"] == t)
 		if list.is_empty():
@@ -101,22 +105,68 @@ func _grid(body: VBoxContainer) -> void:
 		g.add_theme_constant_override("v_separation", 8)
 		body.add_child(g)
 		for c: Dictionary in list:
-			var on := has(str(c["id"]))
-			var b := Button.new()
-			b.theme_type_variation = "ChoiceSah" if on else "ChoiceBtn"
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(112, 118)
-			b.clip_text = true
-			b.text = str(c["title"]) if on else "? ? ?"
-			b.add_theme_font_size_override("font_size", 13)
-			b.icon = C.tex(C.img_key(str(c.get("img", "")))) if on else null
-			b.expand_icon = true
-			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			b.add_theme_constant_override("icon_max_width", 84)
-			b.pressed.connect(func():
-				AudioBus.sfx("klik")
-				_detail(body, c))
-			g.add_child(b)
+			g.add_child(_tile(body, c))
+
+
+## One card in the grid: the picture when collected, else a dark silhouette with "?" and the lesson that earns it.
+func _tile(body: VBoxContainer, c: Dictionary) -> Button:
+	var on := has(str(c["id"]))
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func():
+		AudioBus.sfx("klik")
+		_detail(body, c))
+	if on:
+		b.theme_type_variation = "ChoiceSah"
+		b.custom_minimum_size = Vector2(112, 118)
+		b.clip_text = true
+		b.text = str(c["title"])
+		b.add_theme_font_size_override("font_size", 13)
+		b.icon = C.tex(C.img_key(str(c.get("img", ""))))
+		b.expand_icon = true
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.add_theme_constant_override("icon_max_width", 84)
+		return b
+	b.custom_minimum_size = Vector2(112, 150)
+	for sn in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#2A3242") if sn != "hover" else Color("#353F54")
+		sb.set_corner_radius_all(12)
+		b.add_theme_stylebox_override(sn, sb)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 4
+	v.offset_right = -4
+	v.offset_top = 4
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 2)
+	b.add_child(v)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(0, 68)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(pic)
+	var tex := C.tex(C.img_key(str(c.get("img", ""))))
+	if tex:
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.modulate = Color(0, 0, 0, 0.75)   # silhouette
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.add_child(tr)
+	var q := C.label("?", "LabelTitle")
+	q.set_anchors_preset(Control.PRESET_FULL_RECT)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	q.add_theme_color_override("font_color", Color("#AEB8CC"))
+	pic.add_child(q)
+	var w := C.label(_from(c), "LabelSmall")
+	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	w.add_theme_color_override("font_color", Color("#D5DBE8"))
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(w)
+	return b
 
 
 func _detail(body: VBoxContainer, c: Dictionary) -> void:

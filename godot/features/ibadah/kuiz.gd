@@ -21,6 +21,11 @@ var _hint_after := 2
 var _mata_betul := 1
 var _mata_penuh := 5
 var _playing := false
+var _lines: Dictionary = {}        # reaction lines {id: {who, text}} from voice_ibadah.json (ids reaksi.*)
+var _rx := 0                       # rotates the reaction wording (cosmetic, deterministic: not a reward)
+var _bab_i := 0                    # index of the bab being played; picks Ustaz Hakim / Ustazah Aminah
+var _bab_ms := ""                  # the bab's page, used by the "Lihat m/s" hint
+const GREYBLUE := Color(0.42, 0.53, 0.65)
 var _cur: Dictionary = {}          # the question on screen now: {jenis, it, body} (read by the e2e test)
 
 
@@ -34,6 +39,12 @@ func setup() -> void:
 	_hint_after = int(d.get("EJA_HINT_AFTER", 2))
 	_mata_betul = int(d.get("MATA_BETUL", 1))
 	_mata_penuh = int(d.get("MATA_PENUH", 5))
+	var vf := FileAccess.open("res://data/voice_ibadah.json", FileAccess.READ)
+	if vf:
+		var arr: Variant = JSON.parse_string(vf.get_as_text())
+		for e in (arr if arr is Array else []):
+			if str(e.get("id", "")).begins_with("reaksi."):
+				_lines[str(e["id"])] = e
 	var P: Vector2 = Map.POINTS["pustakaKaunter"]
 	C.npc({"id": "kak_sofia", "at": P + Vector2(-2.5, 1.5), "name": "Kak Sofia", "look": "kak_sofia", "anim": "idle", "preset": "kak_sofia"})
 	Game.interact.add({"id": "kuiz_kaunter", "at": P, "radius": 3.2, "label": "Kuiz Perpustakaan", "on_use": func(): await counter()})
@@ -51,6 +62,22 @@ func counter() -> void:
 		else:
 			break
 	await UI.dialog([C.line("sofia_bye")])
+
+
+## Ustaz reaction under an answer: neutral grey-blue, praise/encouragement only (red line 7), voice never blocks the quiz.
+func _react(lbl: Label, id: String) -> void:
+	var e: Dictionary = _lines.get(id, {})
+	if e.is_empty():
+		return
+	var who := "Ustazah Aminah" if _bab_i % 2 == 1 else "Ustaz Hakim"
+	lbl.text = "%s: %s" % [who, str(e["text"])]
+	lbl.add_theme_color_override("font_color", GREYBLUE)
+	AudioBus.voice(id, str(e["text"]))
+
+
+func _reaksi_id(ok: bool) -> String:
+	_rx += 1
+	return "reaksi.betul.%d" % (1 + _rx % 4) if ok else "reaksi.cuba.%d" % (1 + _rx % 3)
 
 
 func _rec(bab: String) -> Dictionary:
@@ -150,6 +177,8 @@ func _play_round(bab_id: String) -> void:
 	for b: Dictionary in _bab:
 		if b["id"] == bab_id:
 			bab = b
+	_bab_i = _bab.find(bab)
+	_bab_ms = str(bab.get("ms", ""))
 	var items := _build_round(bab_id)
 	var body := C.flow_body(340.0)
 	var f := C.Flow.new()
@@ -176,13 +205,31 @@ func _play_round(bab_id: String) -> void:
 	C.clear(body)
 	AudioBus.sfx("kad")
 	body.add_child(C.label(str(bab["nama"]), "LabelBold"))
+	var stars := Label.new()
+	stars.text = "★".repeat(res["bintang"]) + "☆".repeat(3 - res["bintang"])
+	stars.add_theme_font_size_override("font_size", 40)
+	stars.add_theme_color_override("font_color", Color(0.95, 0.76, 0.2))
+	stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(stars)
 	body.add_child(C.label("%d / 3 bintang" % res["bintang"], "LabelTeal"))
 	body.add_child(C.label("%d / %d betul pada cubaan pertama" % [betul, items.size()]))
 	body.add_child(C.label("+%d mata" % res["mata"] if res["mata"] > 0 else "Latihan", "LabelTeal"))
 	if res["sudah"]:
 		body.add_child(C.label("Mata bab ini sudah diambil hari ini. Cuba bab lain atau datang esok!", "LabelSmall"))
+	body.add_child(C.label("Skor terbaik: %d / %d" % [res["best"], items.size()], "LabelSmall"))
 	if res["baru"]:
-		body.add_child(C.label("Rekod terbaik baharu!", "LabelSmall"))
+		var ban := C.label("Rekod terbaik baharu!", "LabelBold")
+		ban.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ban.add_theme_color_override("font_color", Color(0.95, 0.76, 0.2))
+		body.add_child(ban)
+		ban.pivot_offset = Vector2(120, 12)
+		ban.scale = Vector2(0.6, 0.6)
+		var tw := ban.create_tween()
+		tw.tween_property(ban, "scale", Vector2(1.15, 1.15), 0.18)
+		tw.tween_property(ban, "scale", Vector2.ONE, 0.12)
+		var rk := C.label("", "LabelSmall")
+		body.add_child(rk)
+		_react(rk, "reaksi.rekod")
 	body.add_child(UI.button("Teruskan", "sah", func(): UI.panel_close(true)))
 	await f.wait()
 
@@ -195,7 +242,9 @@ func _mcq(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 	if it.size() > 4 and str(it[4]) != "":
 		body.add_child(C.label("m/s %s" % str(it[4]), "LabelSmall"))
 	var hint := C.label("", "LabelSmall")
-	var st := {"first": null, "done": false}
+	var st := {"first": null, "done": false, "salah": 0}
+	var chip := C.label("", "LabelSmall")
+	chip.add_theme_color_override("font_color", GREYBLUE)
 	var opts: Array = C.shuffled([[it[1], true], [it[2], false], [it[3], false]])
 	for n in opts.size():
 		var b := Button.new()
@@ -215,13 +264,19 @@ func _mcq(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 				st["done"] = true
 				AudioBus.sfx("betul")
 				UI.style_choice(b, "sah")
-				hint.text = "Betul!"
+				_react(hint, _reaksi_id(true))
 				get_tree().create_timer(0.5).timeout.connect(func(): f.send(st["first"]))
 			else:
 				C.wrong_flash(b)
-				hint.text = "Cuba lagi")
+				_react(hint, _reaksi_id(false))
+				st["salah"] += 1
+				if st["salah"] >= 2:   # page hint: neutral, nothing lost
+					var pg := str(it[4]) if it.size() > 4 and str(it[4]) != "" else _bab_ms
+					if pg != "":
+						chip.text = "Lihat m/s %s" % pg)
 		body.add_child(b)
 	body.add_child(hint)
+	body.add_child(chip)
 
 
 func _eja(body: VBoxContainer, it: Array, f: C.Flow) -> void:
@@ -284,12 +339,12 @@ func _eja(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 		st["busy"] = true
 		if said == word:
 			AudioBus.sfx("betul")
-			hint.text = "Betul!"
+			_react(hint, _reaksi_id(true))
 			get_tree().create_timer(0.6).timeout.connect(func(): f.send(st["first"]))
 			return
 		st["salah"] += 1
 		AudioBus.sfx("salah")
-		hint.text = "Cuba lagi"
+		_react(hint, _reaksi_id(false))
 		if st["salah"] >= _hint_after:
 			st["hint_n"] = mini(st["salah"] - _hint_after + 1, word.length() - 1)
 		get_tree().create_timer(0.5).timeout.connect(func():
@@ -365,14 +420,14 @@ func _padan(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 				UI.style_choice(b, "sah")
 				st["sel"] = -1
 				st["sel_btn"] = null
-				hint.text = ""
+				_react(hint, _reaksi_id(true))
 				st["done"] += 1
 				if st["done"] == pairs.size():
 					get_tree().create_timer(0.6).timeout.connect(func(): f.send(st["salah"] == 0))
 			else:
 				st["salah"] += 1
 				C.wrong_flash(b)
-				hint.text = "Cuba lagi")
+				_react(hint, _reaksi_id(false)))
 		box.add_child(b)
 	var li: Array = []
 	var ri: Array = []
@@ -402,4 +457,4 @@ func _finish(bab_id: String, betul: int, jumlah: int) -> Dictionary:
 	if mata > 0:
 		State.add_mata(mata, "kuiz")
 	Bus.emit_event("kuiz_selesai", {"bab": bab_id, "betul": betul, "jumlah": jumlah, "bintang": b, "mata": mata})
-	return {"bintang": b, "mata": mata, "sudah": sudah, "baru": baru}
+	return {"bintang": b, "mata": mata, "sudah": sudah, "baru": baru, "best": int(r["best"])}

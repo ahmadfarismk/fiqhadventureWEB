@@ -17,8 +17,12 @@ const TEXT := Color("16202F")
 const WHITE := Color.WHITE
 
 
-static func box(bg: Color, radius: int = 14, lip: Color = Color(0, 0, 0, 0), lip_w: int = 0, border: Color = Color(0, 0, 0, 0), border_w: int = 0, pad := Vector4(16, 10, 16, 10)) -> StyleBoxFlat:
+static func box(bg: Color, radius: int = 14, lip: Color = Color(0, 0, 0, 0), lip_w: int = 0, border: Color = Color(0, 0, 0, 0), border_w: int = 0, pad := Vector4(16, 10, 16, 10), shadow: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
+	if shadow > 0:  # soft drop shadow: lifts cards and buttons off the 3D scene
+		s.shadow_color = Color(NAVY, 0.28)
+		s.shadow_size = shadow
+		s.shadow_offset = Vector2(0, ceili(shadow * 0.4))
 	s.bg_color = bg
 	s.set_corner_radius_all(radius)
 	if border_w > 0:
@@ -38,10 +42,10 @@ static func box(bg: Color, radius: int = 14, lip: Color = Color(0, 0, 0, 0), lip
 static func _button(t: Theme, type_name: String, bg: Color, lip: Color, fg: Color) -> void:
 	if type_name != "Button":
 		t.set_type_variation(type_name, "Button")
-	t.set_stylebox("normal", type_name, box(bg, 14, lip, 4, Color.TRANSPARENT, 0, Vector4(22, 12, 22, 12)))
-	t.set_stylebox("hover", type_name, box(bg.lightened(0.1), 14, lip, 4, Color.TRANSPARENT, 0, Vector4(22, 12, 22, 12)))
-	t.set_stylebox("pressed", type_name, box(bg, 14, lip, 1, Color.TRANSPARENT, 0, Vector4(22, 15, 22, 12)))
-	t.set_stylebox("disabled", type_name, box(BATAL.lightened(0.3), 14, BATAL, 4, Color.TRANSPARENT, 0, Vector4(22, 12, 22, 12)))
+	t.set_stylebox("normal", type_name, box(bg, 18, lip, 5, Color.TRANSPARENT, 0, Vector4(24, 12, 24, 12), 5))
+	t.set_stylebox("hover", type_name, box(bg.lightened(0.12), 18, lip, 5, Color.TRANSPARENT, 0, Vector4(24, 12, 24, 12), 8))
+	t.set_stylebox("pressed", type_name, box(bg.darkened(0.04), 18, lip, 1, Color.TRANSPARENT, 0, Vector4(24, 16, 24, 12), 2))
+	t.set_stylebox("disabled", type_name, box(BATAL.lightened(0.3), 18, BATAL, 5, Color.TRANSPARENT, 0, Vector4(24, 12, 24, 12)))
 	t.set_stylebox("focus", type_name, StyleBoxEmpty.new())
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		t.set_color(c, type_name, fg)
@@ -78,10 +82,10 @@ static func build() -> Theme:
 	for pair in [["ChoiceBtn", Color("e2dccd"), WHITE], ["ChoiceSah", SAH, Color("e3f3ea")], ["ChoiceBatal", BATAL, Color("eceff3")]]:
 		var n: String = pair[0]
 		t.set_type_variation(n, "Button")
-		t.set_stylebox("normal", n, box(pair[2], 14, Color.TRANSPARENT, 0, pair[1], 3, Vector4(16, 12, 16, 12)))
-		t.set_stylebox("hover", n, box(pair[2], 14, Color.TRANSPARENT, 0, TEAL if n == "ChoiceBtn" else pair[1], 3, Vector4(16, 12, 16, 12)))
-		t.set_stylebox("pressed", n, box(pair[2], 14, Color.TRANSPARENT, 0, pair[1], 3, Vector4(16, 12, 16, 12)))
-		t.set_stylebox("disabled", n, box(pair[2], 14, Color.TRANSPARENT, 0, pair[1], 3, Vector4(16, 12, 16, 12)))
+		t.set_stylebox("normal", n, box(pair[2], 16, Color.TRANSPARENT, 0, pair[1], 3, Vector4(18, 14, 18, 14), 3))
+		t.set_stylebox("hover", n, box(pair[2], 16, Color.TRANSPARENT, 0, TEAL if n == "ChoiceBtn" else pair[1], 3, Vector4(18, 14, 18, 14), 6))
+		t.set_stylebox("pressed", n, box(pair[2], 16, Color.TRANSPARENT, 0, pair[1], 3, Vector4(18, 14, 18, 14), 1))
+		t.set_stylebox("disabled", n, box(pair[2], 16, Color.TRANSPARENT, 0, pair[1], 3, Vector4(18, 14, 18, 14), 3))
 		t.set_stylebox("focus", n, StyleBoxEmpty.new())
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color", "font_focus_color"]:
 			t.set_color(c, n, TEXT)
@@ -97,24 +101,27 @@ static func build() -> Theme:
 	t.set_constant("h_separation", "Dock", 0)
 
 	# Panels
-	_panel(t, "ModalPanel", box(CREAM, 22, Color(0, 0, 0, 0.25), 8, Color.TRANSPARENT, 0, Vector4(0, 0, 0, 0)))
-	var head := box(TEAL, 22, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(20, 12, 12, 12))
+	_panel(t, "ModalPanel", box(CREAM, 26, Color("d9cfbb"), 9, Color.TRANSPARENT, 0, Vector4(0, 0, 0, 0), 28))  # sand lip + soft shadow
+	var head := box(TEAL, 22, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(22, 14, 12, 14))
 	head.corner_radius_bottom_left = 0
 	head.corner_radius_bottom_right = 0
+	head.border_width_bottom = 5  # gold lamp stripe under every panel title
+	head.border_color = LAMP
 	_panel(t, "PanelHead", head)
-	_panel(t, "Chip", box(Color(NAVY, 0.82), 22, Color(0, 0, 0, 0.25), 3, Color.TRANSPARENT, 0, Vector4(14, 5, 14, 5)))
-	_panel(t, "ChipGold", box(LAMP, 22, Color(0, 0, 0, 0.25), 3, Color.TRANSPARENT, 0, Vector4(14, 5, 14, 5)))
-	_panel(t, "ChipTeal", box(TEAL, 22, Color(0, 0, 0, 0.25), 3, Color.TRANSPARENT, 0, Vector4(14, 5, 14, 5)))
-	_panel(t, "Objective", box(CREAM, 24, Color(0, 0, 0, 0.18), 4, LAMP, 3, Vector4(16, 7, 16, 7)))
-	_panel(t, "Toast", box(NAVY, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9)))
-	_panel(t, "ToastSah", box(SAH, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9)))
-	_panel(t, "ToastGold", box(LAMP, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9)))
-	_panel(t, "ToastBatal", box(BATAL, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9)))
-	_panel(t, "DialogBox", box(CREAM, 20, Color(0, 0, 0, 0.25), 6, TEAL, 3, Vector4(18, 14, 18, 14)))
+	for c in [["Chip", Color(NAVY, 0.86), Color(1, 1, 1, 0.22)], ["ChipGold", LAMP, Color("ffd88a")], ["ChipTeal", TEAL, Color(1, 1, 1, 0.3)]]:
+		var cb := box(c[1], 22, Color.TRANSPARENT, 0, c[2], 2, Vector4(16, 6, 16, 6), 4)
+		_panel(t, c[0], cb)
+	_panel(t, "NamePill", box(TEAL, 14, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(14, 3, 14, 4)))
+	_panel(t, "Objective", box(CREAM, 24, Color(0, 0, 0, 0.18), 4, LAMP, 3, Vector4(16, 7, 16, 7), 5))
+	_panel(t, "Toast", box(NAVY, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9), 6))
+	_panel(t, "ToastSah", box(SAH, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9), 6))
+	_panel(t, "ToastGold", box(LAMP, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9), 6))
+	_panel(t, "ToastBatal", box(BATAL, 12, Color(0, 0, 0, 0.25), 4, Color.TRANSPARENT, 0, Vector4(18, 9, 18, 9), 6))
+	_panel(t, "DialogBox", box(CREAM, 22, Color(0, 0, 0, 0.25), 6, TEAL, 3, Vector4(20, 16, 20, 14), 18))
 	_panel(t, "ArabBox", box(WHITE, 14, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(10, 10, 10, 10)))
 	_panel(t, "ArabMissing", box(Color(WHITE, 0.0), 10, Color.TRANSPARENT, 0, BATAL, 2, Vector4(14, 14, 14, 14)))
 	_panel(t, "Dim", box(Color(NAVY, 0.45), 0, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(0, 0, 0, 0)))
-	_panel(t, "TitlePanel", box(Color(NAVY, 0.9), 0, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(0, 0, 0, 0)))
+	_panel(t, "TitlePanel", box(Color(NAVY, 0.88), 0, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(0, 0, 0, 0)))  # hud.gd adds the teal gradient on top
 	_panel(t, "Dot", box(LAMP, 8, Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, Vector4(0, 0, 0, 0)))
 
 	# Text
@@ -127,18 +134,35 @@ static func build() -> Theme:
 	_label(t, "LabelGold", 22, LAMP)
 	_label(t, "LabelSmall", 13, TEXT)
 	_label(t, "LabelSmallLight", 13, Color(1, 1, 1, 0.85))
+	_label(t, "LabelLogo", 22, WHITE)
+	t.set_color("font_outline_color", "LabelLogo", NAVY)
+	t.set_constant("outline_size", "LabelLogo", 14)
+	t.set_color("font_shadow_color", "LabelLogo", Color(0, 0, 0, 0.35))
+	t.set_constant("shadow_offset_y", "LabelLogo", 6)
 	t.set_color("default_color", "RichTextLabel", TEXT)
 	t.set_font_size("normal_font_size", "RichTextLabel", 16)
 	t.set_font_size("bold_font_size", "RichTextLabel", 16)
 	return t
 
 
-## Runtime-only: bold text needs a Font object that cannot live in theme.tres (it wraps the engine default font).
-## When Daniel adds Nunito, set it as the theme default font and a Nunito ExtraBold as the bold one here.
+## Runtime-only: fonts are applied here so theme.tres stays a pure generated file.
+## Nunito (body, ExtraBold for bold text) and Fredoka (titles + buttons), both OFL, in assets/fonts/.
+static func _weight(path: String, w: int) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = load(path)
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}
+	return f
+
+
 static func add_bold(t: Theme) -> void:
-	var bold := FontVariation.new()
-	bold.base_font = ThemeDB.fallback_font
-	bold.variation_embolden = 0.6
-	for n in ["Button", "BtnGold", "BtnSah", "BtnGhost", "BtnClose", "Prompt", "ChoiceBtn", "ChoiceSah", "ChoiceBatal", "LabelOnDark", "LabelBold", "LabelNavy", "LabelTeal", "LabelTitle", "LabelGold"]:
+	var body := _weight("res://assets/fonts/Nunito.ttf", 600)
+	var bold := _weight("res://assets/fonts/Nunito.ttf", 800)
+	var display := _weight("res://assets/fonts/Fredoka.ttf", 600)
+	t.default_font = body
+	ThemeDB.fallback_font = display  # the map and rumah signs draw with the fallback font
+	ThemeDB.get_default_theme().default_font = display  # Label3D (signs, name tags) reads the engine default theme
+	for n in ["LabelOnDark", "LabelBold", "LabelNavy", "LabelTeal"]:
 		t.set_font("font", n, bold)
+	for n in ["Button", "BtnGold", "BtnSah", "BtnGhost", "BtnClose", "Prompt", "ChoiceBtn", "ChoiceSah", "ChoiceBatal", "Dock", "LabelTitle", "LabelGold", "LabelLogo"]:
+		t.set_font("font", n, display)
 	t.set_font("bold_font", "RichTextLabel", bold)

@@ -55,8 +55,7 @@ func start() -> void:
 	Game.world.add_child(_root)
 	_leaf_mats.clear()
 	for cc in S["COLOURS"]:
-		var m := RP.mat(RP.col(cc))
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var m := RP.mat(RP.col(cc))  # already two-sided
 		_leaf_mats.append(m)
 	var rng := RandomNumberGenerator.new()
 	if Game.net:

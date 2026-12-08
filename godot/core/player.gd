@@ -238,7 +238,7 @@ func _process(dt: float) -> void:
 	var target := global_position + Vector3(0, 1.3, 0)
 	var d := _dist
 	var p := _pitch
-	if _focus is Node3D and is_instance_valid(_focus):
+	if is_instance_valid(_focus) and _focus is Node3D:  # validity first: `is` on a freed object errors
 		target = (_focus as Node3D).global_position + Vector3(0, 1.2, 0)
 		d = _focus_dist
 		p = _focus_pitch
@@ -249,6 +249,11 @@ func _process(dt: float) -> void:
 	_pivot.global_position = _pivot.global_position.lerp(target, k)
 	_pivot.rotation = Vector3(-p, _yaw, 0.0)
 	_arm.spring_length = lerpf(_arm.spring_length, d, k)
+	if Game.world:  # never below the ground (the one-sided terrain mesh let the arm slip into hills)
+		var cp := camera.global_position
+		var gy: float = Game.world.ground_at(cp.x, cp.z) + 0.4
+		if cp.y < gy:
+			camera.global_position.y = gy
 
 
 func _snap_camera() -> void:

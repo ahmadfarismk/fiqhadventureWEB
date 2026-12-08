@@ -203,12 +203,12 @@ static func _minaret(W, x: float, z: float) -> void:
 # ---------------------------------------------------------------- courtyard + broom stand
 static func _plaza(W) -> void:
 	var s := W.solid as Batch
-	var pav := Color("e6d8b0")
+	var pav := Color("cbbf9c")  # a little darker: at 10:00 the old e6d8b0 burnt out to flat white
 	s.slab(-26.0, -62.8, 36.0, -44.0, 0.062, pav)
 	var x := -26.0
 	var k := 0
 	while x < 36.0:
-		s.slab(x + 0.95, -62.8, x + 1.05, -44.0, 0.064, Color("d5c59a"))
+		s.slab(x + 0.95, -62.8, x + 1.05, -44.0, 0.064, Color("b8ab86"))
 		x += 2.0
 		k += 1
 	# border + planter beds
