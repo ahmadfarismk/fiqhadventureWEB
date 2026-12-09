@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<!-- opened from the Home Screen (iPhone "Tambah ke Skrin Utama"): no browser bars -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Fiqh Adventure">
 <title>Fiqh Adventure: Dunia UPKK</title>
 <style>
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
@@ -27,6 +32,7 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
   box-shadow: 0 5px 0 #a8752a, 0 10px 18px rgba(0,0,0,.35); cursor: pointer; transition: transform .12s; }
 #go:hover { transform: scale(1.05); }
 #go:active { transform: scale(.93); }
+#fshint { display: none; font-size: 14px; opacity: .85; text-align: center; margin: 0 1rem; }
 /* the game is landscape-only: a portrait phone would shrink the whole UI to ~30% */
 #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0E1A33; color: #fff; text-align: center;
   flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-size: 22px; padding: 2rem; }
@@ -57,6 +63,7 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
     <div id="bar"><div id="fill"></div></div>
     <div id="msg">Memuatkan kampung... 0%</div>
     <button id="go">Masuk ke kampung</button>
+    <div id="fshint">Mahu skrin penuh? Tekan Kongsi, kemudian "Tambah ke Skrin Utama", dan buka permainan dari ikon itu.</div>
     <div id="notice"></div>
   </div>
 </div>
@@ -65,6 +72,30 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
 // Cap the pixel density the engine sees: a DPR-3 phone would otherwise render ~3 M pixels a frame (half the frame rate).
 (function () { const cap = 1.5, real = window.devicePixelRatio || 1;
 	if (real > cap) Object.defineProperty(window, 'devicePixelRatio', { get: () => cap }); }());
+</script>
+<script>
+// Skrin penuh (Daniel). Phones and tablets go full screen when the child presses "Masuk ke kampung" (a real tap,
+// which browsers require). Tetapan calls fqFull.toggle() through JavaScriptBridge. iPhone Safari has no full-screen
+// API for pages, so there we explain "Tambah ke Skrin Utama" instead. kind(): 'ok' | 'iphone' | 'app' | 'none'.
+window.fqFull = (function () {
+	const de = document.documentElement;
+	const isOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+	const app = () => (window.navigator.standalone === true) || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+	function kind() {
+		if (app()) return 'app';
+		if (document.fullscreenEnabled || document.webkitFullscreenEnabled) return 'ok';
+		if (/iPhone|iPod/.test(navigator.userAgent)) return 'iphone';
+		return 'none';
+	}
+	function enter() {
+		try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+	}
+	function exit() {
+		try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+	}
+	return { kind: kind, on: isOn, toggle: function () { if (kind() !== 'ok') return false; if (isOn()) exit(); else enter(); return true; },
+		touch: () => window.matchMedia('(pointer: coarse)').matches, enter: enter };
+}());
 </script>
 <script src="index.js"></script>
 <script>
@@ -129,7 +160,7 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
 	requestAnimationFrame(frame);
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24328848,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26394500,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -149,15 +180,21 @@ const engine = new Engine(GODOT_CONFIG);
 					msg.textContent = p >= 95 ? 'Menyediakan grafik... sila tunggu sebentar' : 'Memuatkan kampung... ' + p + '%'; }
 		},
 	}).then(() => {
-		fill.style.width = '100%'; msg.textContent = 'Siap!';
+		fill.style.width = '100%'; msg.textContent = 'Menyediakan kampung...';
+		window.fiqhReady = ready;  // main.gd calls this after it has set up every feature (one per frame)
+		if (window.__fiqhReady) ready();
+	}, fail);
+	function ready() {
+		if (go.style.display === 'block') return;
+		msg.textContent = 'Siap!';
 		go.style.display = 'block';
+		if (fqFull.kind() === 'iphone') document.getElementById('fshint').style.display = 'block';
 		go.onclick = () => {
 			// phones: full screen (no address bar) and keep landscape. Android only; iPhone ignores both, the overlay still asks to rotate.
-			if (matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen) {
-				document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
-			}
+			// fqFull (Daniel) also covers webkit-prefixed browsers; then keep landscape where allowed
+			if (fqFull.touch() && fqFull.kind() === 'ok') { fqFull.enter(); try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
 			load.classList.add('out'); setTimeout(() => load.remove(), 500); document.getElementById('canvas').focus(); };
-	}, fail);
+	}
 }());
 </script>
 </body>
