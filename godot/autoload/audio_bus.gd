@@ -7,6 +7,7 @@ const VOICE_DIR := "res://assets/voice/"
 ## name -> [[frequency Hz, seconds], ...]
 const TONES := {
 	"klik": [[660.0, 0.05]],
+	"pilih": [[880.0, 0.025]],  # menu highlight moves (core/menu_list.gd)
 	"betul": [[523.0, 0.09], [784.0, 0.14]],
 	"salah": [[392.0, 0.12]],
 	"syiling": [[988.0, 0.06], [1319.0, 0.12]],

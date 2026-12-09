@@ -1,6 +1,6 @@
 extends Node
 ## "Main Bersama" (G-007): lobby UI + session glue. Buttons only, NO text entry (red line 4).
-## Dock button -> Buat Bilik / Sertai Bilik (4-picture picker) / Nama / Main Sendiri.
+## Start menu "Main Bersama" (core/hud.gd) or the pause menu -> Buat Bilik / Sertai Bilik (4-picture picker) / Nama.
 ## When connected: room chip, "Sembang" quick-chat popup, "Pemain" list (Senyapkan, Keluar Bilik).
 ## The wire client is net/net.gd (NetClient); what you see of other players is remotes.gd.
 
@@ -14,7 +14,6 @@ var _servers: Array = []
 var _server_i := 0
 var _names: Dictionary = {}
 var _phrases: Array = []
-var _dock_main: Button
 var _session_docks: Array = []
 var _chip: PanelContainer
 var _remotes: NetRemotes
@@ -29,7 +28,7 @@ func setup() -> void:
 	_servers = _servers.filter(func(sv: Dictionary): return not sv.get("placeholder", false))
 	if OS.has_feature("web"):
 		var host := str(JavaScriptBridge.eval("location.hostname"))
-		var q := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('relay') || ''"))  # ?relay=wss://... to try a server without a rebuild
+		var q := str(JavaScriptBridge.eval("(function(){const r=new URLSearchParams(location.search).get('relay'); if(r) localStorage.setItem('relay', r); return r || localStorage.getItem('relay') || '';})()"))  # ?relay=wss://... to try a server without a rebuild
 		if q.begins_with("wss://") or q.begins_with("ws://"):
 			_servers.push_front({"id": "url", "label": "Pelayan (pautan)", "url": q})
 		if host != "localhost" and host != "127.0.0.1":  # a kid's browser can't reach "this computer"
@@ -40,8 +39,12 @@ func setup() -> void:
 	var wake := str(_servers[_server_i]["url"]).replace("wss://", "https://").replace("ws://", "http://")
 	if OS.has_feature("web") and not wake.contains("localhost"):
 		JavaScriptBridge.eval("fetch('%s/health').catch(() => {})" % wake)  # a free host sleeps when idle; wake it while the kid plays
-	_dock_main = _dock_button("Main Bersama", "gold", _open_menu)
 	Bus.on("net_left", _on_left)
+
+
+## True once a relay is configured (the start and pause menus hide "Main Bersama" otherwise).
+func available() -> bool:
+	return not _servers.is_empty()
 
 
 ## Plain labelled button in the bottom-right slot (the icon-style Dock needs a picture; we have none).

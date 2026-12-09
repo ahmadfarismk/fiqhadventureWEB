@@ -157,6 +157,20 @@ func _input(e: InputEvent) -> void:
 		_mouse_drag = false
 	if e is InputEventScreenTouch and not e.pressed:
 		_touches.erase(e.index)
+		_touch.handle(e)  # a joystick finger lifted over a dialogue/button never reaches _unhandled_input: without this the kid walks on by himself
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:  # tab/app switched while a key was held: its key-up never comes
+		for a in ["move_forward", "move_back", "move_left", "move_right", "run"]:
+			Input.action_release(a)
+		_touch.handle(_lift(_touch._id))
+
+
+func _lift(index: int) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	return e
 
 
 func _look_touch(e: InputEvent) -> void:
@@ -189,7 +203,7 @@ func _orbit(rel: Vector2) -> void:
 func _physics_process(dt: float) -> void:
 	var inp := Vector2.ZERO
 	var running := false
-	if _freeze == 0 and not UI.modal_open:
+	if _freeze == 0 and not UI.modal_open and Game.started:  # arrow keys pick start-menu items before play
 		inp = Input.get_vector("move_left", "move_right", "move_back", "move_forward")  # x right, y forward
 		if _touch.move.length() > 0.05:
 			inp = _touch.move

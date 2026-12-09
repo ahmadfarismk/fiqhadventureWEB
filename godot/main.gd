@@ -1,6 +1,7 @@
 extends Node3D
 ## Boot: world -> player -> interact -> HUD -> feature groups (ibadah, roleplay, cerita). F3 toggles an FPS label.
-## Feature contract: res://features/<group>/_group.gd has `const FEATURES := [preload("res://features/<group>/x.gd"), ...]`;
+## Feature contract: res://features/<group>/_group.gd has `const FEATURES := ["res://features/<group>/x.gd", ...]` (paths, not
+## preloads: main.gd compiles one script per frame so the web loader keeps animating instead of freezing for seconds);
 ## each feature script `extends Node` with `var id`, `var order := 50` and `func setup() -> void`.
 
 const GROUPS := ["ibadah", "roleplay", "cerita", "net"]
@@ -9,9 +10,11 @@ var _fps: Label
 
 
 func _ready() -> void:
+	await get_tree().process_frame  # let the engine's own start-up finish first: on the web each await is a fresh browser task
 	var world: Node3D = preload("res://world/world.gd").new()
 	world.build(self)
 	Game.world = world
+	await get_tree().process_frame
 
 	var player := Player.new()
 	player.name = "Player"
@@ -34,7 +37,10 @@ func _ready() -> void:
 	_fps.visible = false
 	UI.add_to("bottom_left", _fps)
 
-	_load_features()
+	await _load_features()
+	hud.build_menu()
+	if OS.has_feature("web"):  # web_shell.html shows "Siap! Masuk ke kampung" only now
+		JavaScriptBridge.eval("window.__fiqhReady = true; window.fiqhReady && window.fiqhReady()")
 	for a in OS.get_cmdline_user_args():  # debug: `-- --probe=res://tests/x.gd` adds a script node (screenshots, scripted runs)
 		if a.begins_with("--probe="):
 			add_child(load(a.substr(8)).new())
@@ -51,10 +57,11 @@ func _load_features() -> void:
 		if not ResourceLoader.exists(path):
 			continue
 		var script: GDScript = load(path)
-		for f: GDScript in script.get_script_constant_map().get("FEATURES", []):
-			var node := f.new() as Node
+		for f: String in script.get_script_constant_map().get("FEATURES", []):
+			var node := (load(f) as GDScript).new() as Node
 			if node:
 				feats.append(node)
+			await get_tree().process_frame  # one script compile per frame (a no-threads web build can't do this in the background)
 	feats.sort_custom(func(a: Node, b: Node): return int(a.get("order")) < int(b.get("order")))
 	for node in feats:
 		node.name = str(node.get("id"))
@@ -67,12 +74,12 @@ func _load_features() -> void:
 func _process(_dt: float) -> void:
 	if Game.world and Game.world.has_method("set_time"):
 		Game.world.set_time(Clock.hour)
-	if _fps.visible:
+	if _fps and _fps.visible:  # _ready awaits, so this runs before _fps exists
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("toggle_debug"):
+	if e.is_action_pressed("toggle_debug") and _fps:
 		_fps.visible = not _fps.visible
 	elif not OS.is_debug_build():
 		return  # F4/F7/F8/F10 are developer cheats; the exported (release) game ignores them

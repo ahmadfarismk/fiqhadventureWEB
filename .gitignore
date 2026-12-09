@@ -15,3 +15,4 @@ web/dist/
 godot/.godot/
 build/
 web/public/img/
+server/.lan/

@@ -21,6 +21,12 @@ func _put(key: String, v: bool) -> void:
 	Bus.emit_event("tetapan_" + key, {"value": v})
 
 
+## Credits panel (Tetapan and the start menu's "Kredit").
+func kredit() -> void:
+	await RP.panel({"title": "Kredit", "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}],
+		"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nDibangunkan oleh D_Blox untuk FlyHigh.\nVersi pelayar: Godot. Suara watak: ElevenLabs."})
+
+
 func open() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
@@ -51,8 +57,7 @@ func open() -> void:
 			State.set_v("firstDone", {})
 			RP.reg["guide"].restart()
 		"kredit":
-			await RP.panel({"title": "Tentang", "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}],
-				"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nVersi pelayar: Godot. Suara watak: ElevenLabs."})
+			await kredit()
 			await open()
 		"reset":
 			var i := await UI.choice("Padam simpanan?", "Semua kemajuan (Syiling, pakaian, rumah, kelas) akan dipadam dan permainan bermula semula.",
