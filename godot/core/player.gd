@@ -157,6 +157,7 @@ func _input(e: InputEvent) -> void:
 		_mouse_drag = false
 	if e is InputEventScreenTouch and not e.pressed:
 		_touches.erase(e.index)
+		_touch.handle(e)  # a finger lifted over a button must still let go of the joystick
 		_touch.handle(e)  # a joystick finger lifted over a dialogue/button never reaches _unhandled_input: without this the kid walks on by himself
 
 
@@ -189,7 +190,11 @@ func _look_touch(e: InputEvent) -> void:
 			var after: float = e.position.distance_to(other)
 			_dist = clampf(_dist - (after - before) * 0.02, 3.0, 14.0)
 		else:
-			_orbit(e.relative)
+			# own delta per finger: the web's ScreenDrag.relative jumps when a second finger (the joystick) moves too
+			var rel: Vector2 = e.position - _touches[e.index]
+			var vp := get_viewport().get_visible_rect().size
+			_yaw -= rel.x * 3.0 / vp.x   # a full-width swipe turns ~170 degrees, whatever the screen size
+			_pitch = clampf(_pitch + rel.y * 1.5 / vp.y, 0.05, 1.2)
 		_touches[e.index] = e.position
 
 

@@ -6,6 +6,8 @@ extends Node
 ## Shows "<place> · <n> m" under the arrow, hides within HIDE_M of the target, while a panel is open, or with no objective.
 ## Margins keep it clear of the top chips and the bottom joystick/dock, so it works on touch at 640x360. Pure display, no input.
 ## Port of the Roblox PanduanArahGui.
+## Ground arrows (Danial, Dec 9): a short trail of gold chevrons on the ground from the child towards the target,
+## sliding forward so new players see which way to walk. shortcut: straight line, can cross a wall; a road path needs pathfinding.
 
 const HIDE_M := 4.0
 const NEAR_PLACE_M := 14.0
@@ -16,6 +18,9 @@ var order := 45
 var _wrap: Control
 var _arrow: Control
 var _chip: PanelContainer
+var _trail: Array[MeshInstance3D] = []
+const TRAIL_N := 5
+const TRAIL_GAP := 2.0
 
 
 class Arrow extends Control:
@@ -40,6 +45,27 @@ func setup() -> void:
 	_chip = UI.chip("", "gold")
 	_wrap.add_child(_chip)
 	UI.root.add_child(_wrap)
+	var poly := PackedVector2Array([Vector2(0, 0.45), Vector2(0.45, 0), Vector2(0.45, -0.22), Vector2(0, 0.23), Vector2(-0.45, -0.22), Vector2(-0.45, 0)])
+	var verts := PackedVector3Array()
+	for i in Geometry2D.triangulate_polygon(poly):
+		verts.append(Vector3(poly[i].x, 0, poly[i].y))
+	var am := ArrayMesh.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # unshaded: no extra lit-shader compile on the web
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color("E0A03C")
+	for i in TRAIL_N:
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)  # a Node3D under this plain Node still draws in world space
+		_trail.append(mi)
 
 
 ## Nearest named place to the target (so the chip says "Masjid Kampung Sah", not a long hint sentence).
@@ -59,13 +85,16 @@ func _process(_dt: float) -> void:
 	var obj: Dictionary = Game.telefon.objective if Game.telefon != null else {}
 	if obj.is_empty() or not Game.started or UI.modal_open or Game.player == null or Game.player.camera == null:
 		_wrap.visible = false
+		_show_trail(false)
 		return
 	var at: Vector2 = obj["at"]
 	var pp := Game.player.global_position
 	var dist := Vector2(pp.x, pp.z).distance_to(at)
 	if dist < HIDE_M:
 		_wrap.visible = false
+		_show_trail(false)
 		return
+	_update_trail(Vector2(pp.x, pp.z), at, dist)
 	var l := _chip.get_child(0) as Label
 	var txt := "%s · %d m" % [_name_for(at, str(obj.get("label", ""))).left(26), int(round(dist))]
 	if l.text != txt:
@@ -103,3 +132,25 @@ func _process(_dt: float) -> void:
 	_chip.position = Vector2(-_chip.size.x / 2.0, 26)
 	_wrap.position = pos
 	_wrap.visible = true
+
+
+func _show_trail(on: bool) -> void:
+	for mi in _trail:
+		mi.visible = on and mi.visible
+
+
+func _update_trail(from: Vector2, at: Vector2, dist: float) -> void:
+	if Game.world == null:
+		return
+	var dir := (at - from) / dist
+	var yaw := atan2(dir.x, dir.y)
+	var phase := fmod(Time.get_ticks_msec() / 1000.0 * 1.6, TRAIL_GAP)
+	for i in TRAIL_N:
+		var mi := _trail[i]
+		var d := 1.2 + i * TRAIL_GAP + phase
+		mi.visible = d < dist - 1.5
+		if mi.visible:
+			var p := from + dir * d
+			mi.position = Vector3(p.x, Game.world.ground_at(p.x, p.y) + 0.1, p.y)
+			mi.rotation.y = yaw
+			mi.scale = Vector3.ONE * 1.5 * (1.0 - absf(d - (1.2 + TRAIL_GAP * TRAIL_N / 2.0)) / (TRAIL_GAP * TRAIL_N))  # fade in and out by size

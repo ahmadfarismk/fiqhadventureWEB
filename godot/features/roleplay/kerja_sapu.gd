@@ -1,6 +1,6 @@
 extends RefCounted
 ## Job 1: Tukang Sapu. 40 dry leaves (3D pieces) are scattered over the masjid courtyard (AREA_HALF around
-## Map.POINTS.sapuStesen). The child holds a broom (`sweep` anim). Hold Space or the on-screen "Sapu" button: every sweep
+## Map.POINTS.sapuStesen). The child holds a broom (`sweep` anim). Hold Space, or tap "Sapu" once to auto-sweep while walking: every sweep
 ## (cooldown 0.35 s) pushes the leaves in front of the child along the facing direction; they glide 1.2 m and pile up
 ## into a heap. The bar fills with leaves piled / 40. Levels widen the broom arc a little and change the broom colour.
 ##
@@ -26,6 +26,8 @@ var _others := 0
 var _cd := 0.0
 var _swing := 0.0
 var _held_btn := false
+var _auto := false                       # one tap on Sapu = keep sweeping while you walk over the leaves
+var _btn: Button
 var _net_cb: Callable
 var _running := false
 
@@ -77,7 +79,7 @@ func start() -> void:
 		mi.mesh = q
 		mi.material_override = _leaf_mats[rng.randi() % _leaf_mats.size()]
 		mi.rotation = Vector3(-PI / 2.0, 0.0, rng.randf_range(0.0, TAU))
-		mi.position = Vector3(p.x, Game.world.ground_at(p.x, p.y) + 0.04, p.y)
+		mi.position = Vector3(p.x, Game.world.ground_at(p.x, p.y) + 0.12, p.y)  # above the courtyard paving (0.07): lower leaves were hidden under it
 		_root.add_child(mi)
 		_leaves.append({"node": mi, "i": _leaves.size(), "state": 0, "t": 0.0, "from": mi.position, "to": mi.position, "own": false})
 	_total = _leaves.size()
@@ -88,13 +90,14 @@ func start() -> void:
 	_running = true
 	_make_broom()
 	Game.player.hold_anim("sweep")
-	var btn := UI.button("Sapu", "gold")
-	btn.custom_minimum_size = Vector2(120, 52)
-	btn.button_down.connect(func(): _held_btn = true)
-	btn.button_up.connect(func(): _held_btn = false)
-	btn.mouse_exited.connect(func(): _held_btn = false)
-	k.begin("sapu", self, "Tukang Sapu", "Tahan Space atau butang Sapu untuk menyapu")
-	k.hud_add(btn)
+	_auto = false
+	_btn = UI.button("Sapu", "gold")
+	_btn.custom_minimum_size = Vector2(150, 52)
+	_btn.pressed.connect(func():
+		_auto = not _auto
+		_btn.text = "Henti Sapu" if _auto else "Sapu")
+	k.begin("sapu", self, "Tukang Sapu", "Tekan Sapu sekali, kemudian jalan di atas daun")
+	k.hud_add(_btn)
 	k.hud_set(0.0, "Daun: 0/%d" % _total)
 	if Game.net:
 		_net_cb = _on_net_leaf
@@ -138,12 +141,14 @@ func process(dt: float) -> void:
 	_swing = maxf(0.0, _swing - dt)
 	if _broom:
 		_broom.rotation_degrees.x = 40.0 + (sin((1.0 - _swing / 0.28) * PI) * 45.0 if _swing > 0.0 else 0.0)
-	var held := _held_btn or Input.is_key_pressed(KEY_SPACE)
+	var held := _auto or _held_btn or Input.is_key_pressed(KEY_SPACE)
 	if held and _cd <= 0.0 and not UI.modal_open:
 		_sweep()
 	_animate(dt)
 	if _own + _others >= _total and _total > 0:
 		_complete()
+	elif _total - _own - _others <= 3:
+		_mark_last()
 
 
 func _sweep() -> void:
@@ -162,6 +167,7 @@ func _sweep() -> void:
 		var pos: Vector3 = (l["node"] as Node3D).position
 		if Vector2(pos.x - hit.x, pos.z - hit.z).length() <= rad:
 			l["state"] = 1
+			_unmark(l)
 			l["t"] = 0.0
 			l["own"] = true
 			l["from"] = pos
@@ -191,6 +197,24 @@ func _animate(dt: float) -> void:
 			if l["own"]:
 				_own += 1
 			_update_hud()
+
+
+## The last few leaves get a floating arrow so nobody hunts for a hidden one.
+func _mark_last() -> void:
+	for l: Dictionary in _leaves:
+		if l["state"] == 0 and not l.has("mark"):
+			var m := RP.label3d("▼", 0.01)
+			m.modulate = Color("E0A03C")
+			m.no_depth_test = true  # must show through benches and planters
+			m.position = (l["node"] as Node3D).position + Vector3(0, 1.0, 0)
+			_root.add_child(m)
+			l["mark"] = m
+
+
+func _unmark(l: Dictionary) -> void:
+	if l.has("mark"):
+		(l["mark"] as Node).queue_free()
+		l.erase("mark")
 
 
 func _add_to_heap(at: Vector3) -> void:
@@ -230,6 +254,7 @@ func _on_net_leaf(d: Dictionary) -> void:
 	if l["state"] != 0:
 		return
 	l["state"] = 2
+	_unmark(l)
 	(l["node"] as Node).queue_free()
 	_others += 1
 	_update_hud()
@@ -259,5 +284,7 @@ func stop() -> void:
 	_leaves.clear()
 	_heaps.clear()
 	_held_btn = false
+	_auto = false
+	_btn = null
 	if Game.player:
 		Game.player.release_anim()
