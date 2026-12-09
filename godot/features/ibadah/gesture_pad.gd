@@ -228,9 +228,12 @@ func _draw_line(font: Font) -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var mid := a.lerp(b, 0.5)
 	draw_colored_polygon(PackedVector2Array([mid + dir * 14.0, mid - dir * 8.0 + side * 12.0, mid - dir * 8.0 - side * 12.0]), Color(1, 1, 1, 0.5))
-	_text(font, text_from, a + Vector2(0, 40), 13, Color.WHITE)
-	_text(font, text_to, b + Vector2(0, 40), 13, Color.WHITE)
-	_text(font, text_center, Vector2(size.x / 2.0, 26), 16, Color.WHITE)
+	# up/down strokes: labels beside the markers (below them they ran into the other marker and off the pad)
+	var upright := absf(b.x - a.x) < absf(b.y - a.y)
+	var lab := Vector2(34, 5) if upright else Vector2(0, 40)
+	_text(font, text_from, a + lab, 13, Color.WHITE, upright)
+	_text(font, text_to, b + lab, 13, Color.WHITE, upright)
+	_text(font, text_center, Vector2(size.x * 0.25, size.y / 2.0 + 6) if upright else Vector2(size.x / 2.0, 26), 16, Color.WHITE)
 	if _pressing:
 		draw_circle(_pointer, 16.0, Color(1, 1, 1, 0.85))
 	elif progress <= 0.0:
@@ -240,8 +243,9 @@ func _draw_line(font: Font) -> void:
 			draw_circle(a.lerp(b, k), 13.0, Color(1, 1, 1, 0.55))
 
 
-func _text(font: Font, s: String, pos: Vector2, fs: int, col: Color) -> void:
+## centred on pos.x, or starting at pos.x when left_align
+func _text(font: Font, s: String, pos: Vector2, fs: int, col: Color, left_align := false) -> void:
 	if s == "":
 		return
-	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := 0.0 if left_align else font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(font, pos - Vector2(w / 2.0, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

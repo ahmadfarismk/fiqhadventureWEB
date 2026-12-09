@@ -16,6 +16,9 @@ const Pad := preload("res://features/ibadah/gesture_pad.gd")
 const WaterFx := preload("res://features/ibadah/water_fx.gd")
 const TB := preload("res://ui/theme_builder.gd")
 
+const SIDE_W := 340.0     # width of the right-hand panel on short screens
+const SIDE_SHIFT := 0.32  # how far (x camera distance) the camera aims right of the avatar on short screens
+
 var id := "wuduk"
 var order := 50
 
@@ -74,6 +77,7 @@ var _cards_panel: PanelContainer
 var _cards_vb: VBoxContainer
 var _card_btns: Dictionary = {}
 var _bottom: PanelContainer
+var _short := false  # phone in landscape: side layout, HUD hidden (Daniel)
 var _niat_box: VBoxContainer
 var _cap_lbl: Label
 var _hint_lbl: Label
@@ -342,7 +346,7 @@ func _perform_step(s: Dictionary, idx: int, a: float) -> bool:
 	_set_tag("Langkah %d / %d  ·  %s" % [idx + 1, _steps.size(), str(s["label"])])
 	if bool(s.get("showNiat", false)):
 		_niat_box.visible = true
-		_niat_box.add_child(UI.arab(str(_niat.get("arab", "wuduk")), 90.0))
+		_niat_box.add_child(UI.arab(str(_niat.get("arab", "wuduk")), 58.0 if _short else 90.0))
 		_niat_box.add_child(C.label(str(_niat.get("rumi", "")), "LabelBold"))
 		_niat_box.add_child(C.label(str(_niat.get("makna", "")), "LabelSmall"))
 	else:
@@ -457,15 +461,25 @@ func _cam(s: Array, a: float, panel_up: bool) -> void:
 	var p: Player = Game.player
 	var y: float = s[0]
 	var dist: float = s[1]
-	if panel_up:
-		y -= 0.2 * dist
-	p.camera_focus(p.global_position + Vector3(0, y, 0), dist, s[2], a + s[3])
+	var focus := p.global_position + Vector3(0, y, 0)
+	if _short:
+		# the panel sits on the right: aim right of the avatar so the child stays in the free left half
+		var yaw: float = a + s[3]
+		focus += Vector3(cos(yaw), 0.0, -sin(yaw)) * (SIDE_SHIFT * dist)
+	elif panel_up:
+		focus.y -= 0.2 * dist
+	p.camera_focus(focus, dist, s[2], a + s[3])
 
 
 # ---------------------------------------------------------------- overlay UI
 
 func _build_overlay() -> void:
 	var vp := UI.viewport_size()
+	# Short screens (phones in landscape, 460 units tall): the panels go to the right edge and the HUD hides,
+	# so the avatar doing the step stays in view.
+	_short = vp.y < 560.0
+	if _short:
+		UI.hud_visible(false)
 	_ov = Control.new()
 	_ov.name = "WudukOverlay"
 	_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -474,10 +488,13 @@ func _build_overlay() -> void:
 	# top: step track
 	var track := C.panel_box(Color(TB.NAVY, 0.85), 18)
 	_ov.add_child(track)
-	track.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
-	track.offset_top += 110
-	track.offset_bottom += 110
-	track.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	if _short:
+		track.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	else:
+		track.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
+		track.offset_top += 110
+		track.offset_bottom += 110
+		track.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
 	track.add_child(tv)
@@ -500,8 +517,9 @@ func _build_overlay() -> void:
 	x.custom_minimum_size = Vector2(52, 52)
 	_ov.add_child(x)
 	x.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
-	x.offset_top += 100
-	x.offset_bottom += 100
+	if not _short:
+		x.offset_top += 100
+		x.offset_bottom += 100
 	# right: tertib cards
 	_cards_panel = C.panel_box(Color(TB.CREAM, 0.96), 18, Vector4(12, 10, 12, 10))
 	_ov.add_child(_cards_panel)
@@ -510,7 +528,7 @@ func _build_overlay() -> void:
 	_cards_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(380, minf(vp.y - 120.0, 540.0))
+	sc.custom_minimum_size = Vector2(340 if _short else 380, minf(vp.y - (96.0 if _short else 120.0), 540.0))
 	_cards_panel.add_child(sc)
 	_cards_vb = VBoxContainer.new()
 	_cards_vb.add_theme_constant_override("separation", 5)
@@ -533,12 +551,16 @@ func _build_overlay() -> void:
 	# bottom: caption, niat, pips, pad, hint
 	_bottom = C.panel_box(Color(TB.CREAM, 0.95), 20, Vector4(16, 12, 16, 12))
 	_ov.add_child(_bottom)
-	_bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
-	_bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	if _short:
+		_bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+		_bottom.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	else:
+		_bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+		_bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 6)
-	bv.custom_minimum_size.x = minf(vp.x * 0.9, 560.0)
+	bv.custom_minimum_size.x = SIDE_W if _short else minf(vp.x * 0.9, 560.0)
 	_bottom.add_child(bv)
 	_cap_lbl = C.label("", "LabelBold")
 	_cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -551,7 +573,7 @@ func _build_overlay() -> void:
 	_pips.add_theme_constant_override("separation", 10)
 	bv.add_child(_pips)
 	_pad = Pad.new()
-	(_pad as Pad).custom_minimum_size = Vector2(minf(vp.x * 0.88, 520.0), 170.0 if vp.y >= 560.0 else 120.0)
+	(_pad as Pad).custom_minimum_size = Vector2(SIDE_W, 170.0) if _short else Vector2(minf(vp.x * 0.88, 520.0), 170.0)
 	bv.add_child(_pad)
 	(_pad as Pad).rep_done.connect(func(): _ev.emit({"k": "rep"}))
 	(_pad as Pad).press_changed.connect(_on_press)
@@ -573,6 +595,9 @@ func _destroy_overlay() -> void:
 	if _ov and is_instance_valid(_ov):
 		_ov.queue_free()
 	_ov = null
+	if _short:
+		UI.hud_visible(true)
+		_short = false
 
 
 func _paint_track(next: int) -> void:
