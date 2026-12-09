@@ -9,6 +9,7 @@ const U := preload("res://world/util.gd")
 const CELL := 4.0
 const N := 84  # cells per side -> 336 m, a little bigger than the 320 m map
 const WATER_Y := -0.3
+const RobloxModels := preload("res://roblox/roblox_models.gd")
 
 static var _noise: FastNoiseLite
 static var _noise2: FastNoiseLite
@@ -292,6 +293,13 @@ static func _strip(b: Batch, a: Vector2, c: Vector2, hw: float, col: Color) -> v
 static func _padang(W) -> void:
 	var pd: Dictionary = Map.PLACES["padang"]
 	var r := U.rect_of(pd).grow(-2.0)
+	if RobloxModels.replaces("padang"):
+		# the Roblox pitch (godot/roblox) brings its own lines and goals; keep the benches + bin
+		var mx := r.position.x + r.size.x * 0.5
+		U.bench(W, mx - 6, r.end.y + 1.6, 0.0)
+		U.bench(W, mx + 6, r.end.y + 1.6, 0.0)
+		U.bin(W, mx + 10, r.end.y + 1.6)
+		return
 	var line := Batch.new()
 	var lc := Color("f4f1e6")
 	var lw := 0.1

@@ -23,6 +23,7 @@ const Terrain := preload("res://world/terrain.gd")
 const Nature := preload("res://world/nature.gd")
 const Buildings := preload("res://world/buildings.gd")
 const Penduduk := preload("res://world/penduduk.gd")
+const RobloxModels := preload("res://roblox/roblox_models.gd")
 
 const POOL := 12
 
@@ -88,6 +89,7 @@ func build(root: Node) -> Node3D:
 	_setup_sky()
 	Terrain.build(self)
 	Buildings.build(self)
+	RobloxModels.build(self)  # models exported from the Roblox place (godot/roblox)
 	Nature.build(self)
 	_finish()
 	_life = Penduduk.new()
