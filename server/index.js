@@ -7,12 +7,22 @@ const http = require('http');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
-const PORT = Number(process.env.PORT) || 9080;
+const env = process.env;
+const PORT = Number(env.PORT) || 9080;
 const MAX_ROOM = 10;
 const CODE_LEN = 4;
 const FAIL_WAIT_MS = 3000;  // after a wrong code, that IP waits this long (x fails, max 60 s) before the next join
 const EMPTY_TTL_MS = 10 * 60 * 1000;
+const LONE_TTL_MS = 60 * 1000;          // a room nobody else ever joined is dropped after 1 min, so codes free up fast
 const MAX_BYTES = 1024;
+// Public-host limits (D-01). Room creation is rate limited per IP so one source cannot fill the code space.
+// Classrooms share one IP behind the school router, so the per-IP numbers are generous.
+const MAX_CLIENTS = Number(env.MAX_CLIENTS) || 500;
+const MAX_PER_IP = Number(env.MAX_PER_IP) || 60;
+const CREATES_PER_MIN_PER_IP = Number(env.CREATES_PER_MIN_PER_IP) || 20;
+// Optional comma list of allowed page origins, e.g. "https://html-classic.itch.zone,.itch.zone,http://localhost:8060".
+// An entry starting with "." matches any subdomain. Empty = allow all. Native builds send no Origin and are allowed.
+const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 // ---- enumerations (keep in sync with godot/net/names.json and godot/net/phrases.json) ----
 const PICTURES = ['kucing', 'bulan', 'padi', 'bintang', 'layang', 'perahu', 'buku', 'lampu'];
@@ -85,7 +95,8 @@ function leave(ws) {
   room.members.delete(ws.id);
   broadcast(room, { t: 'peer_leave', id: ws.id });
   if (room.members.size === 0) {
-    room.timer = setTimeout(() => { if (room.members.size === 0) rooms.delete(room.key); }, EMPTY_TTL_MS);
+    const ttl = room.peak > 1 ? EMPTY_TTL_MS : LONE_TTL_MS;
+    room.timer = setTimeout(() => { if (room.members.size === 0) rooms.delete(room.key); }, ttl);
   } else if (room.host === ws.id) {
     room.host = room.members.keys().next().value;
     broadcast(room, { t: 'host', id: room.host });
@@ -100,6 +111,7 @@ function enter(ws, room, profile) {
   for (const m of room.members.values()) peers[m.id] = m.profile;
   if (room.members.size === 0) room.host = ws.id;
   room.members.set(ws.id, ws);
+  room.peak = Math.max(room.peak || 0, room.members.size);
   send(ws, { t: 'joined', id: ws.id, code: room.code, host: room.host, peers, clock: room.clock || null });
   broadcast(room, { t: 'peer_join', id: ws.id, p: profile }, ws.id);
 }
@@ -117,6 +129,9 @@ function handle(ws, m) {
     case 'create':
     case 'join': {
       if (ws.room) return send(ws, { t: 'error', code: 'sudah_dalam_bilik' });
+      if (now - (ws.last._room || 0) < 1000) return send(ws, { t: 'error', code: 'pelan' });
+      ws.last._room = now;
+      if (m.t === 'create' && !allowCreate(ws.ip, now)) return send(ws, { t: 'error', code: 'pelayan_penuh' });
       const profile = profileOf(m);
       if (!profile) return send(ws, { t: 'error', code: 'tidak_sah' });
       const f = fails.get(ws.ip);
@@ -158,6 +173,39 @@ function handle(ws, m) {
   }
 }
 
+// ---- per-IP bookkeeping ----
+const perIp = new Map();     // ip -> open sockets
+const creates = new Map();   // ip -> timestamps of recent room creations
+
+// Behind Render, Fly or Railway the socket address is the proxy, so read the forwarded client IP.
+// These headers can be faked when the server is exposed directly; the global MAX_CLIENTS cap still holds.
+function clientIp(req) {
+  const h = req.headers;
+  const fwd = h['fly-client-ip'] || h['cf-connecting-ip'] || (h['x-forwarded-for'] || '').split(',')[0];
+  return (String(fwd).trim() || req.socket.remoteAddress || '?').slice(0, 64);
+}
+
+function allowCreate(ip, now) {
+  const list = (creates.get(ip) || []).filter((t) => now - t < 60000);
+  if (list.length >= CREATES_PER_MIN_PER_IP) { creates.set(ip, list); return false; }
+  list.push(now);
+  creates.set(ip, list);
+  return true;
+}
+const sweep = setInterval(() => {
+  const now = Date.now();
+  for (const [ip, list] of creates) if (!list.some((t) => now - t < 60000)) creates.delete(ip);
+}, 60000);
+sweep.unref();
+
+function originAllowed(origin) {
+  if (!ALLOWED_ORIGINS.length || !origin) return true;
+  let host;
+  try { host = new URL(origin).hostname.toLowerCase(); } catch { return false; }
+  origin = origin.toLowerCase();
+  return ALLOWED_ORIGINS.some((a) => (a.startsWith('.') ? host.endsWith(a) || host === a.slice(1) : origin === a));
+}
+
 // ---- http (health) + ws ----
 const server = http.createServer((req, res) => {
   if (req.url === '/health' || req.url === '/') {
@@ -169,7 +217,13 @@ const server = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server, maxPayload: MAX_BYTES });
 wss.on('connection', (ws, req) => {
-  ws.ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  ws.ip = clientIp(req);
+  if (!originAllowed(req.headers.origin)) return ws.close(1008, 'origin');
+  if (wss.clients.size > MAX_CLIENTS) return ws.close(1013, 'penuh');
+  const n = (perIp.get(ws.ip) || 0) + 1;
+  if (n > MAX_PER_IP) return ws.close(1013, 'penuh');
+  perIp.set(ws.ip, n);
+  ws.on('close', () => { const c = (perIp.get(ws.ip) || 1) - 1; if (c > 0) perIp.set(ws.ip, c); else perIp.delete(ws.ip); });
   ws.id = newId(); ws.room = null; ws.last = {}; ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (data, isBinary) => {
@@ -188,5 +242,17 @@ const beat = setInterval(() => {
 }, 15000);
 wss.on('close', () => clearInterval(beat));
 
-if (require.main === module) server.listen(PORT, () => console.log('relay on :' + PORT));
+// Hosts send SIGTERM on redeploy: say goodbye so clients show "disconnected" at once instead of waiting.
+function shutdown() {
+  console.log('shutting down');
+  for (const ws of wss.clients) ws.close(1001, 'restart');
+  server.close();
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+
+if (require.main === module) {
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+  server.listen(PORT, () => console.log(`relay on :${PORT} (max ${MAX_CLIENTS} clients, ${MAX_PER_IP}/ip, origins: ${ALLOWED_ORIGINS.join(' ') || 'any'})`));
+}
 module.exports = { server, wss, rooms };
