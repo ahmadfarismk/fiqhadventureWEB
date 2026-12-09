@@ -119,7 +119,7 @@ func _picker() -> String:
 		c.text = "%s\nm/s %s  ·  %s" % [str(b["nama"]), str(b["ms"]), star]
 		c.focus_mode = Control.FOCUS_NONE
 		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		c.custom_minimum_size = Vector2(0, 76)
+		c.custom_minimum_size = Vector2(0, 60 if UI.viewport_size().y < 560.0 else 76)  # phones: more chapters in view
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var bid := str(b["id"])
 		c.pressed.connect(func():
@@ -246,6 +246,15 @@ func _mcq(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 	var chip := C.label("", "LabelSmall")
 	chip.add_theme_color_override("font_color", GREYBLUE)
 	var opts: Array = C.shuffled([[it[1], true], [it[2], false], [it[3], false]])
+	# phones in landscape: the three answers side by side, so they all fit without scrolling (Daniel)
+	var holder: Container = body
+	if UI.viewport_size().y < 560.0:
+		var g := GridContainer.new()
+		g.columns = 3
+		g.add_theme_constant_override("h_separation", 8)
+		g.add_theme_constant_override("v_separation", 8)
+		body.add_child(g)
+		holder = g
 	for n in opts.size():
 		var b := Button.new()
 		b.text = "%s   %s" % ["ABC"[n], str(opts[n][0])]
@@ -253,7 +262,8 @@ func _mcq(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 52)
+		b.custom_minimum_size = Vector2(0, 64 if holder != body else 52)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var ok: bool = opts[n][1]
 		b.pressed.connect(func():
 			if st["done"]:
@@ -274,7 +284,7 @@ func _mcq(body: VBoxContainer, it: Array, f: C.Flow) -> void:
 					var pg := str(it[4]) if it.size() > 4 and str(it[4]) != "" else _bab_ms
 					if pg != "":
 						chip.text = "Lihat m/s %s" % pg)
-		body.add_child(b)
+		holder.add_child(b)
 	body.add_child(hint)
 	body.add_child(chip)
 
