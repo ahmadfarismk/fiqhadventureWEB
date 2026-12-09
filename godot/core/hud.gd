@@ -162,13 +162,7 @@ func build_menu() -> void:
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_title.add_child(pic)
-		var drift := func():  # slow push-in and back, so the still picture breathes
-			pic.pivot_offset = pic.size * Vector2(0.65, 0.55)
-			var tw := pic.create_tween().set_loops()
-			tw.tween_property(pic, "scale", Vector2(1.07, 1.07), 22.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			tw.tween_property(pic, "scale", Vector2.ONE, 22.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		drift.call_deferred()
+		_title.add_child(pic)  # kept still: a slow zoom steps pixel by pixel and reads as shaking
 	_title.add_child(MenuFx.new())
 	_title.add_child(_side_panel(0.4))
 
