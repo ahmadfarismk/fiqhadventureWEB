@@ -1,4 +1,4 @@
 [
 	{"id": "local", "label": "Pelayan sendiri (komputer ini)", "url": "ws://localhost:9080"},
-	{"id": "production", "label": "Pelayan Fiqh Adventure", "url": "wss://GANTI-DENGAN-PELAYAN.example.com", "placeholder": true}
+	{"id": "production", "label": "Pelayan Fiqh Adventure", "url": "wss://fiqh-relay.onrender.com"}
 ]
