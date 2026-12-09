@@ -577,6 +577,8 @@ const SHOTS := [
 	{"n": "perpus_in", "cam": Vector3(64, 2.6, -32), "at": Vector3(64, 1.4, -44), "pl": Vector3(64, 0.5, -34), "h": 10.0},
 	{"n": "kedai_in", "cam": Vector3(-84, 2.4, 16.4), "at": Vector3(-84, 1.0, 8), "pl": Vector3(-84, 0.5, 13), "h": 10.0},
 	{"n": "rumah_in", "cam": Vector3(-35, 2.8, 36.5), "at": Vector3(-42, 1.0, 43), "pl": Vector3(-38, 1.2, 40), "h": 10.0},
+	{"n": "rumah_katil", "cam": Vector3(-38.6, 1.9, 40.4), "at": Vector3(-42.4, 0.85, 43.7), "pl": Vector3(-33.2, 1.2, 38.8), "h": 10.0},
+	{"n": "rumah_dapur", "cam": Vector3(-41.5, 2.5, 39.5), "at": Vector3(-33.5, 0.9, 40.5), "pl": Vector3(-43.2, 1.2, 38.0), "h": 10.0},
 	{"n": "rumah_row", "cam": Vector3(-60, 6, 90), "at": Vector3(-30, 1.5, 112), "pl": Vector3(-38, 0.5, 30), "h": 17.0},
 	{"n": "tasik", "cam": Vector3(-78, 6, 50), "at": Vector3(-112, 0, 62), "pl": Vector3(-38, 0.5, 30), "h": 16.0},
 	{"n": "padang", "cam": Vector3(2, 8, 30), "at": Vector3(22, 0, 52), "pl": Vector3(-38, 0.5, 30), "h": 10.0},
