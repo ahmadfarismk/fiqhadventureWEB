@@ -13,10 +13,12 @@ Hold the phone sideways (landscape). The first load is a big download (tens of M
 
 ## Play together ("Main Bersama")
 
-1. Everyone opens the game and taps **Masuk ke kampung**, then **Main**.
-2. **One player** taps **Main Bersama** (bottom right), then **Buat Bilik**. The game shows **4 pictures** (e.g. kucing, layang, buku, bintang). Tell them to your friends.
-3. **Each friend** taps **Main Bersama**, then **Sertai Bilik**, taps the same 4 pictures in order, then **Sertai**.
-4. Up to 10 players in one room. Use **Sembang** for quick-chat phrases and **Pemain** to see who is there or leave the room.
+1. Everyone opens the game and taps **Masuk ke kampung**. The start menu appears.
+2. **One player** picks **Main Bersama**, then **Buat Bilik**. The game shows **4 pictures** (e.g. kucing, layang, buku, bintang). Tell them to your friends.
+3. **Each friend** picks **Main Bersama**, then **Sertai Bilik**, taps the same 4 pictures in order, then **Sertai**.
+4. Up to 10 players in one room. Use **Sembang** for quick-chat phrases. To see who is there or leave the room, tap the **II** pause button (or press Esc), then **Pemain**.
+
+To play alone, pick **Main Sendiri**. **Tetapan** (settings, including full screen on Android) and **Kredit** are on the same menu and in the pause menu.
 
 Names are chosen at random (change with **Tukar Nama**); there is no typing anywhere.
 
