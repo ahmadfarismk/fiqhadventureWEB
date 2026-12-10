@@ -80,7 +80,7 @@ func setup() -> void:
 		_trail.append(mi)
 
 
-## Nearest named place to the target (so the chip says "Masjid Kampung Sah", not a long hint sentence).
+## Nearest named place to the target (so the chip says "Masjid Kampung Ilmu", not a long hint sentence).
 func _name_for(at: Vector2, fallback: String) -> String:
 	var best := fallback
 	var bd := NEAR_PLACE_M

@@ -8,7 +8,7 @@ const HALF := 160.0
 ## c = centre, size = footprint (w, d), door = just outside the door (where the prompt sits)
 const PLACES := {
 	"rumahSaya": {"c": Vector2(-38, 40), "size": Vector2(12, 10), "door": Vector2(-38, 34), "label": "Rumah Saya"},
-	"masjid": {"c": Vector2(0, -78), "size": Vector2(36, 30), "door": Vector2(0, -61), "label": "Masjid Kampung Sah"},
+	"masjid": {"c": Vector2(0, -78), "size": Vector2(36, 30), "door": Vector2(0, -61), "label": "Masjid Kampung Ilmu"},
 	"wuduk": {"c": Vector2(26, -54), "size": Vector2(12, 8), "door": Vector2(26, -49), "label": "Tempat Wuduk"},
 	"surau": {"c": Vector2(-62, -24), "size": Vector2(14, 12), "door": Vector2(-62, -17), "label": "Surau"},
 	"sekolah": {"c": Vector2(64, 8), "size": Vector2(22, 14), "door": Vector2(64, 16), "label": "Sekolah KAFA"},

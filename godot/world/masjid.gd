@@ -1,5 +1,5 @@
 extends RefCounted
-## Masjid Kampung Sah complex (G-004): hall with dome + two minarets, verandah arcade, interior (carpet saf rows, mihrab,
+## Masjid Kampung Ilmu complex (G-004): hall with dome + two minarets, verandah arcade, interior (carpet saf rows, mihrab,
 ## mimbar at POINTS.masjidMimbar, pillars, chandeliers), the courtyard, broom stand (POINTS.sapuStesen) and the
 ## Tempat Wuduk pavilion with a row of taps at every POINTS.wudukPaip.
 ## RED LINE 1: nothing here shows a person praying. Only architecture. Arabic is never typed: no Arabic text in this file.
@@ -150,7 +150,7 @@ static func _masjid(W) -> void:
 	W.solid.slab(cx - 16.2, r.end.y, cx + 16.2, vz + 0.45, 0.06, Color("e6d8b0"))
 	for x in [-12.0, 12.0]:
 		W.lampb.box(Vector3(x, 4.5, (vz + r.end.y) * 0.5), Vector3(0.4, 0.4, 0.4), Color("fff2c0"))
-	U.signboard(W, "Masjid Kampung Sah", Vector3(cx, 6.5, vz + 0.4), 0.0, 8.0, U.DGREEN)
+	U.signboard(W, "Masjid Kampung Ilmu", Vector3(cx, 6.5, vz + 0.4), 0.0, 8.0, U.DGREEN)
 	W.add_light(Vector3(cx, 4.2, (vz + r.end.y) * 0.5), 14.0, 0.8, true)
 	# minarets
 	for sx in [-1.0, 1.0]:
