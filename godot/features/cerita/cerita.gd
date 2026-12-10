@@ -422,8 +422,10 @@ func _prolog() -> void:
 		mak.rotation.y = -PI / 2  # face the child (-x)
 		mak.play("talk")
 	if not _skip:
+		AudioBus.hold("azan", "")  # music rests while Mak hears the Maghrib azan
 		AudioBus.sfx("azan_chime")  # sound only; nobody prays on screen
 		await _say("prolog")
+		AudioBus.release("azan")
 	# Friends wave from the road.
 	var aisyah: Node3D = null
 	var hafiz: Node3D = null

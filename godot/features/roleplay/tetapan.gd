@@ -24,7 +24,7 @@ func _put(key: String, v: bool) -> void:
 ## Credits panel (Tetapan and the start menu's "Kredit").
 func kredit() -> void:
 	await RP.panel({"title": "Kredit", "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}],
-		"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nDibangunkan oleh D_Blox untuk FlyHigh.\nVersi pelayar: Godot. Suara watak: ElevenLabs."})
+		"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nDibangunkan oleh D_Blox untuk FlyHigh.\nVersi pelayar: Godot. Suara watak: ElevenLabs.\n\nMuzik (CC0, OpenGameArt): Brandon75689, cynicmusic, Cal McEachern, Kistol, Fupi, Cleyton Kauffman, Écrivain."})
 
 
 func open() -> void:

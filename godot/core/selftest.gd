@@ -16,6 +16,7 @@ func run() -> void:
 	Game.started = true
 	Clock.running = true
 	var p: Player = Game.player
+	State.update("settings", func(st: Dictionary): st["muzik"] = true)  # so the Zohor azan below plays (music test)
 
 	_ok("Data.get wuduk STEPS", Data.get("ibadah_wuduk")["STEPS"].size() > 0)
 	_ok("Data.table", Data.table("roleplay_jobs") != null)
@@ -69,6 +70,30 @@ func run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_ok("modal closed", not UI.modal_open)
+
+	# background music picker (docs-web/bgm-plan.md). The Zohor azan above is still inside its 30 s.
+	p.teleport(Map.v3(Map.POINTS["spawn"], 0.5), 0.0)
+	_ok("music: silence during azan", AudioBus._pick() == "")
+	AudioBus.release("azan")
+	_ok("music: day roam = siang", AudioBus._pick() == "siang")
+	Clock.pause("kelas")
+	_ok("music: lesson = kelas", AudioBus._pick() == "kelas")
+	Clock.pause("solat")
+	_ok("music: solat beats lesson = silence", AudioBus._pick() == "")
+	Clock.resume("solat")
+	Clock.resume("kelas")
+	AudioBus.hold("kerja", "kerja")
+	_ok("music: job = kerja", AudioBus._pick() == "kerja")
+	AudioBus.release("kerja")
+	p.teleport(Map.v3(Map.PLACES["masjid"]["c"], 0.5), 0.0)
+	_ok("music: inside masjid = silence", AudioBus._pick() == "")
+	p.teleport(Map.v3(Map.PLACES["kedai"]["c"], 0.5), 0.0)
+	_ok("music: inside kedai = kedai", AudioBus._pick() == "kedai")
+	State.update("settings", func(st: Dictionary): st["muzik"] = false)
+	_ok("music: Muzik off = silence", AudioBus._pick() == "")
+	AudioBus.music("tiada_fail")
+	_ok("music: missing file plays nothing", AudioBus.current_music == "tiada_fail")
+
 	State.data = State.fresh()  # leave no test data in the real save
 	State.write_now()
 	print("SELFTEST ", "OK" if _fails == 0 else "FAILED (%d)" % _fails)

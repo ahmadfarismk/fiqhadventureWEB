@@ -63,6 +63,10 @@ func resume(reason: String) -> void:
 	_pauses.erase(reason)
 
 
+func paused_for(reason: String) -> bool:
+	return _pauses.has(reason)
+
+
 ## Debug / story helper: jump to an hour (and optionally day).
 func set_hour(h: float, d: int = -1) -> void:
 	hour = h
