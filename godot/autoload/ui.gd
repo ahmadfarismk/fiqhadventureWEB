@@ -265,6 +265,9 @@ func arab(key: String, max_h: float = 160.0) -> Control:
 # ---------------------------------------------------------------- toast + objective
 
 func toast(text: String, kind: String = "info", seconds: float = 2.6) -> void:
+	for old in _toasts.get_children():   # the same message again (E pressed repeatedly): don't stack copies
+		if old is PanelContainer and old.get_child_count() > 0 and (old.get_child(0) as Label).text == text and not old.is_queued_for_deletion():
+			return
 	var p := PanelContainer.new()
 	p.theme_type_variation = {"sah": "ToastSah", "gold": "ToastGold", "batal": "ToastBatal"}.get(kind, "Toast")
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,6 +281,12 @@ func toast(text: String, kind: String = "info", seconds: float = 2.6) -> void:
 	seconds = maxf(seconds, text.length() / 16.0)  # give an 11-year-old time to read it
 	p.add_child(l)
 	p.modulate.a = 0.0
+	var tc: Control = _slots["top_center"]   # start under the objective chip + Harian line, never on top of them
+	var ty := 64.0
+	if tc.visible and tc.get_child_count() > 0:
+		ty = maxf(ty, tc.get_global_rect().end.y + 8.0)
+	_toasts.offset_top = ty
+	_toasts.offset_bottom = ty
 	_toasts.add_child(p)
 	var tw := create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.25)

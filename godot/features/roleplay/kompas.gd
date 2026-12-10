@@ -95,6 +95,10 @@ func _name_for(at: Vector2, fallback: String) -> String:
 
 func _process(_dt: float) -> void:
 	var obj: Dictionary = Game.telefon.objective if Game.telefon != null else {}
+	if obj.is_empty() and Game.world:   # story steps and the azan place the gold marker without a phone task: point at it too
+		var mk: Variant = Game.world.get("_marker")
+		if mk is Node3D and is_instance_valid(mk):
+			obj = {"at": Vector2((mk as Node3D).global_position.x, (mk as Node3D).global_position.z), "label": ""}
 	if obj.is_empty() or not Game.started or UI.modal_open or Game.player == null or Game.player.camera == null:
 		_wrap.visible = false
 		_show_trail(false)
@@ -131,6 +135,9 @@ func _process(_dt: float) -> void:
 	var sp := cam.unproject_position(tgt)
 	var mx := maxf(40.0, _chip.size.x / 2.0 + 8.0)       # keep the whole label on screen
 	var top := 70.0
+	var tc: Control = UI.get("_slots")["top_center"]   # stay under the objective chip + Harian line
+	if tc.visible and tc.get_child_count() > 0:
+		top = maxf(top, tc.get_global_rect().end.y + 24.0)
 	var bot := vp.y - 150.0
 	var inside := not behind and sp.x > mx and sp.x < vp.x - mx and sp.y > top + 50.0 and sp.y < bot
 	var pos: Vector2
