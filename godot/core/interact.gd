@@ -93,7 +93,7 @@ func _process(_dt: float) -> void:
 		if best.is_empty():
 			_hide()
 		else:
-			_button.text = "%s  ·  %s" % [best["key"], best["label"]]
+			_button.text = str(best["label"]) if Game.is_touch else "%s  ·  %s" % [best["key"], best["label"]]  # phones tap the button; no "E"
 			_button.visible = true
 			_button.pivot_offset = _button.size / 2.0
 			_button.scale = Vector2(0.8, 0.8)

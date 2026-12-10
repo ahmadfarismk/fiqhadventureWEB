@@ -36,7 +36,7 @@ func _ready() -> void:
 	_draw_clock()
 	_draw_money()
 	var pause := UI.button("II", "primary", _pause)  # Jeda (Esc on a keyboard)
-	pause.custom_minimum_size = Vector2(52, 52)
+	pause.custom_minimum_size = Vector2(56, 56)
 	for st in ["normal", "hover", "pressed"]:
 		pause.add_theme_stylebox_override(st, _slant(TEAL if st == "normal" else Color("0f4c52"), 0))
 	var row := HBoxContainer.new()  # same row as Syiling, so the tags stay clear of the minimap below

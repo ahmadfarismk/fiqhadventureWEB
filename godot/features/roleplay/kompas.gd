@@ -133,11 +133,12 @@ func _process(_dt: float) -> void:
 	var aim := Map.v3(look, Game.world.ground_at(look.x, look.y) + 1.0) if Game.world else Map.v3(look)
 	var behind := cam.is_position_behind(tgt)
 	var sp := cam.unproject_position(tgt)
-	var mx := maxf(40.0, _chip.size.x / 2.0 + 8.0)       # keep the whole label on screen
-	var top := 70.0
-	var tc: Control = UI.get("_slots")["top_center"]   # stay under the objective chip + Harian line
+	var mx := 40.0
+	var chip_y := 64.0
+	var tc: Control = UI.get("_slots")["top_center"]   # label sits under the objective chip + Harian line
 	if tc.visible and tc.get_child_count() > 0:
-		top = maxf(top, tc.get_global_rect().end.y + 24.0)
+		chip_y = maxf(chip_y, tc.get_global_rect().end.y + 6.0)
+	var top := chip_y + _chip.size.y + 30.0
 	var bot := vp.y - 150.0
 	var inside := not behind and sp.x > mx and sp.x < vp.x - mx and sp.y > top + 50.0 and sp.y < bot
 	var pos: Vector2
@@ -153,14 +154,15 @@ func _process(_dt: float) -> void:
 		if dir.length() < 1.0:
 			dir = Vector2(0, 1)
 		ang = dir.angle()
-		var tx := (vp.x / 2.0 - mx) / maxf(absf(dir.x), 0.001)
-		var ty := ((bot - top) / 2.0) / maxf(absf(dir.y), 0.001)
-		pos = Vector2(c.x, (top + bot) / 2.0) + dir * minf(tx, ty)
+		# phone check Dec 10: riding the screen edge put it on the joystick and the left chips; a ring round the
+		# middle keeps it clear of every corner and still points the way
+		var mid := Vector2(c.x, (top + bot) / 2.0)
+		pos = mid + dir.normalized() * Vector2(minf(vp.x * 0.3, vp.x / 2.0 - mx), maxf((bot - top) / 2.0, 0.0))
 	pos.x = clampf(pos.x, mx, vp.x - mx)
 	pos.y = clampf(pos.y, top, bot)
 	_arrow.rotation = ang
 	_arrow.position = Vector2(-24, -20)
-	_chip.position = Vector2(-_chip.size.x / 2.0, 26)
+	_chip.position = Vector2(c.x - _chip.size.x / 2.0, chip_y) - pos   # pinned top-centre, not riding the arrow
 	_wrap.position = pos
 	_wrap.visible = true
 

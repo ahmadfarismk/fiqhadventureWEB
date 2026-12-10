@@ -167,12 +167,12 @@ func tex(key: String) -> Texture2D:
 	return t
 
 
-## Touch-friendly button (min 52 logical px = 44 px on a 390-tall phone). kind: primary | gold | sah | ghost.
+## Touch-friendly button (min 56 logical px = 45 px on a 375-tall phone). kind: primary | gold | sah | ghost.
 func button(label: String, kind: String = "primary", on_press: Callable = Callable()) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.theme_type_variation = BTN_KINDS.get(kind, "")
-	b.custom_minimum_size = Vector2(0, 52)
+	b.custom_minimum_size = Vector2(0, 56)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func():
 		AudioBus.sfx("klik")
@@ -406,7 +406,7 @@ func panel(o: Dictionary) -> Variant:
 		if ticket.closable:
 			var x := button("X", "primary", ticket.close.bind(null))
 			x.theme_type_variation = "BtnClose"
-			x.custom_minimum_size = Vector2(52, 52)
+			x.custom_minimum_size = Vector2(56, 56)
 			hb.add_child(x)
 		col.add_child(head)
 
@@ -514,7 +514,7 @@ func choice(title: String, prompt: String, options: Array, o: Dictionary = {}) -
 				b.call_deferred("grab_focus")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 52)
+		b.custom_minimum_size = Vector2(0, 56)
 		if opt is Dictionary and opt.has("img"):
 			b.icon = tex(str(opt["img"]))
 			b.add_theme_constant_override("icon_max_width", 56)  # not expand_icon: height-driven icons + autowrap loop the layout

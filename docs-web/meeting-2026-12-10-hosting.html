@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiqh Adventure: hosting, costs and redeem codes</title>
+<meta name="claude:search" content="Meeting brief for the browser edition of an educational kampung game: the tech stack, the hosting setup for multiplayer, monthly costs for the backend and database at three player levels, backup services, and a proposal for redeem codes tied to a parent's email. Plain report layout with two architecture diagrams and cost tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a meeting brief to read in 10 minutes: conclusion first, numbers exact, every estimate marked.
+   IDEA: an audit report: the monthly cost as the key figure, then the mechanism, then the tables.
+   PICTURE: the launch architecture drawn as the path a player's request takes.
+   COLOUR and TYPE: white, ink #101418, one warm-yellow slab behind the key figure and the Worker gate; Manrope.
+   LAYOUT: key figure + summary, architecture, stack, costs, backups, redeem proposal, questions. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mute:light-dark(#566270,#9aa6b2);--line:light-dark(#d9dee4,#2a323b);--soft:light-dark(#f4f6f8,#171d23);--y:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h2{font-size:26px;line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:70ch}
+.mute{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+nav a{color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.key{background:var(--y);color:#101418;padding:22px 24px;border-radius:6px}
+.key b{display:block;font-size:clamp(30px,4.2vw,48px);line-height:1.05;white-space:nowrap}
+.key span{font-size:15px}
+.key ul{margin:12px 0 0;padding-left:18px;font-size:15px}
+figure{margin:18px 0 0}figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:80ch}
+svg.d{width:100%;height:auto;color:var(--ink);display:block}
+table{border-collapse:collapse;width:100%;margin:10px 0 6px;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700}
+.tag{white-space:nowrap;font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px 32px}
+.box{border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.box h3{margin-top:0}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:700;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="scroll"><a href="#stack">Stack</a><a href="#costs">Costs</a><a href="#backup">Backups</a><a href="#redeem">Redeem codes</a><a href="#ask">Questions for FlyHigh</a></nav>
+
+<section class="band">
+<div class="top">
+<div>
+<h1>Online multiplayer costs about RM 50 a month at launch</h1>
+<p>Fiqh Adventure: Dunia UPKK runs in the browser today. Players open a link, and up to 10 friends share a room. To sell it with redeem codes, we add one small backend for accounts and codes, move the game files to our own domain, and switch the multiplayer server to an always-on plan.</p>
+<p class="mute">Prepared 10 Dec 2026 for the FlyHigh meeting. Prices checked on the providers' sites today or on 2 Dec. Rate US$1 = RM 4.12. <b>(est)</b> marks an estimate, so re-check before signing.</p>
+</div>
+<div class="key">
+<b>~US$12 / RM 50</b>
+<span>a month for launch: about 50 players online at once, up to ~3,000 parent emails a month</span>
+<ul>
+<li>500 players online at once: ~US$44 (RM 180) a month</li>
+<li>2,000 players online at once: ~US$90–185 (RM 370–760) a month</li>
+<li>Plus domain: ~US$11 (RM 45) a year</li>
+</ul>
+</div>
+</div>
+
+<figure>
+<svg class="d" viewBox="0 0 960 400" role="img" aria-label="Launch architecture: player and parent browsers talk to Cloudflare on our domain, where a Worker gates the game files and stores accounts and codes in D1; multiplayer goes to a relay server in Singapore; parent sign-in emails go through Resend.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Manrope,sans-serif" font-size="13" fill="currentColor">
+<!-- people -->
+<rect x="10" y="60" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="95" y="90" text-anchor="middle" font-weight="700">Child's phone / tablet</text>
+<text x="95" y="110" text-anchor="middle">the game (no typing)</text>
+<rect x="10" y="260" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="95" y="290" text-anchor="middle" font-weight="700">Parent's browser</text>
+<text x="95" y="310" text-anchor="middle">akaun page: email + code</text>
+<!-- cloudflare -->
+<rect x="300" y="20" width="360" height="360" rx="10" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+<text x="480" y="44" text-anchor="middle" font-weight="700">Cloudflare, on our own domain</text>
+<rect x="330" y="62" width="300" height="62" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="480" y="88" text-anchor="middle" font-weight="700">R2: game files</text>
+<text x="480" y="107" text-anchor="middle">free tier topics + paid topic pack</text>
+<rect x="330" y="170" width="300" height="62" rx="8" fill="#ffd84a" stroke="#101418"/>
+<text x="480" y="196" text-anchor="middle" font-weight="700" fill="#101418">Worker: the gate + API</text>
+<text x="480" y="215" text-anchor="middle" fill="#101418">checks codes, devices, tokens</text>
+<rect x="330" y="290" width="300" height="62" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="480" y="316" text-anchor="middle" font-weight="700">D1 database</text>
+<text x="480" y="335" text-anchor="middle">parents, codes, devices</text>
+<!-- right -->
+<rect x="770" y="60" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="860" y="90" text-anchor="middle" font-weight="700">Relay, Singapore</text>
+<text x="860" y="110" text-anchor="middle">rooms of 10 (Node)</text>
+<rect x="770" y="260" width="180" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="860" y="290" text-anchor="middle" font-weight="700">Resend</text>
+<text x="860" y="310" text-anchor="middle">sends sign-in email</text>
+<!-- arrows -->
+<line x1="180" y1="82" x2="328" y2="88" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="250" y="74" text-anchor="middle">free topics</text>
+<line x1="180" y1="115" x2="328" y2="190" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="232" y="168" text-anchor="middle">paid pack + token</text>
+<line x1="480" y1="170" x2="480" y2="126" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="540" y="152">serves if token ok</text>
+<line x1="180" y1="290" x2="328" y2="214" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="232" y="268" text-anchor="middle">redeem code</text>
+<line x1="480" y1="232" x2="480" y2="288" stroke="currentColor" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text x="540" y="266">read / write</text>
+<line x1="630" y1="210" x2="768" y2="285" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="712" y="236" text-anchor="middle">email link</text>
+<path d="M180 72 C 300 4, 660 4, 768 80" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+<text x="700" y="30" text-anchor="middle">wss: movement, emotes</text>
+</g>
+</svg>
+<figcaption>The yellow Worker is the one new part that makes the codes real: it hands out the paid topic pack only to a device a parent has unlocked. The multiplayer relay and game engine already exist and stay as they are.</figcaption>
+</figure>
+</section>
+
+<section class="band" id="stack">
+<h2>The stack: what we use now and what we add</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Layer</th><th>Today (demo)</th><th>For launch</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Game engine</td><td>Godot 4.7.2, exported to WebAssembly + WebGL 2. Installable on phones (PWA).</td><td>Same</td><td>One build runs on phones, tablets and PCs with no app store and no Roblox account.</td></tr>
+<tr><td>Game download</td><td>66 MB first visit (39.5 MB engine + 26.4 MB content), cached after</td><td>Same, split into free and paid packs</td><td>Lets us lock paid topics for real.</td></tr>
+<tr><td>Game files</td><td>GitHub Pages (free)</td><td>Cloudflare R2 on our own domain</td><td>No download fees, our own address. GitHub Pages has a soft 100 GB a month cap and is not for commercial use.</td></tr>
+<tr><td>Multiplayer</td><td>Our Node.js relay on Render free, Singapore. Rooms of 10, picture room codes, fixed quick-chat phrases only.</td><td>Same code on an always-on server (Vultr Singapore)</td><td>The free plan sleeps: today it took 13.5 s to wake. 10–25 ms from Malaysia.</td></tr>
+<tr><td>Accounts + codes</td><td>None: everyone gets everything</td><td>Cloudflare Worker + D1 database</td><td>Small, one bill with the files, free tier covers launch.</td></tr>
+<tr><td>Sign-in email</td><td>None</td><td>Resend (magic link, no password)</td><td>Email only, never SMS (SMS costs money per message and invites fraud).</td></tr>
+<tr><td>Source code</td><td>GitHub, deployed by us on each OK</td><td>Same</td><td></td></tr>
+</tbody></table>
+</div>
+<p class="mute">Child safety by design: no free text anywhere in the game, chat is fixed phrases, the relay stores nothing but live rooms, and only the parent's email is collected.</p>
+</section>
+
+<section class="band" id="costs">
+<h2>Monthly cost for the backend and database</h2>
+<p>Worst case: every player is in a full room for 3 peak hours a day. Bandwidth, not CPU, is what grows. One small server carries about 200 players online at once (est; a 300-bot load test on the real server is still to do).</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Item</th><th class="n">(a) Launch, 50 online</th><th class="n">(b) 500 online</th><th class="n">(c) 2,000 online</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Multiplayer relay (Vultr SG, 1 vCPU, 1 GB)</td><td class="n">$6</td><td class="n">$18 (3 servers)</td><td class="n">$60 (10 servers)</td><td>$6 each includes ~1–2 TB traffic, then $0.01/GB</td></tr>
+<tr><td>Backend + database (Cloudflare Workers Paid incl. D1)</td><td class="n">$5</td><td class="n">$5</td><td class="n">$5–10</td><td>D1: first 5 GB included; our tables are a few MB</td></tr>
+<tr><td>Game files (R2)</td><td class="n">$0</td><td class="n">~$1</td><td class="n">~$2–5</td><td>Downloads are free; 10 GB storage free</td></tr>
+<tr><td>Sign-in email (Resend)</td><td class="n">$0</td><td class="n">$20</td><td class="n">$20</td><td>Free: 3,000 a month but only 100 a day. Pay $20 (50,000 a month) for a launch spike</td></tr>
+<tr><td>Domain (.com)</td><td class="n">~$1</td><td class="n">~$1</td><td class="n">~$1</td><td>~US$11 a year (est)</td></tr>
+<tr class="tot"><td>Total a month</td><td class="n">~$12 / RM 50</td><td class="n">~$45 / RM 185</td><td class="n">~$90 / RM 370</td><td>If (c) moves the relay to Cloudflare Durable Objects: ~$185 / RM 760, no servers to run</td></tr>
+</tbody></table>
+</div>
+<p class="mute">(b) is about 10% of 5,000 buyers online at the same time; (c) about 10% of 20,000. Each player uses ~30 MB per hour in a full room (est), under 120 kbps, fine on mobile data.</p>
+</section>
+
+<section class="band" id="backup">
+<h2>Backups and alternatives for each part</h2>
+<div class="two">
+<div class="box"><h3>Multiplayer relay</h3><p>Main: Vultr Singapore $6.<br>Backups: DigitalOcean Singapore ($6), Render Starter ($7, always on, easiest to run), Fly.io (~$8.50 plus traffic).<br>For growth: Cloudflare Durable Objects (one per room, free traffic, needs a ~200-line rewrite).<br>Keep a second identical server switched off as a cold spare.</p></div>
+<div class="box"><h3>Accounts database</h3><p>Main: Cloudflare D1.<br>Backups: Supabase (Postgres + email login; Pro $25 a month for 100,000 users with daily backups; the free plan pauses after a week idle), Firebase Auth + Firestore (email login free to 50,000 users, but email-link sign-in needs the pay-as-you-go plan).<br>Export the code and account tables nightly.</p></div>
+<div class="box"><h3>Game files</h3><p>Main: Cloudflare R2 on our domain.<br>Backups: GitHub Pages (works today), Netlify or Vercel (~$20 a month). Cloudflare Pages does not fit: our engine file is over its 25 MB per-file limit.</p></div>
+<div class="box"><h3>Email</h3><p>Main: Resend.<br>Backups: Postmark ($15 for 10,000), Amazon SES (cheapest at volume (est)). We store only the email address, so switching sender is easy.</p></div>
+</div>
+<p><b>Avoid:</b> SMS one-time codes (~US$0.05–0.10 each in Malaysia (est), 20,000 buyers would cost $1,000–2,000), peer-to-peer play (shows each child's IP address to others), and pay-per-message services such as Pusher or Ably (a busy room sends ~900 messages a second).</p>
+</section>
+
+<section class="band" id="redeem">
+<h2>Proposal: redeem codes bound to the parent's email</h2>
+<p>Same freemium shape as before: the free gift stays open to everyone, and a code from FlyHigh unlocks the full topic. A code works once and then belongs to one parent email for good, so sharing a link or a screenshot gives nothing away.</p>
+
+<figure>
+<svg class="d" viewBox="0 0 960 300" role="img" aria-label="Redeem flow in three lanes: the parent signs in by email and types the code on the account page, the server binds the code to that email, and the child's device is unlocked by opening a link or tapping four pictures, so the child never types.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Manrope,sans-serif" font-size="13" fill="currentColor">
+<text x="10" y="58" font-weight="700">Parent</text><text x="10" y="76" class="m">akaun page</text>
+<text x="10" y="158" font-weight="700">Server</text><text x="10" y="176">Worker + D1</text>
+<text x="10" y="258" font-weight="700">Child</text><text x="10" y="276">in the game</text>
+<line x1="110" y1="100" x2="950" y2="100" stroke="currentColor" stroke-opacity=".25"/>
+<line x1="110" y1="200" x2="950" y2="200" stroke="currentColor" stroke-opacity=".25"/>
+<rect x="120" y="35" width="160" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="200" y="57" text-anchor="middle" font-weight="700">1. Types email</text><text x="200" y="75" text-anchor="middle">gets a sign-in link</text>
+<rect x="320" y="35" width="170" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="405" y="57" text-anchor="middle" font-weight="700">2. Types the code</text><text x="405" y="75" text-anchor="middle">FH-IBD-7K3Q-9XWM</text>
+<rect x="330" y="135" width="200" height="50" rx="8" fill="#ffd84a" stroke="#101418"/>
+<text x="430" y="157" text-anchor="middle" font-weight="700" fill="#101418">3. Code bound to email</text><text x="430" y="175" text-anchor="middle" fill="#101418">once, for good</text>
+<rect x="580" y="35" width="180" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="670" y="57" text-anchor="middle" font-weight="700">4. Adds a device</text><text x="670" y="75" text-anchor="middle">link or 4 pictures</text>
+<rect x="600" y="235" width="170" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="685" y="257" text-anchor="middle" font-weight="700">5. Taps 4 pictures</text><text x="685" y="275" text-anchor="middle">no keyboard</text>
+<rect x="800" y="135" width="150" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="875" y="157" text-anchor="middle" font-weight="700">6. Device token</text><text x="875" y="175" text-anchor="middle">paid pack unlocks</text>
+<line x1="280" y1="60" x2="318" y2="60" stroke="currentColor" marker-end="url(#ar2)"/>
+<line x1="405" y1="85" x2="420" y2="133" stroke="currentColor" marker-end="url(#ar2)"/>
+<line x1="530" y1="150" x2="590" y2="87" stroke="currentColor" marker-end="url(#ar2)"/>
+<line x1="670" y1="85" x2="680" y2="233" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#ar2)"/>
+<text x="700" y="140">pair code</text>
+<line x1="770" y1="255" x2="850" y2="187" stroke="currentColor" marker-end="url(#ar2)"/>
+</g>
+</svg>
+<figcaption>All typing happens on the parent's page, outside the game. The child only opens a link or taps pictures, which keeps the game free of text boxes (our under-13 rule).</figcaption>
+</figure>
+
+<div class="two">
+<div class="box"><h3>What is free and what is paid</h3>
+<ul><li>Free, no account: the launch gift (hadas kecil, hadas besar, aurat, solat fardu).</li>
+<li>Paid: the full Ibadah topic, then each later topic (UPKK, PKSK) as its own code or as a bundle.</li>
+<li>Locked topics show a padlock and "Minta ibu bapa buka". No price, no buy button inside the game: buying happens on FlyHigh's site or with the book.</li></ul></div>
+<div class="box"><h3>Code rules</h3>
+<ul><li>Format <code>FH-IBD-XXXX-XXXX</code>: product prefix + 8 random characters without 0/O/1/I (about a trillion combinations).</li>
+<li>One code, one email, used once. Up to 3 devices per email; the parent can remove one.</li>
+<li>5 wrong codes an hour per email or address, then a wait.</li>
+<li>Codes are made in batches (one per print run or online sale), stored hashed, and can be revoked.</li></ul></div>
+<div class="box"><h3>FlyHigh's side</h3>
+<ul><li>A small admin page: make a batch of codes as a CSV for printing or online sale, see how many are used, revoke a lost batch.</li>
+<li>Book: QR on the cover opens the free gift; a scratch-off code inside unlocks the full topic.</li></ul></div>
+<div class="box"><h3>Data we keep (PDPA)</h3>
+<ul><li>Parent email, which codes it holds, its devices (a random id and a picture name), and dates. Nothing about the child: no name, age, school or photo.</li>
+<li>A privacy notice in BM and English, parental consent on sign-up, and a note that the database is hosted outside Malaysia.</li></ul></div>
+</div>
+
+<h3>Build effort (est)</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Piece</th><th class="n">Days</th><th>Done when</th></tr></thead>
+<tbody>
+<tr><td>Worker API + D1 tables (parents, codes, devices, batches)</td><td class="n">4–5</td><td>Sign-in, redeem and pairing work with tests</td></tr>
+<tr><td>Parent akaun page (BM, phone-friendly)</td><td class="n">2–3</td><td>A parent can sign in, redeem and manage devices</td></tr>
+<tr><td>Game: padlocks, picture pairing, token check</td><td class="n">3–4</td><td>Paid topics open only on an unlocked device</td></tr>
+<tr><td>Split content into free and paid packs</td><td class="n">2–3</td><td>The paid pack cannot be downloaded without a token</td></tr>
+<tr><td>FlyHigh admin page for batches</td><td class="n">2</td><td>FlyHigh makes and exports codes themselves</td></tr>
+<tr class="tot"><td>Total</td><td class="n">13–17</td><td>About 3 weeks with testing</td></tr>
+</tbody></table>
+</div>
+<p class="mute">Today the whole game sits in one public file, so a code alone would only hide topics, not protect them. The split into a paid pack is what makes the lock real.</p>
+</section>
+
+<section class="band" id="ask">
+<h2>Questions to settle with FlyHigh today</h2>
+<ol>
+<li>Where are codes sold: FlyHigh's website, Shopee, printed in the book, or all three? Who links the site (Cik Rashid)?</li>
+<li>Price per code, and one code per book or per child? Bundle price for several topics?</li>
+<li>How many devices per code (we propose 3), and does a code expire (1 year or for good)?</li>
+<li>Which domain name, and who owns the hosting accounts and pays the monthly bill?</li>
+<li>Who is the data owner for PDPA (FlyHigh or D-Blox)?</li>
+<li>The question set for the free gift must come from FlyHigh's ustaz or the book; when can we have it?</li>
+<li>OK to move multiplayer to the paid always-on server (~RM 25 a month) before the 12.12 launch?</li>
+</ol>
+<p class="mute">Sources checked: supabase.com/pricing, render.com/pricing, firebase.google.com/pricing, developers.cloudflare.com (R2 and Workers pricing), vultr.com/pricing, Resend free-tier summary, and our hosting research of 2 Dec (docs-web/hosting-research.md). Relay health checked live on 10 Dec.</p>
+</section>
+</body>
+</html>

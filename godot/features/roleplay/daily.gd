@@ -70,7 +70,10 @@ func _refresh_chip(_e = null) -> void:
 	if next.is_empty():
 		_chip.visible = false
 		return
-	var txt := "Harian %d/%d · %s" % [paid, list.size(), str(next["label"]).left(38)]
+	var nm := str(next["label"]).trim_prefix("Topik Hari Ini: ")   # the chip is narrow on phones (phone check Dec 10)
+	if nm.length() > 30:
+		nm = nm.left(29).strip_edges() + "…"
+	var txt := "Harian %d/%d · %s" % [paid, list.size(), nm]
 	if int(next["need"]) > 1:
 		txt += " (%d/%d)" % [int(d["done"].get(next["id"], 0)), int(next["need"])]
 	UI.chip_set(_chip, txt)
