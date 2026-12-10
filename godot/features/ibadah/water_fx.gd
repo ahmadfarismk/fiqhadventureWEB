@@ -1,33 +1,38 @@
 extends Node3D
 ## Water + sparkle particles for the wuduk simulation. CPUParticles3D on purpose (safer on web / gl_compatibility).
-## Budget: stream 40 + splash 36 + drip 16 + sparkle 24 = 116 particles (spec limit 120).
+## Budget: stream 40 + splash 24 + floor 14 + drip 16 + sparkle 24 = 118 particles (spec limit 120).
+## One stream only (Danial, Dec 10): water falls straight down from the spout to where it lands; the body part being
+## washed gets splash + drips. (It used to also draw a slanted tube from the spout to the hand: two streams at once.)
 ## Usage: stream_on(spout_pos) / splash_on(callable returning world pos) / all_off() / sparkle(pos).
 
 var _stream: CPUParticles3D
 var _splash: CPUParticles3D
 var _drip: CPUParticles3D
 var _spark: CPUParticles3D
+var _floor: CPUParticles3D
+var _fall := 0.9                        # metres from the spout to where the stream lands
 var _follow: Callable = Callable()
 var _follow_drip: Callable = Callable()
-## Visible water ribbon from the tap spout to the washing point (G-009: particles alone were too small to read).
+## Visible falling-water ribbon under the spout (G-009: particles alone were too small to read).
 var _ribbon: MeshInstance3D
 var _spout := Vector3.ZERO
 
 
 func _ready() -> void:
 	name = "WudukFx"
-	_stream = _make(40, 0.7, Vector3(0, -1, 0), 4.0, 0.3, 0.7, Color(0.45, 0.78, 1.0, 0.9), 0.05)
-	_splash = _make(36, 0.5, Vector3(0, 1, 0), 55.0, 0.9, 1.8, Color(0.7, 0.9, 1.0, 0.95), 0.032)
+	_stream = _make(40, 0.4, Vector3(0, -1, 0), 2.0, 0.4, 0.6, Color(0.55, 0.84, 1.0, 0.9), 0.03)
+	_splash = _make(24, 0.45, Vector3(0, 1, 0), 55.0, 0.7, 1.4, Color(0.7, 0.9, 1.0, 0.95), 0.028)
+	_floor = _make(14, 0.35, Vector3(0, 1, 0), 70.0, 0.6, 1.1, Color(0.7, 0.9, 1.0, 0.9), 0.025)
 	_drip = _make(16, 0.8, Vector3(0, -1, 0), 10.0, 0.1, 0.4, Color(0.45, 0.78, 1.0, 0.85), 0.035)
 	_spark = _make(24, 1.1, Vector3(0, 1, 0), 180.0, 0.6, 1.6, Color(1.0, 0.85, 0.35, 1.0), 0.04)
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.035
-	cm.bottom_radius = 0.045
+	cm.top_radius = 0.022
+	cm.bottom_radius = 0.03
 	cm.height = 1.0
 	cm.radial_segments = 8
 	cm.rings = 1
 	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(0.35, 0.72, 1.0, 0.75)
+	rm.albedo_color = Color(0.45, 0.78, 1.0, 0.6)
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cm.material = rm
@@ -71,7 +76,18 @@ func _make(amount: int, life: float, dir: Vector3, spread: float, v_min: float, 
 func stream_on(spout: Vector3) -> void:
 	_stream.global_position = spout
 	_spout = spout
+	_fall = 0.9
+	if is_inside_tree():   # land on the basin / floor under the tap
+		var q := PhysicsRayQueryParameters3D.create(spout + Vector3(0, -0.05, 0), spout + Vector3(0, -3.0, 0))
+		if Game.player:
+			q.exclude = [Game.player.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			_fall = maxf(0.15, spout.y - (hit["position"] as Vector3).y)
+	_stream.lifetime = maxf(0.12, sqrt(2.0 * _fall / 9.0) * 0.9)   # droplets end where the water lands
+	_floor.global_position = spout + Vector3(0, -_fall + 0.02, 0)
 	_stream.emitting = true
+	_floor.emitting = true
 
 
 ## Splash that follows a moving point (e.g. the avatar's hand). `getter` returns a world Vector3.
@@ -88,6 +104,7 @@ func drip_on(getter: Callable) -> void:
 
 func all_off() -> void:
 	_stream.emitting = false
+	_floor.emitting = false
 	_ribbon.visible = false
 	_splash.emitting = false
 	_drip.emitting = false
@@ -106,14 +123,6 @@ func _process(_dt: float) -> void:
 		_splash.global_position = _follow.call()
 	if _follow_drip.is_valid():
 		_drip.global_position = _follow_drip.call()
-	_ribbon.visible = _stream.emitting and _follow.is_valid()
-	if _ribbon.visible:
-		var b: Vector3 = _follow.call()
-		var d := b - _spout
-		var n := d.length()
-		if n < 0.05:
-			_ribbon.visible = false
-			return
-		var y := d / n
-		var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.FORWARD).normalized()
-		_ribbon.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled_local(Vector3(1, n, 1)), _spout + d * 0.5)
+	_ribbon.visible = _stream.emitting
+	if _ribbon.visible:   # straight down from the spout, never sideways to the hand
+		_ribbon.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(1, _fall, 1)), _spout + Vector3(0, -_fall * 0.5, 0))

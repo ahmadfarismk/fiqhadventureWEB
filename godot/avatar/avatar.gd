@@ -324,12 +324,14 @@ func _build() -> void:
 	var size: float = float(_L.get("size", 1.0)) * ag[0]
 	scale = Vector3.ONE * size
 	_stoop = ag[2]
-	var build: float = float(_L.get("build", 1.0))
+	var build: float = float(_L.get("build", 1.0)) * (0.82 if str(_L.get("fit_atas", "")) == "ketat" else 1.0)
 	var skin := _col(_L.get("skin"), Color("#D9A07A"))
 	var baju: Color = cfg["baju"]
 	var torso_col: Color = cfg["vest"] if st == "vest" else baju
 	var seluar: Color = cfg["seluar"]
 	var long_skirt := st == "kurung" or st == "jubah"
+	if _L.has("skirt"):   # Kedai Baju: a kurung top over trousers, or a kain under any top
+		long_skirt = bool(_L["skirt"])
 	_skirted = long_skirt
 	var m_skin := _mat(skin, 0.75)
 	var m_baju := _mat(baju)
@@ -365,7 +367,7 @@ func _build() -> void:
 		var skirt_top := 0.52 if st == "kurung" else 0.55
 		var skirt_h := skirt_top - 0.06
 		var r_bot := 0.24 if st == "jubah" else 0.235
-		var m_sk := _mat(cfg["kain"] if st == "kurung" else baju)
+		var m_sk := _mat(cfg["kain"] if st == "kurung" or _L.has("skirt") else baju)
 		_skirt = _add(_body, _cyl(0.19 * build, r_bot, skirt_h), m_sk, Vector3(0, (skirt_top + 0.06) / 2.0 - Anim.HIPY, 0), Vector3.ZERO, Vector3(1, 1, 0.9))
 		_skirt_dims = Vector2(skirt_top, skirt_h)
 	else:
@@ -525,7 +527,13 @@ func _build_headwear() -> void:
 			var dr := Node3D.new()
 			dr.name = "Drape"
 			tor.add_child(dr)
-			_add(dr, _sph(0.235, 20), m, Vector3(0, 0.255, -0.012), Vector3.ZERO, Vector3(1.0, 0.78, 0.84))
+			match str(_L.get("tudung_len", "")):   # Kedai Baju: a short tudung stops at the neck, a labuh one covers the chest
+				"pendek":
+					_add(dr, _sph(0.235, 20), m, Vector3(0, 0.33, -0.012), Vector3.ZERO, Vector3(0.78, 0.42, 0.74))
+				"labuh":
+					_add(dr, _sph(0.235, 20), m, Vector3(0, 0.215, -0.01), Vector3.ZERO, Vector3(1.04, 0.95, 0.86))
+				_:
+					_add(dr, _sph(0.235, 20), m, Vector3(0, 0.255, -0.012), Vector3.ZERO, Vector3(1.0, 0.78, 0.84))
 	if kind != "tudung":
 		var tor2: Node3D = _J["torso"]
 		var old2 := tor2.get_node_or_null("Drape")
@@ -547,7 +555,11 @@ func _apply_gulung() -> void:
 		var kk := 0.55 if kaki_gulung else 1.0
 		sh.scale = Vector3(1, kk, 1)
 		sh.position = Vector3(0, 0.04 - 0.19 * kk, 0)
-		sh.visible = true
+		sh.visible = str(_L.get("pants", "")) != "pendek"     # Kedai Baju: shorts show the shins
+		f.visible = str(_L.get("sleeve", "")) != "pendek"     # short sleeves show the forearms
+		if str(_L.get("fit_bawah", "")) == "ketat":
+			sh.scale.x = 0.9
+			sh.scale.z = 0.9
 	if _skirt:
 		var k2 := 0.5 if kaki_gulung else 1.0   # kain / jubah hem lifted to the knee
 		var top: float = _skirt_dims.x

@@ -152,7 +152,7 @@ func _collect_taps() -> void:
 		for n: Variant in Game.world.paip_nodes():
 			if n is Node3D:
 				var tap := (n as Node3D).global_position
-				var stand := Vector3(tap.x, tap.y, tap.z + 1.0)
+				var stand := Vector3(tap.x, tap.y, tap.z + 0.75)   # close enough that the hands are near the falling water
 				if n.has_meta("stand"):
 					stand = n.get_meta("stand")
 				_taps.append({"stand": stand, "spout": tap + Vector3(0, 0.1, 0)})
