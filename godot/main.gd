@@ -7,6 +7,7 @@ extends Node3D
 const GROUPS := ["ibadah", "roleplay", "cerita", "net"]
 
 var _fps: Label
+var _sky_hour := -99.0
 
 
 func _ready() -> void:
@@ -72,7 +73,9 @@ func _load_features() -> void:
 
 
 func _process(_dt: float) -> void:
-	if Game.world and Game.world.has_method("set_time"):
+	# only when the clock has moved ~1 game minute: every sky change re-renders the sky radiance map (costly on phones)
+	if Game.world and Game.world.has_method("set_time") and absf(Clock.hour - _sky_hour) > 0.015:
+		_sky_hour = Clock.hour
 		Game.world.set_time(Clock.hour)
 	if _fps and _fps.visible:  # _ready awaits, so this runs before _fps exists
 		_fps.text = "%d fps" % Engine.get_frames_per_second()

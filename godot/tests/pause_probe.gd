@@ -1,0 +1,18 @@
+extends "res://tests/review_base.gd"
+func run() -> void:
+	var hud = get_parent().get_node("Hud")
+	key(KEY_ESCAPE); await wait(0.3)
+	print("PAUSE plain: ", is_instance_valid(hud._paused))
+	key(KEY_ESCAPE); await wait(0.5)
+	print("PAUSE closed: ", not is_instance_valid(hud._paused))
+	UI.dialog([{"who": "Mak", "text": "Ujian satu dua tiga."}])
+	await wait(0.6)
+	key(KEY_ESCAPE); await wait(0.3)
+	print("PAUSE over dialog: ", is_instance_valid(hud._paused))
+	key(KEY_SPACE); await wait(0.3)
+	print("DIALOG still open under pause: ", UI._dlg_ticket != null)
+	await shot("pause_over_dialog")
+	key(KEY_ESCAPE); await wait(0.5)
+	print("UNPAUSED: ", not is_instance_valid(hud._paused), " dialog open: ", UI._dlg_ticket != null)
+	key(KEY_SPACE); await wait(0.2); key(KEY_SPACE); await wait(0.4)
+	print("DIALOG closed by Space: ", UI._dlg_ticket == null)

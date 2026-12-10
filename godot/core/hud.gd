@@ -252,7 +252,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if is_instance_valid(_paused) and UI._panels.is_empty():
 		get_viewport().set_input_as_handled()
 		_unpause()
-	elif not UI.modal_open:
+	elif not UI.modal_open or UI.only_dialog():
 		get_viewport().set_input_as_handled()
 		_pause()
 
@@ -260,7 +260,7 @@ func _unhandled_input(e: InputEvent) -> void:
 ## Jeda: dims the game, slanted panel at the left with JEDA + Sambung / Main Bersama / Tetapan / Kredit / Menu Utama.
 ## Stops the clock in solo play only (a shared room keeps the host's time).
 func _pause() -> void:
-	if UI.modal_open or not Game.started or is_instance_valid(_paused):
+	if (UI.modal_open and not UI.only_dialog()) or not Game.started or is_instance_valid(_paused):
 		return
 	UI._begin_modal()
 	_hud_was = UI.slot("top_left").visible

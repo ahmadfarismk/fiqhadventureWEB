@@ -72,6 +72,8 @@ func open() -> void:
 		return
 	is_open = true
 	Game.player.freeze()
+	if Game.net == null:
+		Clock.pause("telefon")  # solo: reading the phone doesn't run the clock
 	var vp := UI.viewport_size()
 	var short := vp.y < 560.0  # phone landscape (820x460 design): go wide, 6 small tiles per row, so 11 apps fit in 2 rows
 	var w := minf(600.0 if short else 330.0, vp.x - 24.0)
@@ -131,6 +133,7 @@ func close() -> void:
 		return
 	is_open = false
 	Game.player.unfreeze()
+	Clock.resume("telefon")
 	if _phone:
 		_phone.queue_free()
 		_phone = null

@@ -340,6 +340,11 @@ func _begin_modal() -> void:
 		Bus.emit_event("ui_modal", {"open": true})
 
 
+## True when the only thing open is a dialogue box (pause may open over it; playtest Dec 10).
+func only_dialog() -> bool:
+	return _dlg_ticket != null and _modal_count == 1
+
+
 func _end_modal() -> void:
 	await get_tree().process_frame  # lets the closing key press finish before gameplay input resumes
 	_modal_count -= 1
@@ -487,7 +492,17 @@ func choice(title: String, prompt: String, options: Array, o: Dictionary = {}) -
 		var b := Button.new()
 		b.text = str(opt.get("text", "")) if opt is Dictionary else str(opt)
 		b.theme_type_variation = "ChoiceBtn"
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_NONE if Game.is_touch else Control.FOCUS_ALL  # keyboard: arrows + Enter pick (playtest Dec 10)
+		if not Game.is_touch:
+			var ring := StyleBoxFlat.new()
+			ring.draw_center = false
+			ring.set_border_width_all(3)
+			ring.border_color = Color("E0A03C")
+			ring.set_corner_radius_all(16)
+			ring.set_expand_margin_all(2)
+			b.add_theme_stylebox_override("focus", ring)
+			if i == 0:
+				b.call_deferred("grab_focus")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(0, 52)
@@ -610,7 +625,7 @@ func _dialog_press() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo() or not event.is_pressed():
 		return
-	if _dlg_ticket and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+	if _dlg_ticket and _modal_count == 1 and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
 		_dialog_press()
 		get_viewport().set_input_as_handled()
 	elif not _panels.is_empty() and event.is_action_pressed("ui_cancel") and _panels[-1].closable:

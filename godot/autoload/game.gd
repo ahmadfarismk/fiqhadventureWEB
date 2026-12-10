@@ -19,6 +19,11 @@ func _ready() -> void:
 
 
 ## Debug: jump the clock, e.g. Game.debug_hour(12.9) just before Zohor.
+## Phones and tablets in the browser get the lighter graphics profile (shadows, view distance).
+func low_end() -> bool:
+	return OS.has_feature("web_android") or OS.has_feature("web_ios") or (OS.has_feature("web") and is_touch) or "--low" in OS.get_cmdline_user_args()
+
+
 func debug_hour(h: float, d: int = -1) -> void:
 	Clock.set_hour(h, d)
 
@@ -27,7 +32,7 @@ func _setup_input() -> void:
 	var map := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "interact": [KEY_E], "toggle_debug": [KEY_F3],
+		"run": [KEY_SHIFT], "jump": [KEY_SPACE], "interact": [KEY_E], "toggle_debug": [KEY_F3],
 	}
 	for action: String in map:
 		if not InputMap.has_action(action):

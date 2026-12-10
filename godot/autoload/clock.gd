@@ -40,6 +40,13 @@ func _ready() -> void:
 		for k in s.get("fired", []):
 			_fired[k] = true
 	_last_min = floori(hour * 60.0)
+	# solo play: time stands still while a panel, dialogue or the phone is open, so reading never costs a prayer
+	# (playtest Dec 10). A shared room keeps the host's time.
+	Bus.on("ui_modal", func(d: Dictionary):
+		if d.get("open", false) and Game.net == null:
+			pause("modal")
+		else:
+			resume("modal"))
 
 
 func label() -> String:

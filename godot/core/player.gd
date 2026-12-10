@@ -11,6 +11,7 @@ const WALK := 4.2
 const RUN := 7.0
 const GRAVITY := 22.0
 const ACCEL := 12.0
+const JUMP_V := 6.5         # ~1 m hop for the 1.4 m child
 const TouchControls := preload("res://core/touch_controls.gd")
 
 var avatar: Node3D
@@ -63,7 +64,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 60.0
 	camera.near = 0.1
-	camera.far = 800.0
+	camera.far = 300.0 if Game.low_end() else 800.0  # phones: fog hides the far edge, fewer triangles
 	_arm.add_child(camera)
 	camera.make_current()
 
@@ -157,7 +158,6 @@ func _input(e: InputEvent) -> void:
 		_mouse_drag = false
 	if e is InputEventScreenTouch and not e.pressed:
 		_touches.erase(e.index)
-		_touch.handle(e)  # a finger lifted over a button must still let go of the joystick
 		_touch.handle(e)  # a joystick finger lifted over a dialogue/button never reaches _unhandled_input: without this the kid walks on by himself
 
 
@@ -208,11 +208,13 @@ func _orbit(rel: Vector2) -> void:
 func _physics_process(dt: float) -> void:
 	var inp := Vector2.ZERO
 	var running := false
+	var jump := false
 	if _freeze == 0 and not UI.modal_open and Game.started:  # arrow keys pick start-menu items before play
 		inp = Input.get_vector("move_left", "move_right", "move_back", "move_forward")  # x right, y forward
 		if _touch.move.length() > 0.05:
 			inp = _touch.move
-		running = Input.is_action_pressed("run") or _touch.run
+		running = Input.is_action_pressed("run") or _touch.run or _touch.run_lock
+		jump = Input.is_action_just_pressed("jump") or _touch.take_jump()
 	if seated and inp.length() > 0.5:
 		seated = false  # walking stands you up
 	if seated:
@@ -227,6 +229,9 @@ func _physics_process(dt: float) -> void:
 	velocity.z = horiz.z
 	if is_on_floor():
 		velocity.y = -1.0
+		if jump:
+			velocity.y = JUMP_V
+			seated = false
 	else:
 		velocity.y -= GRAVITY * dt
 	move_and_slide()

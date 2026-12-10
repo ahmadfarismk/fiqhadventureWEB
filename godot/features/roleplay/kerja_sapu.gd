@@ -141,7 +141,7 @@ func process(dt: float) -> void:
 	_swing = maxf(0.0, _swing - dt)
 	if _broom:
 		_broom.rotation_degrees.x = 40.0 + (sin((1.0 - _swing / 0.28) * PI) * 45.0 if _swing > 0.0 else 0.0)
-	var held := _auto or _held_btn or Input.is_key_pressed(KEY_SPACE)
+	var held := _auto or _held_btn  # Space is jump now; the Sapu button toggles sweeping
 	if held and _cd <= 0.0 and not UI.modal_open:
 		_sweep()
 	_animate(dt)

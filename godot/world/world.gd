@@ -211,6 +211,7 @@ func _setup_sky() -> void:
 	_sky_mat.sun_curve = 0.12
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32  # ambient comes from a colour; radiance only tints specular, 256 cost a re-render each change
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
@@ -222,6 +223,9 @@ func _setup_sky() -> void:
 	_env.fog_depth_begin = 140.0
 	_env.fog_depth_end = 780.0
 	_env.fog_depth_curve = 1.3
+	if Game.low_end():  # matches the phone camera.far (300)
+		_env.fog_depth_begin = 90.0
+		_env.fog_depth_end = 290.0
 	_env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = _env
@@ -233,6 +237,10 @@ func _setup_sky() -> void:
 	_sun.directional_shadow_max_distance = 70.0
 	_sun.shadow_bias = 0.12
 	_sun.shadow_normal_bias = 2.0
+	if Game.low_end():  # phones: one shadow split over a shorter range, half-size shadow map
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		_sun.directional_shadow_max_distance = 40.0
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	add_child(_sun)
 	_moon = DirectionalLight3D.new()
 	_moon.name = "Bulan"
