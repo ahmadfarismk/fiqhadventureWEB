@@ -87,8 +87,11 @@ window.fqFull = (function () {
 		if (/iPhone|iPod/.test(navigator.userAgent)) return 'iphone';
 		return 'none';
 	}
-	function enter() {
-		try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+	function enter(again) {
+		// refused (the click's permission ran out before Godot's next frame): the very next tap or key goes full screen
+		const retry = () => { const once = () => { document.removeEventListener('pointerup', once, true); document.removeEventListener('keyup', once, true); enter(true); };
+			document.addEventListener('pointerup', once, true); document.addEventListener('keyup', once, true); };
+		try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.catch) r.catch(again ? () => {} : retry); } catch (e) {}
 	}
 	function exit() {
 		try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {}
@@ -160,7 +163,7 @@ window.fqFull = (function () {
 	requestAnimationFrame(frame);
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26396852,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26408716,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
