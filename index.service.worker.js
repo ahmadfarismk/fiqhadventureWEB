@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1796883327|6985566';
+const CACHE_VERSION = '1796884756|5885855';
 /** @type {string} */
 const CACHE_PREFIX = 'Fiqh Adventure: -sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;

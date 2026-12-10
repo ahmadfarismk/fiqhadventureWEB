@@ -158,8 +158,8 @@ window.fqLoadShow = (function () {
 }());
 
 // Soft music for the loading screen. Starts muted (browsers block sound until a tap); the speaker button turns it on.
-// shortcut: no licensed calm track in the project yet, so godot/assets/loading/bgm.mp3 is a placeholder path; while it is
-// missing the button stays hidden. Drop a licensed track there and it just works.
+// godot/assets/loading/bgm.mp3 is the game's `menu` track (docs-web/bgm-plan.md). When the player goes in, the game
+// (autoload/audio_bus.gd) reads pos() and carries the song on from the same spot while this copy fades out.
 window.fqLoadMusic = (function () {
 	const btn = document.getElementById('snd'), a = new Audio();
 	a.loop = true; a.preload = 'none'; a.volume = 0;
@@ -171,10 +171,10 @@ window.fqLoadMusic = (function () {
 	btn.onclick = (e) => { e.stopPropagation(); set(!on); };
 	// probe that the file exists before showing the button (HEAD keeps it cheap; preload stays 'none')
 	fetch('loading/bgm.mp3', { method: 'HEAD' }).then((r) => { if (r.ok) { a.src = 'loading/bgm.mp3'; btn.style.display = 'block'; } }).catch(() => {});
-	return { stop: () => { if (on) ramp(0, 500, () => a.pause()); } };
+	return { stop: () => { if (on) ramp(0, 1500, () => a.pause()); }, pos: () => (on && !a.paused) ? a.currentTime : -1 };
 }());
 
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26438264,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":32637376,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -207,7 +207,7 @@ const engine = new Engine(GODOT_CONFIG);
 			// phones: full screen (no address bar) and keep landscape. Android only; iPhone ignores both, the overlay still asks to rotate.
 			// fqFull (Daniel) also covers webkit-prefixed browsers; then keep landscape where allowed
 			if (fqFull.touch() && fqFull.kind() === 'ok') { fqFull.enter(); try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
-			fqLoadMusic.stop(); fqLoadShow.stop(); load.classList.add('out'); setTimeout(() => load.remove(), 500); document.getElementById('canvas').focus(); };
+			window.fqGo = true; fqLoadMusic.stop(); fqLoadShow.stop(); load.classList.add('out'); setTimeout(() => load.remove(), 500); document.getElementById('canvas').focus(); };
 	}
 }());
 </script>
