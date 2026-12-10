@@ -14,16 +14,28 @@ html, body, #canvas { margin: 0; padding: 0; border: 0; }
 body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: 'Fredoka', 'Nunito', 'Trebuchet MS', system-ui, sans-serif; }
 #canvas { display: block; }
 #canvas:focus { outline: none; }
-#load { position: fixed; inset: 0; z-index: 5; color: #fff; user-select: none; transition: opacity .5s;
+#load { position: fixed; inset: 0; z-index: 5; color: #fff; user-select: none; transition: opacity .5s; overflow: hidden;
   background: radial-gradient(ellipse at 50% 115%, #186A72 0%, #0E1A33 62%); }
 #load.out { opacity: 0; pointer-events: none; }
-#mini { position: absolute; inset: 0; width: 100%; height: 100%; cursor: none; }
-#top { position: absolute; top: 5%; left: 0; right: 0; text-align: center; pointer-events: none; }
-#logo { font-size: clamp(34px, 7vw, 64px); font-weight: 700; letter-spacing: .5px;
-  text-shadow: 0 0 0 #0E1A33, 3px 3px 0 #0E1A33, -3px 3px 0 #0E1A33, 3px -3px 0 #0E1A33, -3px -3px 0 #0E1A33, 0 7px 0 rgba(0,0,0,.35); }
-#pill { display: inline-block; margin-top: 6px; padding: 4px 18px; border-radius: 22px; background: #E0A03C; color: #0E1A33; font-weight: 700; font-size: 20px; border: 2px solid #ffd88a; }
-#hint { margin-top: 14px; font-size: 16px; opacity: .85; }
-#score { position: absolute; top: 14px; right: 18px; padding: 6px 14px; border-radius: 22px; background: rgba(14,26,51,.86); border: 2px solid rgba(255,255,255,.22); font-size: 16px; pointer-events: none; }
+/* slideshow: two layers swap; Ken Burns runs as a CSS animation so it keeps moving while the engine busies the main thread */
+.slide { position: absolute; inset: -2%; background: center / cover no-repeat; opacity: 0; transition: opacity 1.6s ease-in-out; will-change: transform, opacity; }
+.slide.on { opacity: 1; }
+.slide.kb { animation: kb 9s linear forwards; }
+@keyframes kb { from { transform: scale(var(--s0, 1.02)) translate(0, 0); } to { transform: scale(var(--s1, 1.14)) translate(var(--dx, 0), var(--dy, 0)); } }
+#shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(14,26,51,.55) 0%, rgba(14,26,51,0) 22%, rgba(14,26,51,0) 55%, rgba(14,26,51,.85) 100%); }
+#top { position: absolute; top: 4%; left: 4%; pointer-events: none; }
+#logo { font-size: clamp(26px, 4.6vw, 52px); font-weight: 700; letter-spacing: .5px; line-height: 1;
+  text-shadow: 3px 3px 0 #0E1A33, -3px 3px 0 #0E1A33, 3px -3px 0 #0E1A33, -3px -3px 0 #0E1A33, 0 7px 0 rgba(0,0,0,.35); }
+#pill { display: inline-block; margin-top: 6px; padding: 3px 16px; border-radius: 22px; background: #E0A03C; color: #0E1A33; font-weight: 700; font-size: clamp(14px, 1.8vw, 20px); border: 2px solid #ffd88a; }
+#cap { position: absolute; left: 4%; bottom: calc(6% + 150px); max-width: min(560px, 70vw); pointer-events: none; transition: opacity .6s; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+#cap.hide { opacity: 0; }
+#place { font-size: clamp(18px, 2.4vw, 26px); font-weight: 700; color: #ffd88a; }
+#tip { margin-top: 4px; font-size: clamp(14px, 1.7vw, 18px); line-height: 1.3; }
+#snd { position: absolute; top: 14px; right: 18px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+  background: rgba(14,26,51,.7); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; display: none; }
+#snd:active { transform: scale(.92); }
+@media (max-height: 460px) { #cap { bottom: calc(4% + 156px); } #bottom { bottom: 4%; } }
 #bottom { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 #bar { width: min(460px, 76vw); height: 22px; border-radius: 14px; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.25); overflow: hidden; }
 #fill { height: 100%; width: 0%; border-radius: 12px; background: linear-gradient(#f2bd63, #E0A03C); transition: width .25s; }
@@ -49,13 +61,14 @@ $GODOT_HEAD_INCLUDE
 
 <div id="rotate"><div class="ph"></div><div>Pusingkan telefon kamu<br>untuk bermain</div></div>
 <div id="load">
-  <canvas id="mini"></canvas>
+  <div class="slide"></div><div class="slide"></div>
+  <div id="shade"></div>
   <div id="top">
     <div id="logo">Fiqh Adventure</div>
     <div id="pill">Dunia UPKK</div>
-    <div id="hint">Sementara menunggu, tangkap pelita dengan bakul!</div>
   </div>
-  <div id="score">Pelita: 0</div>
+  <button id="snd" aria-label="Muzik">&#128263;</button>
+  <div id="cap"><div id="place"></div><div id="tip"></div></div>
   <div id="bottom">
     <div id="bar"><div id="fill"></div></div>
     <div id="msg">Memuatkan kampung... 0%</div>
@@ -99,65 +112,60 @@ window.fqFull = (function () {
 </script>
 <script src="$GODOT_URL"></script>
 <script>
-// Loading-screen minigame: catch falling lanterns. Score only, no rewards, nothing carried into the game.
-(function () {
-	const cv = document.getElementById('mini'), g = cv.getContext('2d'), scoreEl = document.getElementById('score');
-	let W = 0, H = 0, dpr = 1, x = 0.5, keys = {}, items = [], sparks = [], score = 0, t0 = performance.now(), spawn = 0, stars = [];
-	function size() {
-		dpr = Math.min(window.devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
-		cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-		stars = Array.from({ length: 60 }, (_, i) => [((i * 97) % 101) / 101 * W, ((i * 53) % 89) / 89 * H * 0.6, (i % 3) + 1]);
+// Loading slideshow. Pictures live in godot/assets/loading/ (copied beside index.html on export by addons/web_loading).
+// To swap art: drop a new bgN.webp there (1280x720, webp). Tips are gameplay only (red line 7: no rulings here).
+window.fqLoadShow = (function () {
+	const SLIDES = [  // a slot whose picture is missing is skipped, so bg6/bg7 can wait for real art
+		{ img: 'bg1.webp', place: 'Jalan Kampung', tip: 'Jalan dengan WASD atau kayu bedik. Tahan Shift untuk berlari, Space untuk melompat.', o: '50% 60%', dx: '-1.5%', dy: '0%' },
+		{ img: 'bg2.webp', place: 'Masjid Kampung Sah', tip: 'Ikut kompas di atas skrin. Ia tunjuk jalan ke tempat seterusnya.', o: '75% 55%', dx: '1%', dy: '-1%' },
+		{ img: 'bg3.webp', place: 'Sekolah KAFA', tip: 'Masuk kelas untuk belajar dan kumpul Kad Ilmu.', o: '20% 70%', dx: '1.5%', dy: '0%' },
+		{ img: 'bg4.webp', place: 'Pasar Kampung', tip: 'Tekan P untuk buka Telefon. App Kerja memberi kamu tugas dan syiling.', o: '60% 65%', dx: '-1%', dy: '-1%' },
+		{ img: 'bg5.webp', place: 'Tasik dan Jeti', tip: 'Tekan M untuk buka Peta dan lihat di mana kamu berada.', o: '45% 50%', dx: '0%', dy: '1%' },
+		{ img: 'bg6.webp', place: 'Padang', tip: 'Dekati orang atau barang, kemudian tekan E untuk bercakap atau gunakannya.', o: '30% 55%', dx: '1%', dy: '0%' },
+		{ img: 'bg7.webp', place: 'Kampung Waktu Malam', tip: 'Main Bersama: kawan boleh masuk ke bilik yang sama dan meneroka kampung dengan kamu.', o: '55% 45%', dx: '-1%', dy: '1%' },
+	];
+	const HOLD = 7000, layers = document.querySelectorAll('#load .slide'), cap = document.getElementById('cap'),
+		place = document.getElementById('place'), tip = document.getElementById('tip');
+	let i = -1, top = 0, timer = 0, ok = {};
+	// lazy: a picture is fetched only just before its turn; one that fails to load is skipped
+	function pre(n, cb) { const s = SLIDES[n], im = new Image();
+		im.onload = () => { ok[n] = true; cb && cb(true); }; im.onerror = () => { ok[n] = false; cb && cb(false); }; im.src = 'loading/' + s.img; }
+	function show(n) {
+		const s = SLIDES[n], el = layers[top = 1 - top], old = layers[1 - top];
+		el.classList.remove('kb', 'on'); void el.offsetWidth;  // restart the animation
+		el.style.backgroundImage = 'url(loading/' + s.img + ')'; el.style.transformOrigin = s.o;
+		el.style.setProperty('--dx', s.dx); el.style.setProperty('--dy', s.dy);
+		el.style.setProperty('--s0', n % 2 ? '1.14' : '1.02'); el.style.setProperty('--s1', n % 2 ? '1.02' : '1.14');  // alternate zoom in / out
+		el.classList.add('kb', 'on'); old.classList.remove('on');
+		cap.classList.add('hide');
+		setTimeout(() => { place.textContent = s.place; tip.textContent = s.tip; cap.classList.remove('hide'); }, 600);
+		i = n;
 	}
-	size(); window.addEventListener('resize', size);
-	const setX = (cx) => { x = Math.min(0.95, Math.max(0.05, cx / W)); };
-	cv.addEventListener('pointermove', (e) => setX(e.clientX));
-	cv.addEventListener('pointerdown', (e) => setX(e.clientX));
-	window.addEventListener('keydown', (e) => { keys[e.key] = true; });
-	window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+	function next(tries) {
+		if (tries >= SLIDES.length) return;  // nothing loads (art missing): keep the plain gradient
+		const n = (i + 1) % SLIDES.length;
+		const go = (good) => { if (good) { show(n); timer = setTimeout(() => next(0), HOLD); } else { i = n; next(tries + 1); } };
+		if (n in ok) go(ok[n]); else pre(n, go);
+	}
+	next(0);
+	return { stop: () => clearTimeout(timer) };
+}());
 
-	function lantern(px, py, s, glow) {
-		g.save(); g.translate(px, py); g.scale(s, s);
-		const grd = g.createRadialGradient(0, 0, 2, 0, 0, 34); grd.addColorStop(0, `rgba(255,214,120,${0.55 * glow})`); grd.addColorStop(1, 'rgba(255,214,120,0)');
-		g.fillStyle = grd; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill();
-		g.fillStyle = '#a8752a'; g.fillRect(-9, -16, 18, 5); g.fillRect(-9, 11, 18, 5);
-		g.fillStyle = '#ffd88a'; g.beginPath(); g.roundRect(-8, -11, 16, 22, 6); g.fill();
-		g.fillStyle = '#E0A03C'; g.fillRect(-1.5, -9, 3, 18);
-		g.strokeStyle = '#a8752a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -16); g.lineTo(0, -22); g.stroke();
-		g.restore();
-	}
-	function basket(px, py) {
-		g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(px, py + 30, 54, 8, 0, 0, 7); g.fill();
-		g.fillStyle = '#c98a4b'; g.beginPath(); g.moveTo(px - 52, py - 4); g.lineTo(px + 52, py - 4); g.lineTo(px + 40, py + 26); g.lineTo(px - 40, py + 26); g.closePath(); g.fill();
-		g.strokeStyle = '#8a5a2b'; g.lineWidth = 3;
-		for (let i = -36; i <= 36; i += 12) { g.beginPath(); g.moveTo(px + i, py - 4); g.lineTo(px + i * 0.78, py + 26); g.stroke(); }
-		g.fillStyle = '#8a5a2b'; g.beginPath(); g.roundRect(px - 56, py - 10, 112, 9, 5); g.fill();
-	}
-	function frame(now) {
-		if (!cv.isConnected) return;
-		const dt = Math.min(0.05, (now - (frame.last || now)) / 1000); frame.last = now;
-		const el = (now - t0) / 1000;
-		if (keys.ArrowLeft || keys.a || keys.A) x = Math.max(0.05, x - dt * 0.9);
-		if (keys.ArrowRight || keys.d || keys.D) x = Math.min(0.95, x + dt * 0.9);
-		spawn -= dt;
-		if (spawn <= 0) { spawn = Math.max(0.45, 1.1 - el * 0.01); items.push({ x: 0.08 + ((items.length * 0.37 + el * 0.61) % 0.84), y: -30, v: 90 + Math.min(120, el * 2.5), w: (el * 3) % 6.28 }); }
-		g.clearRect(0, 0, W, H);
-		for (const s of stars) { g.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * Math.sin(now / 700 + s[0])})`; g.fillRect(s[0], s[1], s[2], s[2]); }
-		// kampung silhouette
-		g.fillStyle = '#0a1426';
-		for (let i = 0; i < 7; i++) { const hx = (i + 0.5) * W / 7, hw = 60 + (i % 3) * 14; g.beginPath(); g.moveTo(hx - hw / 2, H); g.lineTo(hx - hw / 2, H - 70); g.lineTo(hx, H - 110 - (i % 2) * 16); g.lineTo(hx + hw / 2, H - 70); g.lineTo(hx + hw / 2, H); g.fill(); }
-		const bx = x * W, by = H * 0.6;
-		for (let i = items.length - 1; i >= 0; i--) {
-			const it = items[i]; it.y += it.v * dt; it.w += dt * 2;
-			const px = it.x * W + Math.sin(it.w) * 14;
-			if (it.y > by - 16 && it.y < by + 10 && Math.abs(px - bx) < 52) { score++; scoreEl.textContent = 'Pelita: ' + score; for (let k = 0; k < 8; k++) sparks.push({ x: px, y: by - 10, vx: Math.cos(k) * 90, vy: -60 - Math.sin(k) * 60, l: 0.6 }); items.splice(i, 1); continue; }
-			if (it.y > H + 30) { items.splice(i, 1); continue; }
-			lantern(px, it.y, 1, 1);
-		}
-		for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.l -= dt; if (s.l <= 0) { sparks.splice(i, 1); continue; } s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 220 * dt; g.fillStyle = `rgba(255,216,138,${s.l / 0.6})`; g.beginPath(); g.arc(s.x, s.y, 3, 0, 7); g.fill(); }
-		basket(bx, by);
-		requestAnimationFrame(frame);
-	}
-	requestAnimationFrame(frame);
+// Soft music for the loading screen. Starts muted (browsers block sound until a tap); the speaker button turns it on.
+// shortcut: no licensed calm track in the project yet, so godot/assets/loading/bgm.mp3 is a placeholder path; while it is
+// missing the button stays hidden. Drop a licensed track there and it just works.
+window.fqLoadMusic = (function () {
+	const btn = document.getElementById('snd'), a = new Audio();
+	a.loop = true; a.preload = 'none'; a.volume = 0;
+	let on = false, fade = 0;
+	function ramp(to, ms, done) { clearInterval(fade); const step = (to - a.volume) / (ms / 50);
+		fade = setInterval(() => { const v = a.volume + step; if ((step >= 0 && v >= to) || (step < 0 && v <= to)) { a.volume = to; clearInterval(fade); done && done(); } else a.volume = v; }, 50); }
+	function set(v) { on = v; btn.innerHTML = on ? '&#128266;' : '&#128263;'; btn.setAttribute('aria-pressed', on);
+		if (on) { a.play().then(() => ramp(0.35, 1200)).catch(() => set(false)); } else ramp(0, 400, () => a.pause()); }
+	btn.onclick = (e) => { e.stopPropagation(); set(!on); };
+	// probe that the file exists before showing the button (HEAD keeps it cheap; preload stays 'none')
+	fetch('loading/bgm.mp3', { method: 'HEAD' }).then((r) => { if (r.ok) { a.src = 'loading/bgm.mp3'; btn.style.display = 'block'; } }).catch(() => {});
+	return { stop: () => { if (on) ramp(0, 500, () => a.pause()); } };
 }());
 
 const GODOT_CONFIG = $GODOT_CONFIG;
@@ -193,7 +201,7 @@ const engine = new Engine(GODOT_CONFIG);
 			// phones: full screen (no address bar) and keep landscape. Android only; iPhone ignores both, the overlay still asks to rotate.
 			// fqFull (Daniel) also covers webkit-prefixed browsers; then keep landscape where allowed
 			if (fqFull.touch() && fqFull.kind() === 'ok') { fqFull.enter(); try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
-			load.classList.add('out'); setTimeout(() => load.remove(), 500); document.getElementById('canvas').focus(); };
+			fqLoadMusic.stop(); fqLoadShow.stop(); load.classList.add('out'); setTimeout(() => load.remove(), 500); document.getElementById('canvas').focus(); };
 	}
 }());
 </script>
