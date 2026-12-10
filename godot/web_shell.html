@@ -18,10 +18,8 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
   background: radial-gradient(ellipse at 50% 115%, #186A72 0%, #0E1A33 62%); }
 #load.out { opacity: 0; pointer-events: none; }
 /* slideshow: two layers swap; Ken Burns runs as a CSS animation so it keeps moving while the engine busies the main thread */
-.slide { position: absolute; inset: -2%; background: center / cover no-repeat; opacity: 0; transition: opacity 1.6s ease-in-out; will-change: transform, opacity; }
+.slide { position: absolute; inset: -2%; background: center / cover no-repeat; opacity: 0; transition: opacity 1.6s ease-in-out; will-change: transform, opacity; backface-visibility: hidden; }
 .slide.on { opacity: 1; }
-.slide.kb { animation: kb 9s linear forwards; }
-@keyframes kb { from { transform: scale(var(--s0, 1.02)) translate(0, 0); } to { transform: scale(var(--s1, 1.14)) translate(var(--dx, 0), var(--dy, 0)); } }
 #shade { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to bottom, rgba(14,26,51,.55) 0%, rgba(14,26,51,0) 22%, rgba(14,26,51,0) 55%, rgba(14,26,51,.85) 100%); }
 #top { position: absolute; top: 4%; left: 4%; pointer-events: none; }
@@ -132,11 +130,15 @@ window.fqLoadShow = (function () {
 		im.onload = () => { ok[n] = true; cb && cb(true); }; im.onerror = () => { ok[n] = false; cb && cb(false); }; im.src = 'loading/' + s.img; }
 	function show(n) {
 		const s = SLIDES[n], el = layers[top = 1 - top], old = layers[1 - top];
-		el.classList.remove('kb', 'on'); void el.offsetWidth;  // restart the animation
+		el.classList.remove('on');
 		el.style.backgroundImage = 'url(loading/' + s.img + ')'; el.style.transformOrigin = s.o;
-		el.style.setProperty('--dx', s.dx); el.style.setProperty('--dy', s.dy);
-		el.style.setProperty('--s0', n % 2 ? '1.14' : '1.02'); el.style.setProperty('--s1', n % 2 ? '1.02' : '1.14');  // alternate zoom in / out
-		el.classList.add('kb', 'on'); old.classList.remove('on');
+		// Web Animations with plain numbers run on the GPU compositor, so the zoom stays smooth while the engine
+		// blocks the main thread (CSS keyframes with var() fell back to the main thread and stuttered)
+		const a = n % 2 ? 1.14 : 1.02, b = n % 2 ? 1.02 : 1.14;  // alternate zoom in / out
+		if (el.kb) el.kb.cancel();
+		el.kb = el.animate([{ transform: 'translate3d(0,0,0) scale(' + a + ')' },
+			{ transform: 'translate3d(' + s.dx + ',' + s.dy + ',0) scale(' + b + ')' }], { duration: 9000, easing: 'linear', fill: 'forwards' });
+		el.classList.add('on'); old.classList.remove('on');
 		cap.classList.add('hide');
 		setTimeout(() => { place.textContent = s.place; tip.textContent = s.tip; cap.classList.remove('hide'); }, 600);
 		i = n;
