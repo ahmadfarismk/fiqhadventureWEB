@@ -57,7 +57,7 @@ func setup() -> void:
 	_chip = UI.chip("", "gold")
 	_wrap.add_child(_chip)
 	UI.root.add_child(_wrap)
-	var poly := PackedVector2Array([Vector2(0, 0.45), Vector2(0.45, 0), Vector2(0.45, -0.22), Vector2(0, 0.23), Vector2(-0.45, -0.22), Vector2(-0.45, 0)])
+	var poly := PackedVector2Array([Vector2(0, 0.5), Vector2(0.55, -0.05), Vector2(0.55, -0.42), Vector2(0, 0.08), Vector2(-0.55, -0.42), Vector2(-0.55, -0.05)])
 	var verts := PackedVector3Array()
 	for i in Geometry2D.triangulate_polygon(poly):
 		verts.append(Vector3(poly[i].x, 0, poly[i].y))
@@ -175,9 +175,9 @@ func _update_trail(path: PackedVector2Array) -> void:
 		if mi.visible:
 			var p := _along(path, d)
 			var q := _along(path, d + 0.6)
-			mi.position = Vector3(p.x, Game.world.ground_at(p.x, p.y) + 0.1, p.y)
+			mi.position = Vector3(p.x, Game.world.ground_at(p.x, p.y) + 0.22, p.y)  # above asphalt (0.07) and kerbs (0.16): lower ones hid on roads
 			mi.rotation.y = atan2(q.x - p.x, q.y - p.y)
-			mi.scale = Vector3.ONE * 1.5 * (1.0 - absf(d - (1.2 + TRAIL_GAP * TRAIL_N / 2.0)) / (TRAIL_GAP * TRAIL_N))  # fade in and out by size
+			mi.scale = Vector3.ONE * 1.9 * (1.0 - absf(d - (1.2 + TRAIL_GAP * TRAIL_N / 2.0)) / (TRAIL_GAP * TRAIL_N))  # fade in and out by size
 
 
 # ---------------------------------------------------------------- pathfinding

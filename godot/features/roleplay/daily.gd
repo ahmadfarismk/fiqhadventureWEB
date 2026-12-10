@@ -18,6 +18,7 @@ var order := 20
 var D: Dictionary
 const LOGIN_AMOUNTS := [5, 5, 10, 10, 15, 15, 30]
 var _login_busy := false
+var _chip: PanelContainer   # "Harian 1/3 · <next task>" under the objective chip; tap = Misi Hari Ini
 
 const WHERE := {"kelas": "di Sekolah KAFA", "ceramah": "di Sekolah KAFA (kelas)", "jeti": "di Sekolah KAFA (kelas)",
 	"kerja": "ambil kerja di Papan Kerja", "kuiz": "di Perpustakaan", "kelas_any": "di Sekolah KAFA"}
@@ -36,6 +37,44 @@ func setup() -> void:
 	Game.telefon.register({"id": "harian", "label": "Harian", "icon": "harian", "open": open})
 	Game.telefon.register({"id": "ganjaran", "label": "Ganjaran", "icon": "harian", "open": open_login})
 	Bus.on("game_start", _login_auto)
+	_chip = UI.chip("", "teal")
+	_chip.visible = false
+	_chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_chip.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+			var g: Node = RP.reg.get("guide")
+			if g != null:
+				g.open_today()
+			else:
+				open())
+	UI.add_to("top_center", _chip)
+	Bus.on("game_start", _refresh_chip)
+	Bus.on("state_daily", _refresh_chip)
+
+
+## Daily objective line (Danial, Dec 10): always on screen, story or free roam, so kids see today's tasks without the phone.
+## shortcut: refreshes on progress and game start only, so a session left open past midnight shows yesterday's tasks until the next progress.
+func _refresh_chip(_e = null) -> void:
+	if not Game.started:
+		return
+	var d := ensure()
+	var list := for_day(str(d["date"]))
+	var paid := 0
+	var next := {}
+	for o: Dictionary in list:
+		if d["paid"].get(o["id"], false):
+			paid += 1
+		elif next.is_empty():
+			next = o
+	if next.is_empty():
+		_chip.visible = false
+		return
+	var txt := "Harian %d/%d · %s" % [paid, list.size(), str(next["label"]).left(38)]
+	if int(next["need"]) > 1:
+		txt += " (%d/%d)" % [int(d["done"].get(next["id"], 0)), int(next["need"])]
+	UI.chip_set(_chip, txt)
+	_chip.visible = true
 
 
 ## MYT date key "YYYY-MM-DD".
