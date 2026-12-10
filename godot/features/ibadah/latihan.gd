@@ -98,6 +98,12 @@ func _spec(kind: String) -> Dictionary:
 # ---------------------------------------------------------------- the activity
 
 func run(kind: String) -> void:
+	AudioBus.hold("latihan", "kelas")
+	await _run(kind)
+	AudioBus.release("latihan")
+
+
+func _run(kind: String) -> void:
 	var spec := _spec(kind)
 	if spec.is_empty():
 		return

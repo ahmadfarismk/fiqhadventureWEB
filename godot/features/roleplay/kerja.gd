@@ -128,6 +128,7 @@ func begin(job: String, helper: Object, title: String, hint: String) -> void:
 	active = {"job": job, "t0": Time.get_ticks_msec()}
 	_game = helper
 	_make_hud(title, hint)
+	AudioBus.hold("kerja", "kerja")
 	Bus.emit_event("kerja_mula", {"job": job})
 
 
@@ -191,6 +192,7 @@ func _end_shift() -> void:
 		_game.stop()
 	_game = null
 	active = {}
+	AudioBus.release("kerja")
 	if _hud:
 		_hud.queue_free()
 		_hud = null

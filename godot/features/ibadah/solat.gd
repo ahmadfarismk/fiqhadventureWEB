@@ -191,10 +191,12 @@ func _play_azan() -> void:
 	_azan_player.stream = stream
 	_azan_player.volume_db = -6.0
 	_azan_player.play()
+	AudioBus.hold("azan", "")  # no music during the azan
 	_azan_tween = create_tween()
 	_azan_tween.tween_interval(AZAN_SECONDS - AZAN_FADE)
 	_azan_tween.tween_property(_azan_player, "volume_db", -60.0, AZAN_FADE)
 	_azan_tween.tween_callback(_azan_player.stop)
+	_azan_tween.tween_callback(AudioBus.release.bind("azan"))
 
 
 func _on_tamat(d: Dictionary) -> void:
