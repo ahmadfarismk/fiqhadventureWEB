@@ -203,10 +203,20 @@ func _animate(dt: float) -> void:
 func _mark_last() -> void:
 	for l: Dictionary in _leaves:
 		if l["state"] == 0 and not l.has("mark"):
-			var m := RP.label3d("▼", 0.01)
-			m.modulate = Color("E0A03C")
-			m.no_depth_test = true  # must show through benches and planters
-			m.position = (l["node"] as Node3D).position + Vector3(0, 1.0, 0)
+			# A small down-pointing cone, not a "▼" label: no game font has that glyph and the web build drew a box.
+			var m := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.16
+			cone.bottom_radius = 0.0
+			cone.height = 0.28
+			cone.radial_segments = 8
+			cone.rings = 1
+			m.mesh = cone
+			var mat := preload("res://world/batch.gd").lit(Color("E0A03C"))
+			mat.emission = Color("E0A03C") * 0.6  # values only, so it keeps the shared lit shader
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.position = (l["node"] as Node3D).position + Vector3(0, 1.2, 0)
 			_root.add_child(m)
 			l["mark"] = m
 

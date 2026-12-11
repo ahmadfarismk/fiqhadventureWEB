@@ -155,6 +155,11 @@ static func _weight(path: String, w: int) -> FontVariation:
 
 
 static func add_bold(t: Theme) -> void:
+	# The web build has no system fonts to fall back on, so a glyph missing from Fredoka (≈, √) drew as a box there.
+	var fred: FontFile = load("res://assets/fonts/Fredoka.ttf")
+	var nun: FontFile = load("res://assets/fonts/Nunito.ttf")
+	if fred and nun and fred.fallbacks.is_empty():
+		fred.fallbacks = [nun]
 	var body := _weight("res://assets/fonts/Nunito.ttf", 600)
 	var bold := _weight("res://assets/fonts/Nunito.ttf", 800)
 	var display := _weight("res://assets/fonts/Fredoka.ttf", 600)

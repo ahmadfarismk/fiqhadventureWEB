@@ -30,7 +30,7 @@ func setup() -> void:
 	for l: Dictionary in Data.table("ibadah_kelas").get("LESSONS", []):
 		_lessons[str(l["id"])] = l
 	Bus.on("kelas_selesai", _on_kelas_selesai)
-	var o := {"id": "latihan", "label": "Latihan", "icon": C.icon("app_latihan"), "order": 22, "on_click": open, "open": open}
+	var o := {"id": "latihan", "label": "Latihan", "icon": C.icon("app_latihan") if C.icon("app_latihan") != "" else "latihan", "order": 22, "on_click": open, "open": open}
 	if not C.register_app(o):
 		UI.dock("bottom_right", o)
 
