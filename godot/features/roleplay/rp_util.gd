@@ -162,9 +162,9 @@ static func sign_post(at: Vector2, text: String, colour: Color, h := 1.6) -> Nod
 
 # ------------------------------------------------------------------ icons (the font has no emoji)
 
-## App icon: a String key (res://assets/img/<key>.webp) or a generated one: telefon | harian | tetapan.
+## App icon: a String key (res://assets/img/<key>.webp) or a generated one: telefon | harian | tetapan | latihan.
 static func icon(key: String) -> Texture2D:
-	if key in ["telefon", "harian", "tetapan"]:
+	if key in ["telefon", "harian", "tetapan", "latihan"]:
 		return _gen_icon(key)
 	var own := "res://assets/roleplay/%s.png" % key      # static copies: some app_*.webp fail to import (valid=false)
 	if ResourceLoader.exists(own):
@@ -190,7 +190,7 @@ static func _gen_icon(kind: String) -> Texture2D:
 		return _icons[kind]
 	const S := 96
 	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
-	var bg: Color = {"telefon": NAVY, "harian": TEAL, "tetapan": Color("5B6B84")}[kind]
+	var bg: Color = {"telefon": NAVY, "harian": TEAL, "tetapan": Color("5B6B84"), "latihan": Color("C9772E")}[kind]
 	for y in S:
 		for x in S:
 			var dx := maxf(absf(x - 47.5) - 28.0, 0.0)
@@ -216,6 +216,14 @@ static func _gen_icon(kind: String) -> Texture2D:
 					var teeth := absf(ang - TAU / 16.0) < 0.28
 					if (d.length() < 22.0 and d.length() > 9.0) or (teeth and d.length() < 31.0 and d.length() > 18.0):
 						img.set_pixel(x, y, CREAM)
+		"latihan":   # worksheet: three lines, each with a tick box (no app_latihan art yet)
+			img.fill_rect(Rect2i(24, 16, 48, 64), CREAM)
+			for r in 3:
+				var y0 := 26 + r * 17
+				img.fill_rect(Rect2i(31, y0, 10, 10), TEAL)
+				img.fill_rect(Rect2i(46, y0 + 3, 20, 4), NAVY.lightened(0.35))
+				if r < 2:
+					img.fill_rect(Rect2i(33, y0 + 2, 6, 6), CREAM)
 	var t := ImageTexture.create_from_image(img)
 	_icons[kind] = t
 	return t

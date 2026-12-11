@@ -175,7 +175,7 @@ static func bed(b: Batch, x: float, y0: float, z: float, blanket: Color) -> void
 
 ## sign board with text (not Arabic), faces direction `yaw` (0 = +z / south)
 static func signboard(W, text: String, pos: Vector3, yaw: float, w := 3.0, bg := TEAL, fg := Color.WHITE) -> void:
-	W.solid.box(pos, Vector3(w, 0.7, 0.1), c(bg), false, yaw)
+	W.solid.box(pos, Vector3(w, 0.7, 0.1), c(bg), true, yaw)  # collides so the camera arm stops in front of it instead of filling the screen with it
 	W.solid.box(pos, Vector3(w + 0.16, 0.78, 0.07), c(0xf4efe4), false, yaw)
 	var l := Label3D.new()
 	l.text = text

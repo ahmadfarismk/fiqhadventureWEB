@@ -35,28 +35,28 @@
   {"id": 1, "hari": "Isnin", "title": "Pagi Pertama", "mata": 20, "mula": ["ct_1_01"], "objectives": [
    {"id": "wuduk", "text": "Ambil wuduk di Tempat Wuduk", "type": "event", "event": "wuduk_sah", "at": "door:wuduk", "scene_done": "b1_wuduk_sah"},
    {"id": "kawan", "text": "Jumpa Aisyah di jalan ke sekolah", "type": "talk", "npc": "aisyah", "at": [58, 22], "lines": "b1_kawan"},
-   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["silibus_hadas", "d1_kelas_hadas_besar"]}, "at": "door:sekolah", "scene_done": "b1_kelas"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["silibus_hadas", "d1_kelas_hadas_besar"]}, "at": "kelasPapan", "scene_done": "b1_kelas"},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil", "lines": "ct_1_07"}]},
   {"id": 2, "hari": "Selasa", "title": "Kawan dan Kerja", "mata": 20, "mula": ["ct_2_01"], "objectives": [
    {"id": "karim", "text": "Jumpa Pak Long Karim di Papan Kerja", "type": "talk", "npc": "karim", "at": "sapuStesen", "lines": "b2_karim"},
    {"id": "sapu", "text": "Siapkan syif Tukang Sapu", "type": "event", "event": "kerja_selesai", "match": {"job": ["sapu"]}, "at": "sapuStesen", "scene_done": "b2_sapu"},
-   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d1_kelas_baligh", "d2_kelas_solat_fardhu"]}, "at": "door:sekolah", "scene_done": "b2_kelas"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d1_kelas_baligh", "d2_kelas_solat_fardhu"]}, "at": "kelasPapan", "scene_done": "b2_kelas"},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
   {"id": 3, "hari": "Rabu", "title": "Pakaian Kemas", "mata": 20, "mula": ["ct_3_01"], "objectives": [
    {"id": "kedai", "text": "Pergi ke Kedai Baju", "type": "talk", "npc": "faiz", "at": "kedaiKaunter", "lines": "b3_kedai"},
-   {"id": "ceramah", "text": "Dengar ceramah di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d1_ceramah_aurat"]}, "at": "door:sekolah", "scene_start": "", "scene_done": ""},
+   {"id": "ceramah", "text": "Dengar ceramah di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d1_ceramah_aurat"]}, "at": "kelasPapan", "scene_start": "", "scene_done": ""},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
   {"id": 4, "hari": "Khamis", "title": "Perpustakaan", "mata": 25, "mula": ["ct_4_01"], "objectives": [
    {"id": "sofia", "text": "Tolong Kak Sofia di Perpustakaan", "type": "talk", "npc": "sofia", "at": "pustakaKaunter", "lines": "b4_sofia"},
-   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d2_kelas_puasa", "silibus_kamus"]}, "at": "door:sekolah"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d2_kelas_puasa", "silibus_kamus"]}, "at": "kelasPapan"},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
   {"id": 5, "hari": "Jumaat", "title": "Jumaat dan Jemaah", "mata": 25, "mula": ["ct_5_01"], "objectives": [
-   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["silibus_jumaat", "silibus_berjemaah"]}, "at": "door:sekolah", "scene_done": "b5_hafiz"},
+   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["silibus_jumaat", "silibus_berjemaah"]}, "at": "kelasPapan", "scene_done": "b5_hafiz"},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil"}]},
   {"id": 6, "hari": "Sabtu", "title": "Cerita di Jeti", "mata": 25, "mula": ["ct_6_01"], "objectives": [
    {"id": "hamid", "text": "Dengar cerita Pak Hamid di Tasik", "type": "talk", "npc": "hamid", "at": [-86, 56], "lines": "b6_hamid"},
    {"id": "faiz", "text": "Dengar cerita Encik Faiz", "type": "talk", "npc": "encik_faiz", "at": [-86, 68], "lines": "b6_faiz"},
-   {"id": "ceramah", "text": "Dengar ceramah musafir", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d2_ceramah_musafir", "silibus_jama", "silibus_qasar"]}, "at": "door:sekolah", "scene_done": ""},
+   {"id": "ceramah", "text": "Dengar ceramah musafir", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["d2_ceramah_musafir", "silibus_jama", "silibus_qasar"]}, "at": "kelasPapan", "scene_done": ""},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil", "lines": "ct_6_05"}]},
   {"id": 7, "hari": "Ahad", "title": "Hari Ilmu", "mata": 30, "mula": ["ct_7_01"], "objectives": [
    {"id": "abah", "text": "Sambut Abah di rumah", "type": "talk", "npc": "abah", "at": "door:rumahSaya", "lines": "b7_abah"},

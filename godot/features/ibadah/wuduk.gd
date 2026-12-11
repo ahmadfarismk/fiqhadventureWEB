@@ -37,7 +37,7 @@ const SHOT := {
 	"TANGAN": [[0.95, 2.6, 0.15, -1.3], [0.95, 2.6, 0.15, 1.3]],
 	"KEPALA": [1.2, 2.4, 0.2, 1.3],
 	"KAKI": [[1.1, 3.0, 0.3, -1.3], [1.1, 3.0, 0.3, 1.3]],
-	"TERTIB": [1.1, 3.2, 0.2, 1.3],
+	"TERTIB": [1.1, 2.5, 0.2, 1.3],  # 3.2 m put the camera inside the pavilion post at the middle tap
 }
 ## Gesture hint texts (positions on the body; "siku" and "buku lali" are words from the book's own subtitles).
 const GESTURE := {
@@ -123,6 +123,12 @@ func setup() -> void:
 		var at := Vector2(t["stand"].x, t["stand"].z)
 		Game.interact.add({"id": "wuduk_paip_%d" % i, "at": at, "radius": 1.7, "label": "Ambil wuduk",
 			"on_use": func(): await _run(t)})
+	# The story and azan ring sits at the pavilion door, ~2.5 m from the taps and behind the foot ledge, so E there did
+	# nothing. Let the door start wuduk too (it walks the child to the middle tap).
+	if not _taps.is_empty() and Map.PLACES.has("wuduk"):
+		var mid: Dictionary = _taps[_taps.size() / 2]
+		Game.interact.add({"id": "wuduk_pintu", "at": Map.PLACES["wuduk"]["door"], "radius": 1.8, "label": "Ambil wuduk",
+			"on_use": func(): await _run(mid)})
 	if "--ibadah-test" in OS.get_cmdline_user_args():
 		var t := preload("res://features/ibadah/ibadah_selftest.gd").new()
 		add_child(t)

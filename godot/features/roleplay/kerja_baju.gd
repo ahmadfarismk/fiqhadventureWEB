@@ -304,10 +304,10 @@ func _refresh(eq: Dictionary, frame: String, body: Control) -> void:
 		c.queue_free()
 	for z: Dictionary in W["ZONES"][frame]:
 		var ok: bool = j["covered"].get(z["id"], "") == "ok"
-		zones.add_child(RP.tag(("✓ " if ok else "· ") + str(z["label"]), ok))
+		zones.add_child(RP.tag(("√ " if ok else "· ") + str(z["label"]), ok))
 	for p: Dictionary in W["PROPERTIES"]:
 		var ok2: bool = not j["unmet"].has(p["id"])
-		props.add_child(RP.tag(("✓ " if ok2 else "· ") + str(p["label"]), ok2))
+		props.add_child(RP.tag(("√ " if ok2 else "· ") + str(p["label"]), ok2))
 	var msg := body.get_node("Msg") as Label
 	msg.text = str(j["message"])
 	(body.get_meta("go") as Button).disabled = not j["done"]

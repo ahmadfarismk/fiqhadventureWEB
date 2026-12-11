@@ -205,11 +205,23 @@ func _play_round(bab_id: String) -> void:
 	C.clear(body)
 	AudioBus.sfx("kad")
 	body.add_child(C.label(str(bab["nama"]), "LabelBold"))
-	var stars := Label.new()
-	stars.text = "★".repeat(res["bintang"]) + "☆".repeat(3 - res["bintang"])
-	stars.add_theme_font_size_override("font_size", 40)
-	stars.add_theme_color_override("font_color", Color(0.95, 0.76, 0.2))
-	stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Drawn, not ★/☆ text: neither game font has those glyphs and the web build has no system font to fall back on.
+	var stars := Control.new()
+	stars.custom_minimum_size = Vector2(0, 48)
+	var got := int(res["bintang"])
+	stars.draw.connect(func():
+		var gold := Color(0.95, 0.76, 0.2)
+		for i in 3:
+			var c := Vector2(stars.size.x * 0.5 + (i - 1) * 46.0, 24.0)
+			var pts := PackedVector2Array()
+			for k in 10:
+				var r := 20.0 if k % 2 == 0 else 8.5
+				var ang := -PI * 0.5 + k * PI / 5.0
+				pts.append(c + Vector2(cos(ang), sin(ang)) * r)
+			if i < got:
+				stars.draw_colored_polygon(pts, gold)
+			pts.append(pts[0])
+			stars.draw_polyline(pts, gold.darkened(0.25), 2.0, true))
 	body.add_child(stars)
 	body.add_child(C.label("%d / 3 bintang" % res["bintang"], "LabelTeal"))
 	body.add_child(C.label("%d / %d betul pada cubaan pertama" % [betul, items.size()]))

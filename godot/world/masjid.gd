@@ -264,6 +264,11 @@ static func _wuduk(W) -> void:
 	rb.bb(cx, 3.2, z0 + 0.3, x1 - x0, 0.3, 0.3, U.c(U.WOOD))
 	rb.bb(cx, 3.2, z1 - 0.3, x1 - x0, 0.3, 0.3, U.c(U.WOOD))
 	rb.gable(cx, 3.4, (z0 + z1) * 0.5, x1 - x0, z1 - z0, 1.6, 0.7, U.c(0x2f6f73), true)
+	# The roof batch gets no physics body, so the camera arm slid inside the roof and the screen went dark teal
+	# (web play-through Dec 11). A thin collider at eave height stops the camera under the roof; far above the child.
+	var eave := BoxShape3D.new()
+	eave.size = Vector3(x1 - x0 + 1.4, 0.12, z1 - z0 + 1.4)
+	wb.collider(Transform3D(Basis(), Vector3(cx, 3.42, (z0 + z1) * 0.5)), eave)
 	# tap wall (low tiled partition) with trough on the south face; taps stand-points are at z = -52
 	var wz := -53.55
 	wb.bb(cx, 0, wz, x1 - x0 - 0.6, 1.4, 0.3, Color("f2f4f2"), true)

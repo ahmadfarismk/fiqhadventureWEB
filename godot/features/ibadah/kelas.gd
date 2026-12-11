@@ -150,6 +150,8 @@ func open_board() -> void:
 	p.set_seated(true)
 	_cam_target = sc["board"]
 	p.camera_focus(_cam_target, 6.0, 0.08, 0.0)
+	UI.hud_visible(false)  # the lesson board sat on top of the objective + Harian chips, and the compass kept pointing
+	UI._begin_modal()      # at the door; modal hides the compass (playtest Dec 11)
 	await UI.fade(false, 0.25)
 	while true:
 		var pick := await _picker()
@@ -157,6 +159,8 @@ func open_board() -> void:
 			break
 		await _run(pick, "", true)
 	await UI.fade(true, 0.25)
+	UI.hud_visible(true)
+	UI._end_modal()
 	p.set_seated(false)
 	p.camera_release()
 	p.teleport(origin, yaw)
@@ -204,7 +208,7 @@ func _picker() -> String:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.clip_text = false
-			b.text = "%s%s\nm/s %s  ·  %d/%d kad\n%s%s" % ["✓ " if done else "", str(l["title"]), str(l.get("pages", l.get("page", ""))), have, cards.size(), mins, prog]
+			b.text = "%s%s\nm/s %s  ·  %d/%d kad\n%s%s" % ["√ " if done else "", str(l["title"]), str(l.get("pages", l.get("page", ""))), have, cards.size(), mins, prog]
 			b.icon = C.tex(C.img_key(str(_cover.get(lid, ""))))
 			b.expand_icon = false  # an icon sized from the button height fed back into the text wrap and looped the layout
 			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -447,7 +451,7 @@ func _item(it: Dictionary, l: Dictionary, i: int, total: int) -> String:
 			await _attention_check(it, l)
 		"quiz":
 			_head_tag.text = "%s  ·  Soalan %d / %d" % [str(it["prompt"]), it["n"], it["of"]]
-			await _ask(str(it["q"]["text"]), it["q"]["options"])
+			await _ask(str(it["q"]["text"]), C.shuffled(it["q"]["options"]))  # the data always had the right one at A or B
 			for a: String in it.get("awards", []):
 				_award(a)
 		"gate":
@@ -684,7 +688,8 @@ func _order(seg: Dictionary) -> void:
 
 ## "Semakan Ustaz": which of these did the Ustaz just say? (right one from the last slides, decoys from other lessons; all verbatim).
 func _attention_check(it: Dictionary, l: Dictionary) -> void:
-	_head_tag.text = "Semakan Ustaz"
+	var guru := "Ustazah" if _head_who.text.begins_with("Ustazah") else "Ustaz"  # Ustazah Aminah teaches some lessons
+	_head_tag.text = "Semakan %s" % guru
 	var recent: Array = (it["recent"] as Array).filter(func(s): return not s.get("sensitive", false) and not s.has("dalil") and str(s["text"]).length() > 8)
 	if recent.is_empty():
 		return
@@ -703,7 +708,7 @@ func _attention_check(it: Dictionary, l: Dictionary) -> void:
 	var opts: Array = [{"label": right, "correct": true}]
 	for t in decoys:
 		opts.append({"label": t})
-	await _ask("Mana satu yang Ustaz baru sebut?", C.shuffled(opts))
+	await _ask("Mana satu yang %s baru sebut?" % guru, C.shuffled(opts))
 
 
 # ---- finishing
