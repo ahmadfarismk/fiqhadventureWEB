@@ -84,6 +84,8 @@ func open() -> void:
 
 ## State.reset() reloads the scene but the Clock autoload keeps its old hour, so put it back too (proposal: State.reset should do this).
 func _reset() -> void:
+	if Game.net:
+		Game.net.leave()  # or the fresh game would keep running on the room's time
 	Clock.running = false
 	Clock.set_hour(5.75, 1)
 	Game.started = false

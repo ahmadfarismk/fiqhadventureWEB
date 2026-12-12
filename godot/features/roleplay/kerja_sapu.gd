@@ -4,13 +4,16 @@ extends RefCounted
 ## (cooldown 0.35 s) pushes the leaves in front of the child along the facing direction; they glide 1.2 m and pile up
 ## into a heap. The bar fills with leaves piled / 40. Levels widen the broom arc a little and change the broom colour.
 ##
-## Co-op hook (null-safe): every leaf swept is broadcast as net event "sapu_leaf" {i}; leaves swept by others
-## (Bus "net_sapu_leaf") disappear here too and count toward the GROUP total. Pay uses groupDone/40 but only when
-## the player swept at least MIN_OWN leaves themself; nothing extra for being first (no competition).
-## Leaf placement is cosmetic randomness only (seeded per day when online so all clients see the same layout).
+## Co-op (in a room): every sweep is broadcast as net event "sapu_leaf" {ids}; leaves swept by others disappear here too and
+## count toward the GROUP total. Pay uses groupDone/40 but only when the player swept at least MIN_OWN leaves themself;
+## nothing extra for being first (no competition). id = round * 40 + leaf. The server remembers the round's swept leaves
+## ("net_sapu_all" on joining and every sync), so a late starter sees the same floor. Too few left = a new round of leaves.
+## Leaf placement is cosmetic randomness only (seeded per round when online so all clients see the same layout).
 
 const RP := preload("res://features/roleplay/rp_util.gd")
 const MIN_OWN := 5
+const LEAVES := 40                       # ids per round, same number in server/index.js
+const JOIN_MIN := 10                     # fewer leaves left than this: start the next round instead of joining
 const BROOM_COLOURS := ["#8A6A43", "#B8863B", "#C9A15C", "#E0A03C", "#2C8F5F"]
 
 var k: Node                              # the kerja node
@@ -28,7 +31,9 @@ var _swing := 0.0
 var _held_btn := false
 var _auto := false                       # one tap on Sapu = keep sweeping while you walk over the leaves
 var _btn: Button
-var _net_cb: Callable
+var _round := 0
+var _gone: Dictionary = {}               # room: leaf id -> true, the newest round only
+var _shared := false                     # these leaves are the room's; false = started alone, so joining a room does not mix them up
 var _running := false
 
 
@@ -38,6 +43,9 @@ func _init(kerja: Node) -> void:
 
 func setup() -> void:
 	S = k.data["SAPU"]
+	Bus.on("net_sapu_leaf", func(d: Dictionary): _net_gone(d["data"]["ids"]))
+	Bus.on("net_sapu_all", func(d: Dictionary): _net_gone(d["ids"]))
+	Bus.on("net_left", func(): _gone.clear())
 	var at: Vector2 = Map.POINTS["sapuStesen"]
 	# (the world already builds a "Tempat Sapu" signboard here; G-009 removed the duplicate sign_post)
 	Game.interact.add({"id": "kerja-sapu", "at": at, "radius": 2.6, "label": "Mula Kerja · Tukang Sapu",
@@ -60,8 +68,12 @@ func start() -> void:
 		var m := RP.mat(RP.col(cc))  # already two-sided
 		_leaf_mats.append(m)
 	var rng := RandomNumberGenerator.new()
-	if Game.net:
-		rng.seed = hash("sapu%d" % Clock.day)   # same layout for everyone in the room
+	_shared = Game.net != null
+	if _shared:
+		_round = 0 if _gone.is_empty() else int(_gone.keys()[0]) / LEAVES
+		if LEAVES - _gone.size() < JOIN_MIN:
+			_round += 1
+		rng.seed = hash("sapu%d" % _round)   # same layout for everyone in the room
 	else:
 		rng.randomize()
 	_leaves.clear()
@@ -99,9 +111,8 @@ func start() -> void:
 	k.begin("sapu", self, "Tukang Sapu", "Tekan Sapu sekali, kemudian jalan di atas daun")
 	k.hud_add(_btn)
 	k.hud_set(0.0, "Daun: 0/%d" % _total)
-	if Game.net:
-		_net_cb = _on_net_leaf
-		Bus.on("net_sapu_leaf", _net_cb)
+	if _shared:
+		_take_gone()
 	UI.toast("Sapu semua daun kering di halaman!", "info")
 
 
@@ -160,7 +171,7 @@ func _sweep() -> void:
 	var f := Vector3(sin(yaw), 0.0, cos(yaw))
 	var p: Vector3 = Game.player.global_position
 	var hit := p + f * float(S["SWEEP_REACH"])
-	var caught := 0
+	var caught: Array = []
 	for l: Dictionary in _leaves:
 		if l["state"] != 0:
 			continue
@@ -172,11 +183,12 @@ func _sweep() -> void:
 			l["own"] = true
 			l["from"] = pos
 			l["to"] = pos + f * float(S["LEAF_MOVE"])
-			caught += 1
-			if Game.net:
-				Game.net.broadcast("sapu_leaf", {"i": l["i"]})
-	if caught > 0:
+			caught.append(_round * LEAVES + l["i"])
+	if not caught.is_empty():
 		AudioBus.sfx("klik")
+		if _shared and Game.net:
+			Game.net.broadcast("sapu_leaf", {"ids": caught})
+			_net_gone(caught)
 
 
 func _animate(dt: float) -> void:
@@ -256,17 +268,27 @@ func _update_hud() -> void:
 	k.hud_set(float(piled) / maxf(1.0, float(_total)), "Daun: %d/%d" % [piled, _total])
 
 
-func _on_net_leaf(d: Dictionary) -> void:
-	var i := int(d.get("i", -1))
-	if i < 0 or i >= _leaves.size():
-		return
-	var l: Dictionary = _leaves[i]
-	if l["state"] != 0:
-		return
-	l["state"] = 2
-	_unmark(l)
-	(l["node"] as Node).queue_free()
-	_others += 1
+func _net_gone(ids: Array) -> void:
+	for id in ids:
+		var i := int(id)
+		var cur := -1 if _gone.is_empty() else int(_gone.keys()[0]) / LEAVES
+		if i / LEAVES > cur:
+			_gone.clear()
+		if i / LEAVES >= cur:
+			_gone[i] = true
+	if _running and _shared:
+		_take_gone()
+
+
+## Clear what the room has swept from our floor. When the room is already on a later round, ours is finished.
+func _take_gone() -> void:
+	var over := not _gone.is_empty() and int(_gone.keys()[0]) / LEAVES > _round
+	for l: Dictionary in _leaves:
+		if l["state"] == 0 and (over or _gone.has(_round * LEAVES + l["i"])):
+			l["state"] = 2
+			_unmark(l)
+			(l["node"] as Node).queue_free()
+			_others += 1
 	_update_hud()
 
 
@@ -282,9 +304,6 @@ func _complete() -> void:
 ## Called by kerja._end_shift (finish or cancel): remove every prop and release the avatar.
 func stop() -> void:
 	_running = false
-	if _net_cb.is_valid():
-		Bus.off("net_sapu_leaf", _net_cb)
-		_net_cb = Callable()
 	if _broom:
 		_broom.queue_free()
 		_broom = null

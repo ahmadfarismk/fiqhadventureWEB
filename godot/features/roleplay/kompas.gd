@@ -121,7 +121,8 @@ func _process(_dt: float) -> void:
 	var dist := _length(path)
 	_update_trail(path)
 	var l := _chip.get_child(0) as Label
-	var txt := "%s · %d m" % [_name_for(at, str(obj.get("label", ""))).left(26), int(round(dist))]
+	var place := _name_for(at, str(obj.get("label", ""))).left(26)  # "" in the open, away from every named place
+	var txt := ("%s · " % place if place != "" else "") + "%d m" % int(round(dist))
 	if l.text != txt:
 		l.text = txt
 		_chip.reset_size()
@@ -165,6 +166,7 @@ func _process(_dt: float) -> void:
 	_chip.position = Vector2(c.x - _chip.size.x / 2.0, chip_y) - pos   # pinned top-centre, not riding the arrow
 	_wrap.position = pos
 	_wrap.visible = true
+	_chip.visible = UI._toasts.get_child_count() == 0  # a notice uses the same spot, and it goes away by itself
 
 
 func _show_trail(on: bool) -> void:

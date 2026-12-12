@@ -117,6 +117,18 @@ func _scene() -> Dictionary:
 	return {"seat": seat, "board": board}
 
 
+## The 12 chairs in front of the board, nearest first (world/buildings.gd sekolah + util.gd desk_set).
+func _desks() -> Array:
+	var c: Vector2 = Map.PLACES["sekolah"]["c"]
+	var z0: float = c.y - Map.PLACES["sekolah"]["size"].y / 2.0 + 6.0 + 0.62
+	var out: Array = []
+	for row in 3:
+		for xo: float in [-5.0, 5.0, -8.2, 8.2]:
+			var at := Vector2(c.x + xo, z0 + row * 2.8)
+			out.append(Map.v3(at, C.ground(at)))
+	return out
+
+
 func lesson(lid: String) -> Dictionary:
 	return _by_id.get(lid, {})
 
@@ -141,6 +153,7 @@ func open_board() -> void:
 	var p: Player = Game.player
 	Clock.pause("kelas")
 	p.freeze()
+	preload("res://features/roleplay/kenderaan.gd").park()
 	var origin := p.global_position
 	var yaw := p.avatar.rotation.y
 	var sc := _scene()
@@ -148,6 +161,12 @@ func open_board() -> void:
 	await UI.fade(true, 0.25)
 	p.teleport(sc["seat"], PI)
 	p.set_seated(true)
+	if Game.net:  # everyone gets a desk of their own
+		var desks := _desks()
+		var go := func(i: int): p.teleport(desks[i], PI)
+		var i := NetClient.free_spot(desks, 0)
+		go.call(i)
+		NetClient.hold_spot(desks, i, func(): return _running and p.seated, go)
 	_cam_target = sc["board"]
 	p.camera_focus(_cam_target, 6.0, 0.08, 0.0)
 	UI.hud_visible(false)  # the lesson board sat on top of the objective + Harian chips, and the compass kept pointing
@@ -163,7 +182,7 @@ func open_board() -> void:
 	UI._end_modal()
 	p.set_seated(false)
 	p.camera_release()
-	p.teleport(origin, yaw)
+	NetClient.settle(NetClient.around(origin), yaw)
 	await UI.fade(false, 0.25)
 	Clock.resume("kelas")
 	p.unfreeze()

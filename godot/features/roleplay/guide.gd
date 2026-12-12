@@ -82,7 +82,7 @@ func _begin() -> void:
 	if _story_running():
 		return
 	await RP.reg["kedai"].ask_jantina()
-	if not State.get_v("firstDone").get("intro", false):
+	if not State.get_v("firstDone").get("intro", false) and not Game.net:
 		var sp: Vector2 = Map.POINTS["spawn"]
 		Game.player.face_towards(Map.v3(sp + Vector2(3.5, 2.4)))
 		await RP.say(["mak.intro1", "mak.intro2", "mak.intro3"])

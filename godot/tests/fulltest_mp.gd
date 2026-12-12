@@ -5,6 +5,10 @@ extends "res://tests/fulltest_base.gd"
 ## The host writes the room code to build/fulltest/mp_code.txt; the joiner tries a wrong code twice, then the right one.
 var role := "host"
 var _chats: Array = []
+var _got: Dictionary = {}  # every kind of message that arrived from the other player
+## One valid payload per message the game sends; a kind the server refuses never arrives (that is how friends once vanished).
+const EVERY := {"pos": {"x": 1, "y": 0, "z": 2, "r": 40.0, "a": "walk", "v": "basikal", "t": 5}, "look": {"gender": "P", "age": "kanak", "set": "jubah_hitam"},
+	"emote": {"e": "wave"}, "sapu_leaf": {"ids": [1, 2]}, "wuduk_anim": {"a": "wuduk_muka"}}
 
 
 func run() -> void:
@@ -12,6 +16,8 @@ func run() -> void:
 		if a.begins_with("--role="): role = a.substr(7)
 	await drain(8.0, ["Nanti", "Tutup"])
 	Bus.on("net_chat", func(d = {}): _chats.append(str(d["data"]["id"])))
+	for e: String in EVERY:
+		Bus.on("net_" + e, func(_d = {}): _got[e] = true)
 	var lobby = feat("net")
 	if role == "host":
 		if FileAccess.file_exists(FOUT + "mp_code.txt"):
@@ -32,6 +38,8 @@ func run() -> void:
 		await shot("mp_host_view")
 		await until(func(): return not _chats.is_empty(), 20.0)
 		log_("host received chats=%s remotes=%s" % [_chats, lobby._remotes._remotes.keys()])
+		await until(func(): return _got.size() == EVERY.size(), 10.0)
+		log_("every message kind arrives=%s missing=%s" % [_got.size() == EVERY.size(), EVERY.keys().filter(func(e): return not _got.has(e))])
 		lobby._toggle_chat()
 		await wait(0.8)
 		await shot("mp_chat_panel"); audit("mp_chat_panel")
@@ -61,14 +69,17 @@ func run() -> void:
 		var r2: Array = await c2.result
 		log_("right code immediately after 2 wrong -> ok=%s code=%s" % [r2[0], r2[1]])
 		c2.queue_free()
-		await wait(7.0)
-		# real UI path: code picker -> join
+		await wait(1.0)
+		# the game's own path
 		lobby._connect("join", code)
 		var ok := await until(func(): return Game.net != null, 15.0)
 		log_("join after wait ok=%s peers=%s host=%s" % [ok, Game.net.peers() if Game.net else {}, Game.net.is_host if Game.net else null])
 		Game.player.teleport(Map.v3(Map.POINTS["spawn"] + Vector2(2, 2), 0.5), PI)
 		await wait(3.0)
 		await shot("mp_join_view")
+		for e: String in EVERY:
+			Game.net.broadcast(e, EVERY[e])
+			await wait(0.6)
 		lobby._remotes.send_chat("hai")
 		await until(func(): return not _chats.is_empty(), 20.0)
 		await wait(0.5)
