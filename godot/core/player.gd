@@ -29,11 +29,15 @@ var _arm: SpringArm3D
 var _touch: TouchControls
 var _mouse_drag := false
 var _touches: Dictionary = {}   # look touches: index -> position
+var _mouse_finger := -1         # the finger the engine turns into mouse clicks: only the first one down
+var _taps: Dictionary = {}      # any other finger: index -> where it came down
 var _focus: Variant = null      # Node3D or Vector3 while a cinematic shot is active
 var _focus_dist := 5.0
 var _focus_pitch := 0.3
 var _anim := ""
 var _anim_hold := ""
+var _emote := ""
+var _emote_left := 0.0
 
 
 func _ready() -> void:
@@ -117,6 +121,12 @@ func release_anim() -> void:
 	_anim_hold = ""
 
 
+## Wave / clap for a moment while standing (multiplayer). Wins over hold_anim, and walking away ends it.
+func emote(anim: String, seconds: float) -> void:
+	_emote = anim
+	_emote_left = seconds
+
+
 ## Cinematic shot: pivot on a Node3D / Vector3 with the given distance and pitch (yaw optional). camera_release() ends it.
 func camera_focus(target: Variant, dist: float = 5.0, pitch: float = 0.3, yaw: float = NAN) -> void:
 	_focus = target
@@ -156,6 +166,8 @@ func _input(e: InputEvent) -> void:
 	# a drag that ends over a button must still stop
 	if e is InputEventMouseButton and not e.pressed:
 		_mouse_drag = false
+	if e is InputEventScreenTouch:
+		_second_finger(e)
 	if e is InputEventScreenTouch and not e.pressed:
 		_touches.erase(e.index)
 		_touch.handle(e)  # a joystick finger lifted over a dialogue/button never reaches _unhandled_input: without this the kid walks on by himself
@@ -166,6 +178,33 @@ func _notification(what: int) -> void:
 		for a in ["move_forward", "move_back", "move_left", "move_right", "run"]:
 			Input.action_release(a)
 		_touch.handle(_lift(_touch._id))
+		_mouse_finger = -1
+		_taps.clear()
+
+
+## Buttons only hear the first finger, so Sembang or Telefon did nothing while a thumb held the joystick. A short tap of
+## another finger is passed on as a click.
+func _second_finger(e: InputEventScreenTouch) -> void:
+	if e.pressed:
+		if _mouse_finger == -1:
+			_mouse_finger = e.index
+		else:
+			_taps[e.index] = e.position
+	elif e.index == _mouse_finger:
+		_mouse_finger = -1
+	elif _taps.has(e.index):
+		var moved := e.position.distance_to(_taps[e.index])
+		_taps.erase(e.index)
+		if moved > 24.0:  # turning the camera
+			return
+		for down: bool in [true, false]:
+			var m := InputEventMouseButton.new()
+			m.device = InputEvent.DEVICE_ID_EMULATION
+			m.button_index = MOUSE_BUTTON_LEFT
+			m.pressed = down
+			m.position = e.position
+			m.global_position = e.position
+			get_viewport().push_input.call_deferred(m, true)
 
 
 func _lift(index: int) -> InputEventScreenTouch:
@@ -238,7 +277,7 @@ func _physics_process(dt: float) -> void:
 	global_position.x = clampf(global_position.x, -Map.HALF, Map.HALF)
 	global_position.z = clampf(global_position.z, -Map.HALF, Map.HALF)
 	if global_position.y < -20.0:
-		teleport(Map.v3(Map.POINTS["spawn"], 1.0))
+		NetClient.settle(NetClient.start_spots(), PI)
 
 	if dir.length() > 0.05:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y, atan2(dir.x, dir.z), minf(1.0, dt * 12.0))
@@ -252,6 +291,9 @@ func _physics_process(dt: float) -> void:
 		want = "walk"
 	if _anim_hold != "" and v < 0.3 and not seated:
 		want = _anim_hold
+	_emote_left -= dt
+	if _emote_left > 0.0 and v < 0.3 and not seated:
+		want = _emote
 	if want != _anim:
 		_anim = want
 		avatar.play(want)

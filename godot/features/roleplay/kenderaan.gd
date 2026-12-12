@@ -47,9 +47,9 @@ func no_ride(x: float, z: float) -> bool:
 	return false
 
 
-func _build(vid: String) -> Node3D:
+## The vehicle model. wheels receives the nodes to roll. Also used for friends (features/net/remotes.gd).
+func build(vid: String, wheels: Array) -> Node3D:
 	var g := Node3D.new()
-	_wheels.clear()
 	var wheel := func(r: float, z: float, c: Color):
 		var pivot := Node3D.new()
 		pivot.position = Vector3(0, r, z)
@@ -62,7 +62,7 @@ func _build(vid: String) -> Node3D:
 		mi.material_override = RP.mat(c)
 		pivot.add_child(mi)
 		g.add_child(pivot)
-		_wheels.append(pivot)
+		wheels.append(pivot)
 	var blue := Color("3465A4")
 	var dark := Color("222222")
 	match vid:
@@ -90,6 +90,11 @@ func _build(vid: String) -> Node3D:
 	return g
 
 
+## How high the avatar sits on it (the sit anim lowers the body).
+func seat_y(vid: String) -> float:
+	return 0.35 if JENIS.get(vid, {}).get("seated", false) else 0.0
+
+
 func mount(vid: String) -> void:
 	if riding != "":
 		dismount()
@@ -101,11 +106,11 @@ func mount(vid: String) -> void:
 		UI.toast("Tidak boleh naik kenderaan di kawasan masjid. Berjalan kaki, ya.", "batal")
 		return
 	riding = vid
-	_model = _build(vid)
+	_wheels.clear()
+	_model = build(vid, _wheels)
 	Game.player.add_child(_model)
 	_have_last = false
-	if JENIS[vid]["seated"]:
-		Game.player.avatar.position.y = 0.35               # sit on the saddle (the sit anim lowers the body)
+	Game.player.avatar.position.y = seat_y(vid)
 	_btn = UI.button("Turun", "gold", dismount)
 	_btn.custom_minimum_size = Vector2(110, 52)
 	UI.slot("bottom_left").add_child(_btn)
@@ -133,6 +138,13 @@ func dismount(why: String = "") -> void:
 	Bus.emit_event("kenderaan_turun", {"id": vid})
 
 
+## Off the bicycle before sitting in class or standing in the saf (the surau door lets vehicles through).
+static func park() -> void:
+	var kd: Node = RP.reg.get("kenderaan")
+	if kd != null and kd.riding != "":
+		kd.dismount()
+
+
 func _input(e: InputEvent) -> void:
 	if riding != "" and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_SHIFT and not UI.modal_open:
 		dismount()
@@ -148,6 +160,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if JENIS[riding]["seated"]:
 		pl.avatar.play("sit")
+	_model.rotation.y = pl.avatar.rotation.y  # only the avatar turns, not the player node
 	if _have_last:
 		var d := Vector3(p.x - _last.x, 0.0, p.z - _last.z)
 		var step := d.length()

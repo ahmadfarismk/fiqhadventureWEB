@@ -9,6 +9,7 @@ extends Node
 ##  * Dialogue text lives in res://data/voice_cerita.json (also looks up voice_roleplay / voice_ibadah by id).
 ## Red lines: no prayer poses (NPCs only idle/walk/talk/wave/clap); mata is fixed, once per chapter, never for worship;
 ## no religious wording is written here (the Kuiz Kampung reuses ibadah_kuiz BANK verbatim).
+## In a shared room the story waits (its chapters need sleeping to the next morning) and goes on when the child is alone again.
 ## Debug: F9 skips the current objective. Bus events emitted: cerita_prolog_selesai, cerita_bab_mula, cerita_objektif, cerita_bab_selesai, cerita_tamat.
 
 var id := "cerita"
@@ -37,6 +38,10 @@ func setup() -> void:
 		_begin()
 	else:
 		Bus.on("game_start", func(_d = null): _begin())
+	Bus.on("net_joined", _wait_in_room)
+	Bus.on("net_alone", func(_d = null):
+		if Game.started and not _busy and _cur.is_empty():
+			_begin())
 
 
 # ---------------------------------------------------------------- data
@@ -112,7 +117,19 @@ func _look_of(cfg: Dictionary) -> Variant:
 
 # ---------------------------------------------------------------- flow
 
+func _wait_in_room() -> void:
+	if _cur.is_empty():
+		return
+	_cur = {}
+	_cleanup_objective()
+	UI.objective("")
+	if Game.world:
+		Game.world.clear_marker()
+
+
 func _begin() -> void:
+	if Game.net:
+		return
 	var kedai: Node = get_parent().get_node_or_null("kedai")
 	if kedai:
 		await kedai.ask_jantina()  # before the story, so a girl plays the week as a girl (asks once)
@@ -133,7 +150,7 @@ func _start_bab(n: int, announce: bool) -> void:
 		_epilog_start()
 		return
 	var b: Dictionary = _bab[n - 1]
-	if announce:
+	if announce and not Game.net:
 		var first: String = str(b["objectives"][0]["text"]) if not b["objectives"].is_empty() else ""
 		await _card("Bab %d — %s" % [n, b["title"]], "%s
 
@@ -155,12 +172,16 @@ func _say_ids(ids: Array) -> void:
 
 ## Title splash "Bab 1 — ..." (auto closes).
 func _card(title: String, sub: String) -> void:
-	get_tree().create_timer(2.4).timeout.connect(func(): UI.panel_close(null))
+	var mine := []
+	(func(): mine.append(UI._panels.back())).call_deferred()
+	get_tree().create_timer(2.4).timeout.connect(func(): mine[0].close(null))  # this card only, not whatever is on top by then
 	await UI.panel({"title": title, "body": "[center]%s[/center]" % sub, "buttons": [{"label": "Mula", "value": 1, "kind": "gold"}]})
 
 
 func _next_objective() -> void:
 	_cleanup_objective()
+	if Game.net:
+		return
 	var s := _st()
 	var b: Dictionary = _bab[int(s["bab"]) - 1]
 	var objs: Array = b["objectives"]
@@ -220,6 +241,8 @@ func _matches(o: Dictionary, name: String, data: Dictionary) -> bool:
 
 
 func _on_event(name: String, data: Dictionary) -> void:
+	if Game.net:
+		return  # a room has its own days; nothing done there moves the story
 	if not _cur.is_empty() and not _busy and _matches(_cur, name, data):
 		_complete()
 		return

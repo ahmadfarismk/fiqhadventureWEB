@@ -8,7 +8,7 @@ extends Node
 ## Rewards: mata (+10, +10 on Jumaat) and the attendance streak ONLY, never Syiling (red line 3). Wuduk is consumed afterwards.
 ## Content (verbatim): Data.table("ibadah_solat") NIAT / LABEL / TIMING / COPY / WUDUK_BATAL; rukun list from ibadah_kelas
 ## lesson d2_kelas_solat_fardhu.rukun. Rakaat counts come from Clock.WAKTU (niat makna says the same number).
-## Multiplayer: if Game.net exists we broadcast "saf_slot" {slot, where}; Bus "net_saf_slot" marks a slot taken by a friend.
+## Multiplayer: a place in the saf is taken when a friend is standing on it (NetClient.friends_at); no message of its own.
 
 const C := preload("res://features/ibadah/common.gd")
 const TB := preload("res://ui/theme_builder.gd")
@@ -35,7 +35,7 @@ var _slots: Array = []                  # [{pos: Vector3, taken: bool, disc: Mes
 var _choosing := false
 var _picked_slot := -1
 var _jemaah: Array = []
-var _net_taken: Dictionary = {}
+var _slot := 0
 
 
 func setup() -> void:
@@ -52,7 +52,8 @@ func setup() -> void:
 	Bus.on("waktu_tamat", _on_tamat)
 	Bus.on("wuduk_sah", _redo_objective)
 	Bus.on("wuduk_batal", _redo_objective)
-	Bus.on("net_saf_slot", func(p: Dictionary): _net_taken[int(p.get("slot", -1))] = true)
+	Bus.on("net_joined", _other_days)
+	Bus.on("net_left", _other_days)
 	Bus.on("game_start", func():
 		_spawn_npcs()
 		var w := Clock.open_window()
@@ -66,6 +67,16 @@ func setup() -> void:
 
 
 # ---------------------------------------------------------------- queries
+
+## Into or out of a shared room: the clock and the prayer record are different ones now.
+func _other_days() -> void:
+	_owed = {}
+	_paused_sec.clear()
+	_clear_objective()
+	_refresh()
+	if Game.started:
+		_show_objective()
+
 
 func _redo_objective() -> void:
 	if _my_objective and not _target().is_empty():
@@ -211,7 +222,7 @@ func _on_tamat(d: Dictionary) -> void:
 		if not _owed.is_empty():
 			_missed(_owed["waktu"])
 		_owed = {"waktu": w, "left": credit}
-		UI.toast("Solat %s masih boleh. Masa berhenti semasa kamu belajar atau berwuduk, jadi solat %s masih dikira tepat waktu untuk kamu. Pergi solat sekarang." % [w["label"], w["label"]], "info", 6.5)
+		UI.toast("Solat %s masih boleh. %s semasa kamu belajar atau berwuduk, jadi solat %s masih dikira tepat waktu untuk kamu. Pergi solat sekarang." % [w["label"], "Waktunya tamat" if Game.net else "Masa berhenti", w["label"]], "info", 6.5)
 		_refresh()
 		return
 	_missed(w)
@@ -278,9 +289,10 @@ func _pray(where: String) -> void:
 	Clock.pause("solat")
 	var p: Player = Game.player
 	p.freeze()
+	var room: Node = Game.net
 	var done := await _flow(where, nama, niat, rakaat)
 	_cleanup_scene()
-	if done:
+	if done and Game.net == room:  # the room was lost meanwhile: this prayer belongs to the room's day, not to their own
 		await _finish(w, status, jumaat, nama)
 	Clock.resume("solat")
 	p.unfreeze()
@@ -391,27 +403,30 @@ func _finish(w: Dictionary, status: String, jumaat: bool, nama: String) -> void:
 
 ## Show saf slots on the floor; the child taps one (or "Isi mana-mana"), the avatar walks there and stands idle facing the mihrab.
 func _choose_saf(where: String) -> bool:
+	preload("res://features/roleplay/kenderaan.gd").park()
 	var base: Vector2 = Map.POINTS["surauSaf"] if where == "surau" else Map.POINTS["masjidSaf"]
 	var surau := where == "surau"
-	var xs: Array = [-4.0, -2.0, 0.0, 2.0, 4.0] if surau else [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0]
-	var xs_w: Array = [5.5, 7.0] if surau else [10.0, 13.0, 16.0]   # muslimat area [layout CONFIRM with Faris]
-	var rows: Array = [0.0, -2.5] if surau else [0.0, -3.0, -6.0]
+	# every area holds at least 10, a full room of boys or of girls
+	var xs: Array = [-5.4, -3.6, -1.8, 0.0, 1.8] if surau else [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0]
+	var xs_w: Array = [3.8, 5.6] if surau else [10.0, 13.0, 16.0]   # muslimat area [layout CONFIRM with Faris]
+	var rows: Array = [-0.5, -2.0, 1.0, 2.5, 4.0] if surau else [0.0, -3.0, -6.0]
+	if Game.net and not surau:
+		rows.append(3.0)  # behind the others: the imam stands at -9, and jemaah stay behind him
 	_slots.clear()
 	for r: float in rows:
 		for x: float in (xs if _lelaki() else xs_w):
 			var pos := Vector3(base.x + x, C.ground(Vector2(base.x + x, base.y + r)), base.y + r)
 			_slots.append({"pos": pos, "taken": false, "disc": _disc(pos)})
-	# jemaah standing idle in some slots (NPCs): every 4th slot starting at 1
+	# jemaah standing idle in some slots (NPCs): every 4th slot starting at 1. In a room the friends are the jemaah.
 	for i in _slots.size():
-		if i % 4 == 1 or _net_taken.has(i):
+		if i % 4 == 1 and not Game.net:
 			_slots[i]["taken"] = true
 			(_slots[i]["disc"] as Node3D).visible = false
-			if not _net_taken.has(i):
-				var n := C.npc({"id": "jemaah_%d" % i, "at": Vector2(_slots[i]["pos"].x, _slots[i]["pos"].z), "anim": "idle",
-					"look": "extra_1" if _lelaki() and i % 8 != 5 else "extra_3"})
-				if n:
-					n.rotation.y = PI  # face the mihrab (-z), standing
-					_jemaah.append(n)
+			var n := C.npc({"id": "jemaah_%d" % i, "at": Vector2(_slots[i]["pos"].x, _slots[i]["pos"].z), "anim": "idle",
+				"look": "extra_1" if _lelaki() and i % 8 != 5 else "extra_3"})
+			if n:
+				n.rotation.y = PI  # face the mihrab (-z), standing
+				_jemaah.append(n)
 	var p: Player = Game.player
 	p.camera_focus(Vector3(base.x, 1.0, base.y - 2.0), 11.0, 0.7, 0.0)
 	var pick := {"i": -1}
@@ -433,6 +448,10 @@ func _choose_saf(where: String) -> bool:
 	row.add_child(UI.button("Isi mana-mana", "gold", func(): _pick_slot(_nearest_free(p.global_position))))
 	row.add_child(UI.button("Batal", "ghost", func(): _pick_slot(-2)))
 	while _choosing:
+		if Game.net:
+			for s: Dictionary in _slots:
+				s["taken"] = not NetClient.friends_at(s["pos"]).is_empty()
+				(s["disc"] as Node3D).visible = not s["taken"]
 		await get_tree().process_frame
 	pick["i"] = _picked_slot
 	if hint and is_instance_valid(hint):
@@ -442,9 +461,14 @@ func _choose_saf(where: String) -> bool:
 	var slot: Dictionary = _slots[pick["i"]]
 	slot["taken"] = true
 	(slot["disc"] as Node3D).visible = false
-	if Game.net:
-		Game.net.call("broadcast", "saf_slot", {"slot": pick["i"], "where": where})
+	var spots := _slots.map(func(s: Dictionary): return s["pos"])
 	await _walk_to(slot["pos"])
+	_slot = NetClient.free_spot(spots, pick["i"])  # a friend got there first
+	if _slot != pick["i"]:
+		await _walk_to(spots[_slot])
+	NetClient.hold_spot(spots, _slot, func(): return _praying, func(i: int):
+		_slot = i
+		_walk_to(spots[i]))
 	return true
 
 

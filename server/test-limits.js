@@ -3,6 +3,7 @@
 process.env.ALLOWED_ORIGINS = 'http://localhost:8060,.itch.zone';
 process.env.MAX_PER_IP = '4';
 process.env.CREATES_PER_MIN_PER_IP = '2';
+process.env.FAIL_MAX = '2';
 const assert = require('assert');
 const WebSocket = require('ws');
 const { server, rooms } = require('./index.js');
@@ -54,6 +55,12 @@ server.listen(0, async () => {
   ok4.close(); await wait(80);
   const again = await open(port);
   assert(again.send, 'slot freed after close');
+
+  // Trying codes: after FAIL_MAX wrong ones this address must wait, even with the right code.
+  for (let i = 0; i < 2; i++) { await wait(1000); again.send(JSON.stringify({ t: 'join', code: [...code].reverse(), n: 2, a: 2, look })); await wait(80); }
+  assert.strictEqual(again.msgs.filter((m) => m.code === 'tiada_bilik').length, 2);
+  await wait(1000); again.send(JSON.stringify({ t: 'join', code, n: 2, a: 2, look })); await wait(80);
+  assert.strictEqual(again.msgs.pop().code, 'pelan', 'guessing is stopped');
 
   console.log('limit tests OK'); process.exit(0);
 });
