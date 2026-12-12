@@ -12,12 +12,15 @@ extends RefCounted
 
 const BLACK := "#1B1B1F"
 const GREY := "#A8A8AC"
+## KAFA uniform (FlyHigh character art, Dec 2026): white baju + green samping / kain, white shoes.
+const KAFA_PUTIH := "#F1EEF6"
+const KAFA_HIJAU := "#1F7A44"
 
 const DATA := {
-	"pemain_L": {"gender": "L", "age": "kanak", "skin": "#D9A07A", "style": "melayu", "baju": "#F4EFE4", "seluar": "#24324A",
-		"headwear": "songkok", "headwear_color": "#16202F", "hair": "short", "hair_color": BLACK},
-	"pemain_P": {"gender": "P", "age": "kanak", "skin": "#D9A07A", "style": "kurung", "baju": "#186A72", "kain": "#186A72",
-		"headwear": "tudung", "headwear_color": "#F4EFE4", "hair": "none"},
+	"pemain_L": {"gender": "L", "age": "kanak", "skin": "#D9A07A", "style": "melayu", "baju": KAFA_PUTIH, "seluar": KAFA_PUTIH,
+		"samping": KAFA_HIJAU, "headwear": "none", "hair": "short", "hair_color": BLACK, "shoe": KAFA_PUTIH, "bag": BLACK},
+	"pemain_P": {"gender": "P", "age": "kanak", "skin": "#D9A07A", "style": "kurung", "baju": KAFA_PUTIH, "kain": KAFA_HIJAU,
+		"headwear": "tudung", "headwear_color": KAFA_PUTIH, "hair": "none", "shoe": KAFA_PUTIH},
 	"mak": {"gender": "P", "age": "dewasa", "skin": "#CF9772", "style": "kurung", "baju": "#C47B5E", "kain": "#C47B5E",
 		"headwear": "tudung", "headwear_color": "#F4EFE4", "hair": "none"},
 	"abah": {"gender": "L", "age": "dewasa", "skin": "#C58F68", "style": "melayu", "baju": "#24324A", "seluar": "#24324A",

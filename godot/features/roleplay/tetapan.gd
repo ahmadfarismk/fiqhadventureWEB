@@ -13,7 +13,7 @@ var order := 30
 
 func setup() -> void:
 	RP.reg["tetapan"] = self
-	Game.telefon.register({"id": "tetapan", "label": "Tetapan", "icon": "tetapan", "open": open})
+	Game.telefon.register({"id": "tetapan", "label": "Setting", "icon": "tetapan", "open": open})
 
 
 func _put(key: String, v: bool) -> void:
@@ -24,7 +24,7 @@ func _put(key: String, v: bool) -> void:
 ## Credits panel (Tetapan and the start menu's "Kredit").
 func kredit() -> void:
 	await RP.panel({"title": "Kredit", "buttons": [{"label": "Tutup", "value": true, "kind": "ghost"}],
-		"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nDibangunkan oleh D_Blox untuk FlyHigh.\nVersi pelayar: Godot. Suara watak: ElevenLabs.\n\nMuzik (CC0, OpenGameArt): Brandon75689, cynicmusic, Cal McEachern, Kistol, Fupi, Cleyton Kauffman, Écrivain."})
+		"body": "[b]Fiqh Adventure: Dunia UPKK[/b]\n\nPermainan pendidikan untuk murid KAFA, berdasarkan buku [b]UPKK Itu Mudah: Skor 9A - Ibadah[/b].\n\nSemua teks Arab ialah imej daripada buku. Kandungan hukum diambil terus daripada buku, tidak dikarang oleh AI.\n\nDibangunkan oleh D_Blox untuk FlyHigh.\nVersi browser: Godot. Suara watak: ElevenLabs.\n\nMuzik (CC0, OpenGameArt): Brandon75689, cynicmusic, Cal McEachern, Kistol, Fupi, Cleyton Kauffman, Écrivain."})
 
 
 func open() -> void:
@@ -51,16 +51,16 @@ func open() -> void:
 				await get_tree().create_timer(0.4).timeout
 				R.render.call())
 			fb.custom_minimum_size = Vector2(90, 48)
-			body.add_child(RP.row(null, "Skrin penuh", "Sembunyikan bar pelayar", fb))
+			body.add_child(RP.row(null, "Skrin penuh", "Sorok bar browser", fb))
 		elif fs == "iphone":
 			body.add_child(RP.row(null, "Skrin penuh", "iPhone: guna Tambah ke Skrin Utama", UI.button("Cara", "ghost", UI.panel_close.bind("skrin_penuh"))))
 		var changed := int((State.get_v("watak") as Dictionary).get("changed", 0)) >= 1
 		body.add_child(RP.row(null, "Tukar watak", "Sudah ditukar sekali" if changed else "Boleh ditukar sekali sahaja", UI.button("Tukar", "ghost", UI.panel_close.bind("watak"))))
 		body.add_child(RP.row(null, "Ulang panduan permulaan", "Mak tunjuk langkah pertama semula", UI.button("Ulang", "ghost", UI.panel_close.bind("panduan"))))
 		body.add_child(RP.row(null, "Tentang permainan", "Kredit", UI.button("Lihat", "ghost", UI.panel_close.bind("kredit"))))
-		body.add_child(RP.row(null, "Padam simpanan", "Padam semua kemajuan dan mula semula", UI.button("Padam...", "ghost", UI.panel_close.bind("reset"))))
+		body.add_child(RP.row(null, "Mula semula", "Padam semua dan main dari awal", UI.button("Padam...", "ghost", UI.panel_close.bind("reset"))))
 	R.render.call()
-	var r: Variant = await RP.panel({"title": "Tetapan", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
+	var r: Variant = await RP.panel({"title": "Setting", "body": body, "wide": true, "buttons": [{"label": "Tutup", "value": null, "kind": "ghost"}]})
 	match r:
 		"skrin_penuh":
 			await RP.panel({"title": "Skrin penuh di iPhone", "body": "Safari di iPhone tidak membenarkan skrin penuh untuk laman web. Caranya:\n1. Tekan butang Kongsi (kotak dengan anak panah ke atas).\n2. Pilih \"Tambah ke Skrin Utama\".\n3. Buka Fiqh Adventure dari ikon baharu di skrin utama.",
@@ -74,7 +74,7 @@ func open() -> void:
 			await kredit()
 			await open()
 		"reset":
-			var i := await UI.choice("Padam simpanan?", "Semua kemajuan (Syiling, pakaian, rumah, kelas) akan dipadam dan permainan bermula semula.",
+			var i := await UI.choice("Mula semula?", "Semua (Syiling, pakaian, rumah, kelas) akan dipadam dan permainan bermula semula.",
 				["Tidak, batalkan", "Ya, padam semua"], {"closable": true})
 			if i == 1:
 				_reset()

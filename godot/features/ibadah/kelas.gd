@@ -612,7 +612,7 @@ func _sort(seg: Dictionary) -> void:
 		C.clear(_content)
 		var c: Dictionary = cards[ci]
 		_head_tag.text = "%s  ·  %d / %d" % [str(seg["prompt"]), ci + 1, cards.size()]
-		_content.add_child(C.label("Seret kad ke tempat yang betul, atau ketik tempat itu.", "LabelSmallLight"))
+		_content.add_child(C.label("Seret kad ke tempat yang betul, atau tekan tempat itu.", "LabelSmallLight"))
 		var dc := DragCard.new()
 		dc.theme_type_variation = "Chip"
 		dc.payload = c["bin"]
@@ -656,7 +656,7 @@ func _sort(seg: Dictionary) -> void:
 ## Order: tap the items in the right order; each right one fills the next numbered slot.
 func _order(seg: Dictionary) -> void:
 	_head_tag.text = str(seg["prompt"])
-	_content.add_child(C.label("Ketik ikut susunan yang betul.", "LabelSmallLight"))
+	_content.add_child(C.label("Tekan ikut susunan yang betul.", "LabelSmallLight"))
 	var items: Array = seg["items"]
 	var st := {"k": 0}
 	var hint := C.label("", "LabelSmallLight")
@@ -827,7 +827,7 @@ func _rehat(done_parts: int, total: int) -> void:
 		d.custom_minimum_size = Vector2(22, 22)
 		dots.add_child(d)
 	_content.add_child(dots)
-	_content.add_child(C.label("Minum air, regangkan badan. Kemajuan kamu sudah disimpan.", "LabelSmallLight"))
+	_content.add_child(C.label("Minum air, regangkan badan. Permainan kamu sudah disimpan.", "LabelSmallLight"))
 	var nav := HBoxContainer.new()
 	nav.alignment = BoxContainer.ALIGNMENT_END
 	nav.add_theme_constant_override("separation", 10)

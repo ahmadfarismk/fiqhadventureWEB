@@ -61,7 +61,7 @@
   {"id": 7, "hari": "Ahad", "title": "Hari Ilmu", "mata": 30, "mula": ["ct_7_01"], "objectives": [
    {"id": "abah", "text": "Sambut Abah di rumah", "type": "talk", "npc": "abah", "at": "door:rumahSaya", "lines": "b7_abah"},
    {"id": "balai", "text": "Pergi ke Balai Raya", "type": "zone", "at": "door:balai", "radius": 5, "scene_done": "b7_hakim"},
-   {"id": "kuiz", "text": "Sertai Kuiz Kampung", "type": "kuiz", "at": "balaiPapan", "scene_done": "b7_tahniah"}]}
+   {"id": "kuiz", "text": "Masuk Kuiz Kampung", "type": "kuiz", "at": "balaiPapan", "scene_done": "b7_tahniah"}]}
  ],
  "epilog": {"title": "Epilog", "text": "Hari Ilmu sudah tamat. Kampung terbuka untuk kamu belajar dan bermain bila-bila masa."}
 }

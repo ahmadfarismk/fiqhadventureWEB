@@ -54,7 +54,7 @@ body { background: #0E1A33; overflow: hidden; touch-action: none; font-family: '
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
-<canvas id="canvas">Pelayar anda tidak menyokong canvas.</canvas>
+<canvas id="canvas">Browser anda tidak boleh buka permainan ini.</canvas>
 <noscript>Sila hidupkan JavaScript untuk bermain.</noscript>
 
 <div id="rotate"><div class="ph"></div><div>Pusingkan telefon kamu<br>untuk bermain</div></div>
@@ -114,13 +114,13 @@ window.fqFull = (function () {
 // To swap art: drop a new bgN.webp there (1280x720, webp). Tips are gameplay only (red line 7: no rulings here).
 window.fqLoadShow = (function () {
 	const SLIDES = [  // a slot whose picture is missing is skipped, so bg6/bg7 can wait for real art
-		{ img: 'bg1.webp', place: 'Jalan Kampung', tip: 'Jalan dengan WASD atau kayu bedik. Tahan Shift untuk berlari, Space untuk melompat.', tt: 'Gerak dengan kayu bedik di kiri. Tekan Lari untuk berlari dan Lompat untuk melompat.', o: '50% 60%', dx: '-1.5%', dy: '0%' },
+		{ img: 'bg1.webp', place: 'Jalan Kampung', tip: 'Jalan dengan WASD atau joystick. Tahan Shift untuk berlari, Space untuk melompat.', tt: 'Gerak dengan joystick di kiri. Tekan Lari untuk berlari dan Lompat untuk melompat.', o: '50% 60%', dx: '-1.5%', dy: '0%' },
 		{ img: 'bg2.webp', place: 'Masjid Kampung Ilmu', tip: 'Ikut kompas di atas skrin. Ia tunjuk jalan ke tempat seterusnya.', o: '75% 55%', dx: '1%', dy: '-1%' },
 		{ img: 'bg3.webp', place: 'Sekolah KAFA', tip: 'Masuk kelas untuk belajar dan kumpul Kad Ilmu.', o: '20% 70%', dx: '1.5%', dy: '0%' },
-		{ img: 'bg4.webp', place: 'Pasar Kampung', tip: 'Tekan P untuk buka Telefon. App Kerja memberi kamu tugas dan syiling.', tt: 'Ketik butang Telefon. App Kerja memberi kamu tugas dan syiling.', o: '60% 65%', dx: '-1%', dy: '-1%' },
+		{ img: 'bg4.webp', place: 'Pasar Kampung', tip: 'Tekan P untuk buka Telefon. App Kerja memberi kamu tugas dan syiling.', tt: 'Tekan butang Telefon. App Kerja memberi kamu tugas dan syiling.', o: '60% 65%', dx: '-1%', dy: '-1%' },
 		{ img: 'bg5.webp', place: 'Tasik dan Jeti', tip: 'Tekan M untuk buka Peta dan lihat di mana kamu berada.', tt: 'Buka Peta dalam Telefon untuk lihat di mana kamu berada.', o: '45% 50%', dx: '0%', dy: '1%' },
-		{ img: 'bg6.webp', place: 'Padang', tip: 'Dekati orang atau barang, kemudian tekan E untuk bercakap atau gunakannya.', tt: 'Dekati orang atau barang, kemudian ketik butang yang muncul untuk bercakap atau gunakannya.', o: '30% 55%', dx: '1%', dy: '0%' },
-		{ img: 'bg7.webp', place: 'Kampung Waktu Malam', tip: 'Main Bersama: kawan boleh masuk ke bilik yang sama dan meneroka kampung dengan kamu.', o: '55% 45%', dx: '-1%', dy: '1%' },
+		{ img: 'bg6.webp', place: 'Padang', tip: 'Pergi dekat orang atau barang, kemudian tekan E untuk bercakap atau gunakannya.', tt: 'Pergi dekat orang atau barang, kemudian tekan butang yang muncul untuk bercakap atau gunakannya.', o: '30% 55%', dx: '1%', dy: '0%' },
+		{ img: 'bg7.webp', place: 'Kampung Waktu Malam', tip: 'Main Bersama: kawan boleh masuk ke bilik yang sama dan jalan-jalan di kampung dengan kamu.', o: '55% 45%', dx: '-1%', dy: '1%' },
 	];
 	const TOUCH = matchMedia('(pointer: coarse)').matches;  // phones get tap wording, not keys
 	const HOLD = 7000, layers = document.querySelectorAll('#load .slide'), cap = document.getElementById('cap'),
@@ -183,7 +183,7 @@ const engine = new Engine(GODOT_CONFIG);
 		notice.style.display = 'block'; msg.style.display = 'none';
 	}
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
-	if (missing.length !== 0) { fail('Ciri pelayar tiada: ' + missing.join(', ')); return; }
+	if (missing.length !== 0) { fail('Browser anda tiada ciri: ' + missing.join(', ')); return; }
 	engine.startGame({
 		onProgress: function (current, total) {
 			if (current > 0 && total > 0 && go.style.display !== 'block') { const p = Math.floor(current / total * 100); fill.style.width = p + '%';

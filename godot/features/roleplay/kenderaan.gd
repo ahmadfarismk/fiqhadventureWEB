@@ -98,7 +98,7 @@ func mount(vid: String) -> void:
 		return
 	var p := Game.player.global_position
 	if no_ride(p.x, p.z):
-		UI.toast("Tidak boleh menunggang di kawasan masjid. Berjalan kaki, ya.", "batal")
+		UI.toast("Tidak boleh naik kenderaan di kawasan masjid. Berjalan kaki, ya.", "batal")
 		return
 	riding = vid
 	_model = _build(vid)
@@ -110,7 +110,7 @@ func mount(vid: String) -> void:
 	_btn.custom_minimum_size = Vector2(110, 52)
 	UI.slot("bottom_left").add_child(_btn)
 	AudioBus.sfx("buka")
-	UI.toast("Menunggang %s. Tekan Shift atau butang Turun untuk turun." % JENIS[vid]["nama"], "info")
+	UI.toast("Naik %s. Tekan Shift atau butang Turun untuk turun." % JENIS[vid]["nama"], "info")
 	Bus.emit_event("kenderaan_naik", {"id": vid})
 
 

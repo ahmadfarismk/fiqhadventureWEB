@@ -317,7 +317,7 @@ func _pick(order_idx: Array, next: int, _w: int) -> int:
 			return
 		st["wrong"] += 1
 		C.wrong_flash(_card_btns[i])
-		_hint_lbl.text = "Belum lagi, cuba langkah lain. Petunjuk: %s" % str(_steps[next]["subtitle"])
+		_hint_lbl.text = "Belum lagi, cuba langkah lain. Tip: %s" % str(_steps[next]["subtitle"])
 		if st["wrong"] >= (1 if _first else 2):  # first wuduk: glow the right card after one try (the cards carry no numbers)
 			(_card_btns[next] as Button).theme_type_variation = "BtnGold"
 	for i in _card_btns:

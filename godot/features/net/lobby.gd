@@ -95,7 +95,7 @@ func _open_menu() -> void:
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 8)
-		body.add_child(_rich("Main dengan kawan dalam satu bilik. Pilih [b]Buat Bilik[/b] atau [b]Sertai Bilik[/b] dengan 4 gambar.\nNama anda: [b]%s[/b]" % _my_name()))
+		body.add_child(_rich("Main dengan kawan dalam satu bilik. Pilih [b]Buat Bilik[/b] atau [b]Masuk Bilik[/b] dengan 4 gambar.\nNama anda: [b]%s[/b]" % _my_name()))
 		if _servers.size() > 1:
 			body.add_child(_rich("Pelayan:"))
 			var row := HFlowContainer.new()
@@ -109,7 +109,7 @@ func _open_menu() -> void:
 			body.add_child(row)
 		var pick = await UI.panel({"title": "Main Bersama", "body": body, "buttons": [
 			{"label": "Buat Bilik", "value": "buat", "kind": "gold"},
-			{"label": "Sertai Bilik", "value": "sertai", "kind": "sah"},
+			{"label": "Masuk Bilik", "value": "sertai", "kind": "sah"},
 			{"label": "Tukar Nama", "value": "nama", "kind": "primary"},
 			{"label": "Main Sendiri", "value": "sendiri", "kind": "ghost"}]})
 		if pick == "nama":
@@ -210,8 +210,8 @@ func _code_picker() -> Variant:
 				code.pop_back()
 				redraw.call())
 		body.add_child(del)
-		var r = await UI.panel({"title": "Sertai Bilik", "body": body, "wide": true, "buttons": [
-			{"label": "Sertai", "value": "ok", "kind": "sah"}, {"label": "Batal", "value": "batal", "kind": "ghost"}]})
+		var r = await UI.panel({"title": "Masuk Bilik", "body": body, "wide": true, "buttons": [
+			{"label": "Masuk", "value": "ok", "kind": "sah"}, {"label": "Batal", "value": "batal", "kind": "ghost"}]})
 		if r == "ok":
 			if code.size() == NetClient.CODE_LEN:
 				return code
@@ -226,7 +226,7 @@ func _connect(mode: String, code: Array) -> void:
 	client.name = "NetClient"
 	add_child(client)
 	var url := str(_servers[_server_i]["url"])
-	UI.toast("Menyambung ke bilik...", "info", 4.0)
+	UI.toast("Sedang masuk bilik...", "info", 4.0)
 	var look: Dictionary = Game.player.avatar.get("look") if Game.player and Game.player.avatar else {"gender": "L", "age": "kanak"}
 	var pr := _profile()
 	client.open_room(url, mode, code, {"n": pr["n"], "a": pr["a"], "look": look})
@@ -242,14 +242,14 @@ func _connect(mode: String, code: Array) -> void:
 
 
 func _error_text(code: String) -> String:
-	return {"tiada_sambungan": "Tidak dapat menyambung ke pelayan. Cuba lagi nanti.", "tiada_bilik": "Bilik itu tidak dijumpai. Semak gambar.",
+	return {"tiada_sambungan": "Tidak dapat sambung ke server. Cuba lagi nanti.", "tiada_bilik": "Bilik itu tidak dijumpai. Semak gambar.",
 		"bilik_penuh": "Bilik sudah penuh (10 orang).", "pelan": "Tunggu sekejap, kemudian cuba gambar lagi.", "pelayan_penuh": "Pelayan sibuk. Cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
 
 
 func _show_code(code: Array) -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
-	body.add_child(_rich("Beritahu kawan 4 gambar ini untuk Sertai Bilik:"))
+	body.add_child(_rich("Beritahu kawan 4 gambar ini untuk Masuk Bilik:"))
 	body.add_child(_code_row(code, 72))
 	await UI.panel({"title": "Bilik Anda", "body": body, "buttons": [{"label": "Faham", "value": true, "kind": "sah"}]})
 

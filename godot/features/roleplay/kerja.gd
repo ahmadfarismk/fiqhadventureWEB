@@ -82,7 +82,7 @@ func _talk_board() -> void:
 func open_board(from_phone: bool) -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	body.add_child(RP.lbl("Pilih kerja. Gaji = kadar tetap × bahagian siap × pengganda tahap. Tiada bonus rawak.", "LabelBold"))
+	body.add_child(RP.lbl("Pilih kerja. Gaji = kadar tetap × bahagian siap × tahap kerja kamu. Tiada bonus rawak.", "LabelBold"))
 	for jid: String in jobs():
 		var J: Dictionary = jobs()[jid]
 		var sh := shifts(jid)
@@ -183,7 +183,7 @@ func cancel() -> void:
 		return
 	var job: String = active["job"]
 	_end_shift()
-	UI.toast("Kerja dihentikan. Tiada gaji.", "batal")
+	UI.toast("Kerja berhenti. Tiada gaji.", "batal")
 	Bus.emit_event("kerja_henti", {"job": job})
 
 

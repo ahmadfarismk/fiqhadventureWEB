@@ -77,7 +77,7 @@ func _spec(kind: String) -> Dictionary:
 	if kind == "wuduk":
 		var steps: Array = _lessons.get("silibus_hadas", {}).get("rukunWuduk", [])
 		var s := {"id": "wuduk", "title": "Susun Rukun Wuduk", "slots": true, "targets": [], "cards": [],
-			"prompt": "Seret setiap kad ke langkah yang betul, atau ketik kad kemudian ketik langkahnya."}
+			"prompt": "Seret setiap kad ke langkah yang betul, atau tekan kad kemudian tekan langkahnya."}
 		for i in steps.size():
 			s["targets"].append({"id": i, "label": "Langkah %d" % (i + 1)})
 			s["cards"].append({"label": str(steps[i]), "to": i})
@@ -86,7 +86,7 @@ func _spec(kind: String) -> Dictionary:
 	if a.is_empty():
 		return {}
 	return {"id": "aurat", "title": "Aurat: lelaki atau perempuan", "slots": false,
-		"prompt": "Kad ini dari nota Ustaz. Seret setiap kad ke aurat lelaki atau aurat perempuan, atau ketik kad kemudian ketik tempatnya.",
+		"prompt": "Kad ini dari nota Ustaz. Seret setiap kad ke aurat lelaki atau aurat perempuan, atau tekan kad kemudian tekan tempatnya.",
 		"targets": [{"id": "l", "label": "Aurat lelaki"}, {"id": "p", "label": "Aurat perempuan"}],
 		"cards": [
 			{"label": str(a["batasLelaki"]), "to": "l"},

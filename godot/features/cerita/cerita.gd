@@ -353,7 +353,7 @@ func _sleep_to_morning() -> bool:
 func _kuiz(at: Vector2) -> void:
 	var pid := "cerita_kuiz"
 	_handles.append(pid)
-	Game.interact.add({"id": pid, "priority": 1, "at": at, "radius": 4.0, "label": "Sertai Kuiz Kampung",
+	Game.interact.add({"id": pid, "priority": 1, "at": at, "radius": 4.0, "label": "Masuk Kuiz Kampung",
 		"on_use": _run_kuiz})
 
 

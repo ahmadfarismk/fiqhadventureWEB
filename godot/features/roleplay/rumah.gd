@@ -200,7 +200,7 @@ func open_rumah(title: String) -> void:
 			var d: Dictionary = D["PERABOT"][pid]
 			var has: bool = d.get("percuma", false) or (State.get_v("owned") as Dictionary).get(pid, false)
 			var on := placed(pid)
-			var sub := "Percuma" if d.get("percuma", false) else (("Sedang diletak" if on else "Dalam simpanan") if has else "Beli di Kedai Baju, tab Perabot")
+			var sub := "Percuma" if d.get("percuma", false) else (("Sedang diletak" if on else "Dalam stor") if has else "Beli di Kedai Baju, tab Perabot")
 			var act: Control = null
 			if has and not d.get("percuma", false):
 				act = UI.button("Simpan" if on else "Letak", "ghost" if on else "sah", func():

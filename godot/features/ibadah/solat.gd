@@ -379,9 +379,9 @@ func _finish(w: Dictionary, status: String, jumaat: bool, nama: String) -> void:
 	sum.add_theme_constant_override("separation", 8)
 	sum.add_child(C.label("+%d mata" % mata if status == "awal" else str(_copy.get("done", "Sudah solat.")), "LabelTeal"))
 	if status == "awal":
-		sum.add_child(C.label("Rentetan kehadiran di masjid (dalam permainan sahaja): %d" % streak))
+		sum.add_child(C.label("Hari berturut-turut ke masjid (dalam permainan sahaja): %d" % streak))
 	else:
-		sum.add_child(C.label("Mata dan rentetan hanya untuk solat tepat waktu."))
+		sum.add_child(C.label("Mata dan kiraan hari hanya untuk solat tepat waktu."))
 	sum.add_child(C.label("%s. %s" % [cb["title"], cb["body"]], "LabelSmall"))
 	await UI.panel({"title": "%s selesai!" % nama, "body": sum, "buttons": [{"label": "Teruskan", "value": true, "kind": "sah"}], "closable": false})
 	await UI.dialog([C.line("solat_selesai")])
@@ -426,7 +426,7 @@ func _choose_saf(where: String) -> bool:
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 6)
 	hint.add_child(hv)
-	hv.add_child(C.label("Pilih tempat dalam saf. Ketik bulatan emas.", "LabelOnDark"))
+	hv.add_child(C.label("Pilih tempat dalam saf. Tekan bulatan emas.", "LabelOnDark"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	hv.add_child(row)

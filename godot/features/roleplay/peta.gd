@@ -150,11 +150,11 @@ func open() -> void:
 	mv.custom_minimum_size = Vector2(side, side)
 	mv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(mv)
-	body.add_child(RP.lbl("Anak panah teal = kamu. Berlian emas = tempat yang dituju. Rumah emas = Rumah Saya. Sentuh satu tempat untuk menandanya.", "LabelSmall"))
+	body.add_child(RP.lbl("Anak panah teal = kamu. Berlian emas = tempat yang kamu nak pergi. Rumah emas = Rumah Saya. Sentuh satu tempat untuk menandanya.", "LabelSmall"))
 	var note := RP.lbl("", "LabelBold")
 	body.add_child(note)
 	if Game.telefon and not Game.telefon.objective.is_empty():
-		note.text = "Dituju: %s" % Game.telefon.objective["label"]
+		note.text = "Pergi ke: %s" % Game.telefon.objective["label"]
 	mv.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
 			var w := mv.world_at(ev.position)

@@ -240,7 +240,7 @@ func open_login() -> void:
 	var can := login_claimable()
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	body.add_child(RP.lbl("Log masuk setiap hari untuk ganjaran Syiling. Terlepas sehari? Tidak mengapa, kitaran diteruskan." if can
+	body.add_child(RP.lbl("Log masuk setiap hari untuk ganjaran Syiling. Terlepas sehari? Tidak apa, sambung esok macam biasa." if can
 		else "Ganjaran hari ini sudah diambil. Datang lagi esok!", "LabelBold"))
 	var grid := GridContainer.new()
 	grid.columns = 4

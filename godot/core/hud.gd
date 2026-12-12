@@ -205,7 +205,7 @@ func build_menu() -> void:
 		if lobby and lobby.available():
 			items.append({"label": "Main Bersama", "fn": func(): R.multi.call_deferred()})  # deferred: rebuilding the list inside its own press loses the next click
 		if tetapan:
-			items.append({"label": "Tetapan", "fn": func(): tetapan.open()})
+			items.append({"label": "Setting", "fn": func(): tetapan.open()})
 			items.append({"label": "Kredit", "fn": func(): tetapan.kredit()})
 		menu.set_items(items)
 	R.multi = func():
@@ -215,7 +215,7 @@ func build_menu() -> void:
 			{"label": "Buat Bilik", "fn": func():
 				_start()
 				lobby._connect("create", [])},
-			{"label": "Sertai Bilik", "fn": func():
+			{"label": "Masuk Bilik", "fn": func():
 				var code = await lobby._code_picker()
 				if code != null:
 					_start()
@@ -229,7 +229,7 @@ func build_menu() -> void:
 	R.main.call()
 
 	var hint := Label.new()
-	hint.text = "Sentuh skrin untuk bergerak dan pusing kamera" if Game.is_touch else "Anak panah + Enter untuk memilih · WASD berjalan · E berinteraksi · Esc jeda"
+	hint.text = "Sentuh skrin untuk bergerak dan pusing kamera" if Game.is_touch else "Anak panah + Enter untuk memilih · WASD berjalan · E untuk guna · Esc pause"
 	hint.theme_type_variation = "LabelSmallLight"
 	hint.add_theme_constant_override("outline_size", 5)
 	hint.add_theme_color_override("font_outline_color", NAVY)
@@ -278,12 +278,12 @@ func _pause() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paused.add_child(dim)
 	_paused.add_child(_side_panel(0.42))
-	var head := _logo("JEDA", 46 if small else 64)
+	var head := _logo("PAUSE", 46 if small else 64)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	head.position = Vector2(28 if small else 56, 16 if small else 40)
 	_paused.add_child(head)
 	var note := Label.new()
-	note.text = "Kemajuan anda disimpan."
+	note.text = "Permainan anda sudah disimpan."
 	note.theme_type_variation = "LabelSmallLight"
 	note.position = head.position + Vector2(4, 64 if small else 88)
 	_paused.add_child(note)
@@ -295,7 +295,7 @@ func _pause() -> void:
 			_unpause()
 			lobby._open_menu()})
 	if tetapan:
-		items.append({"label": "Tetapan", "fn": func(): tetapan.open()})
+		items.append({"label": "Setting", "fn": func(): tetapan.open()})
 		items.append({"label": "Kredit", "fn": func(): tetapan.kredit()})
 	if OS.has_feature("web"):
 		items.append({"label": "Menu Utama", "fn": func():
