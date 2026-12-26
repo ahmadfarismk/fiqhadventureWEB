@@ -219,6 +219,9 @@ func open_rumah(title: String) -> void:
 func tidur() -> void:
 	if sleeping:
 		return
+	if Game.net:
+		UI.toast("Dalam bilik bersama, masa berjalan untuk semua. Tidur boleh bila main sendiri.", "info")
+		return
 	if not is_night(Clock.hour):
 		UI.toast("Belum masa tidur. Tunggu malam (selepas 21:30).", "batal")
 		return
@@ -260,7 +263,7 @@ func _story_running() -> bool:
 
 
 func _process(_dt: float) -> void:
-	if not Game.started or Game.player == null:
+	if not Game.started or Game.player == null or Game.net:  # a room: nobody is sent home, the night is short
 		return
 	var h: float = Clock.hour
 	if h >= float(D["BANGUN_AT"]) and h < AMARAN_AT:       # daytime: re-arm for tonight

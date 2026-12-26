@@ -42,8 +42,49 @@ func _load() -> void:
 	if parsed is Dictionary:
 		for k in parsed:
 			data[k] = parsed[k]
+	_take_back()  # the page was closed while in a room
 	for k in ["wang", "mata", "streak"]:
 		data[k] = int(data[k])  # JSON returns floats
+
+
+# ---------------------------------------------------------------- shared room
+## A room has its own days, so the child's own prayer record, streak and wuduk are put aside on joining and come back
+## on leaving, untouched. Everything else (Syiling, mata, kad, lessons) is earned as usual.
+const ROOM_OWN := ["solat", "sunat", "streak", "solatBest", "wuduk", "wudukSebab"]
+
+
+func room_enter() -> void:
+	if data.has("bilik"):
+		return
+	var own := {}
+	for k: String in ROOM_OWN:
+		own[k] = data.get(k)
+	data["bilik"] = own
+	data["solat"] = {}
+	data["sunat"] = {}
+	data["streak"] = 0
+	write_now()
+	_announce("solat")
+
+
+func room_exit() -> void:
+	if not data.has("bilik"):
+		return
+	_take_back()
+	write_now()
+	for k: String in ROOM_OWN:
+		_announce(k)
+
+
+func _take_back() -> void:
+	var own: Variant = data.get("bilik")
+	data.erase("bilik")
+	if own is Dictionary:
+		for k: String in own:
+			if own[k] == null:
+				data.erase(k)
+			else:
+				data[k] = own[k]
 
 
 func get_v(key: String) -> Variant:

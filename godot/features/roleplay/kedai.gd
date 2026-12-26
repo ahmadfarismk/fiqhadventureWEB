@@ -59,15 +59,24 @@ func apply() -> void:
 	var p := Game.player
 	if p == null or p.avatar == null:
 		return
-	var j := jantina()
-	var w: Dictionary = State.get_v("watak")
-	var look: Dictionary
-	if w.has("look"):
-		look = (w["look"] as Dictionary).duplicate()
-	else:
-		look = (Avatar.PRESETS["pemain_P" if j == "perempuan" else "pemain_L"] as Dictionary).duplicate()
-	look["gender"] = "P" if j == "perempuan" else "L"
+	p.avatar.apply_look(look_for(jantina(), State.get_v("worn"), State.get_v("watak").get("look")))
+	if Game.net:
+		Game.net.broadcast("look", wire_look())
+
+
+## What friends need to dress our avatar the same way: the boy/girl choice + worn item ids (see net/net.gd).
+func wire_look() -> Dictionary:
+	var out := {"gender": "P" if jantina() == "perempuan" else "L", "age": "kanak"}
 	var worn: Dictionary = State.get_v("worn")
+	for slot: String in ["kepala", "atas", "bawah", "set"]:
+		if by_id.has(worn.get(slot, "")):
+			out[slot] = worn[slot]
+	return out
+
+
+func look_for(j: String, worn: Dictionary, base: Variant = null) -> Dictionary:
+	var look: Dictionary = (base if base is Dictionary else Avatar.PRESETS["pemain_P" if j == "perempuan" else "pemain_L"]).duplicate()
+	look["gender"] = "P" if j == "perempuan" else "L"
 	for slot: String in ["kepala", "atas", "bawah", "set"]:                   # a set is applied last, over atas/bawah
 		var it: Dictionary = by_id.get(worn.get(slot, ""), {})
 		if not it.has("warna"):
@@ -84,7 +93,7 @@ func apply() -> void:
 			var id_s := str(it["id"])
 			look["headwear"] = "tudung" if j == "perempuan" else ("kopiah" if id_s.begins_with("kopiah") else "songkok")
 			look["headwear_color"] = RP.col(c["songkok"])
-	p.avatar.apply_look(look)
+	return look
 
 
 func wear(item_id: String) -> void:

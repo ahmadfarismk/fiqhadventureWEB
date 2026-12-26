@@ -17,6 +17,7 @@ const MARK := {
 	"balai": ["J", "#8A6A43"], "kedaiRuncit": ["C", "#C86E28"],
 }
 const ABOVE := ["wuduk", "sekolah"]
+const FRIEND := Color("7B4FA3")
 
 var _mini: MapView
 
@@ -98,6 +99,12 @@ class MapView extends Control:
 			var diamond := PackedVector2Array([o + Vector2(0, -r), o + Vector2(r, 0), o + Vector2(0, r), o + Vector2(-r, 0)])
 			draw_colored_polygon(diamond, Color("E0A03C"))
 			draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]), Color("0E1A33"), 3.0)
+		if Game.net:
+			for f: Dictionary in Game.net.peers().values():
+				if f["pos"] != null:
+					var at := _px(f["pos"].x, f["pos"].z)
+					draw_circle(at, S * (0.018 if labels else 0.045) + 2.0, Color.WHITE)
+					draw_circle(at, S * (0.018 if labels else 0.045), FRIEND)
 		if Game.player:
 			var pp := _px(Game.player.global_position.x, Game.player.global_position.z)
 			var yaw: float = Game.player.avatar.rotation.y      # facing = (sin, cos) in (x, z)
@@ -150,7 +157,7 @@ func open() -> void:
 	mv.custom_minimum_size = Vector2(side, side)
 	mv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(mv)
-	body.add_child(RP.lbl("Anak panah teal = kamu. Berlian emas = tempat yang kamu nak pergi. Rumah emas = Rumah Saya. Sentuh satu tempat untuk menandanya.", "LabelSmall"))
+	body.add_child(RP.lbl("Anak panah teal = kamu. Berlian emas = tempat yang kamu nak pergi. Rumah emas = Rumah Saya. Sentuh satu tempat untuk menandanya.%s" % (" Bulatan ungu = kawan." if Game.net else ""), "LabelSmall"))
 	var note := RP.lbl("", "LabelBold")
 	body.add_child(note)
 	if Game.telefon and not Game.telefon.objective.is_empty():

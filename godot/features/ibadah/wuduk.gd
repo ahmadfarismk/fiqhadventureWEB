@@ -56,6 +56,7 @@ const GESTURE := {
 }
 const NIAT_HOLD := 2.5
 const WET_SECONDS := 30.0
+const BESIDE := 1.1            # metres from a tap to the second place sharing it (friends stand apart)
 
 signal _ev(d: Dictionary)
 
@@ -87,6 +88,8 @@ var _pad: Control
 var _cur_anim := ""
 var _cur_wet: Array = []       # avatar point names for the current action ([] = dry)
 var _spout := Vector3.ZERO
+var _face := PI                # yaw towards the tap
+var _shot: Array = []          # last camera shot, to repeat when the child is moved to another tap
 var _sfx_t := 0.0
 var _idle := 0.0
 var _perform := false
@@ -122,11 +125,11 @@ func setup() -> void:
 		var t: Dictionary = _taps[i]
 		var at := Vector2(t["stand"].x, t["stand"].z)
 		Game.interact.add({"id": "wuduk_paip_%d" % i, "at": at, "radius": 1.7, "label": "Ambil wuduk",
-			"on_use": func(): await _run(t)})
+			"on_use": func(): await _run(i)})
 	# The story and azan ring sits at the pavilion door, ~2.5 m from the taps and behind the foot ledge, so E there did
 	# nothing. Let the door start wuduk too (it walks the child to the middle tap).
 	if not _taps.is_empty() and Map.PLACES.has("wuduk"):
-		var mid: Dictionary = _taps[_taps.size() / 2]
+		var mid := _taps.size() / 2
 		Game.interact.add({"id": "wuduk_pintu", "at": Map.PLACES["wuduk"]["door"], "radius": 1.8, "label": "Ambil wuduk",
 			"on_use": func(): await _run(mid)})
 	if "--ibadah-test" in OS.get_cmdline_user_args():
@@ -145,7 +148,7 @@ func _draw_chip() -> void:
 func start(i: int = 2) -> void:
 	if _taps.is_empty():
 		return
-	await Game.interact.run(func(): await _run(_taps[clampi(i, 0, _taps.size() - 1)]))
+	await Game.interact.run(func(): await _run(clampi(i, 0, _taps.size() - 1)))
 
 
 # ---------------------------------------------------------------- taps
@@ -206,7 +209,25 @@ func _mat(c: Color) -> StandardMaterial3D:
 
 # ---------------------------------------------------------------- the run
 
-func _run(t: Dictionary) -> void:
+## Standing places: one in front of each tap, then one beside each, so a full room of 10 fits 5 taps.
+func _places() -> Array:
+	var out := _taps.duplicate()
+	for t: Dictionary in _taps:
+		out.append({"stand": t["stand"] + Vector3(BESIDE, 0, 0), "spout": t["spout"]})
+	return out
+
+
+func _stand_at(t: Dictionary) -> void:
+	var stand: Vector3 = t["stand"]
+	_spout = t["spout"]
+	_face = atan2(_spout.x - stand.x, _spout.z - stand.z)
+	Game.player.teleport(Vector3(stand.x, Game.player.global_position.y, stand.z), _face)
+	if not _shot.is_empty():
+		_cam(_shot[0], _shot[1])
+
+
+## want = index of the tap; a friend already there sends the child to the nearest free one.
+func _run(want: int) -> void:
 	if _running:
 		return
 	_running = true
@@ -215,10 +236,6 @@ func _run(t: Dictionary) -> void:
 	_first = not bool(State.get_v("firstDone").get("wuduk", false))
 	Clock.pause("wuduk")
 	p.freeze()
-	var stand: Vector3 = t["stand"]
-	var spout: Vector3 = t["spout"]
-	_spout = spout
-	var a := atan2(spout.x - stand.x, spout.z - stand.z)
 	var done := false
 	if C.wuduk_has():
 		var again: Variant = await UI.panel({"title": "Kamu masih berwuduk", "body": "Wuduk kamu masih sah. Mahu berlatih semula?",
@@ -228,11 +245,15 @@ func _run(t: Dictionary) -> void:
 			return
 	elif _first:
 		await UI.dialog([C.line("bilal_wuduk_intro")])
-	p.teleport(Vector3(stand.x, p.global_position.y, stand.z), a)
+	var places := _places()
+	var spots := places.map(func(t: Dictionary): return t["stand"])
+	var at := NetClient.free_spot(spots, want, 0, _taps.size())
+	_stand_at(places[at])
+	NetClient.hold_spot(spots, at, func(): return _running, func(i: int): _stand_at(places[i]), _taps.size())
 	C.av_toggle(p.avatar, "lengan_gulung", true)
 	C.av_toggle(p.avatar, "kaki_gulung", true)
 	_build_overlay()
-	done = await _game(a)
+	done = await _game()
 	_destroy_overlay()
 	if done:
 		C.wuduk_set(true, "selesai")
@@ -253,6 +274,7 @@ func _run(t: Dictionary) -> void:
 func _cleanup(_done: bool) -> void:
 	var p: Player = Game.player
 	_perform = false
+	_shot = []
 	_fx.call("all_off")
 	p.release_anim()
 	p.camera_release()
@@ -267,18 +289,18 @@ func _cleanup(_done: bool) -> void:
 
 
 ## The whole minigame. Returns true when all six rukun were done in tertib.
-func _game(a: float) -> bool:
+func _game() -> bool:
 	var order_idx: Array = C.shuffled(range(_steps.size()))
 	var next := 0
 	var wrong := 0
 	while next < _steps.size():
 		_paint_track(next)
-		_shot_pick(a)
+		_shot_pick()
 		var pick := await _pick(order_idx, next, wrong)
 		if _aborted or pick < 0:
 			return false
 		wrong = 0
-		if not await _perform_step(_steps[pick], pick, a):
+		if not await _perform_step(_steps[pick], pick):
 			return false
 		AudioBus.sfx("betul")
 		next += 1
@@ -341,7 +363,7 @@ func _card_text(i: int) -> String:
 
 # ---------------------------------------------------------------- performing a step
 
-func _perform_step(s: Dictionary, idx: int, a: float) -> bool:
+func _perform_step(s: Dictionary, idx: int) -> bool:
 	var key := str(s["key"])
 	var actions: Array = s["actions"]
 	_cards_panel.visible = false
@@ -362,7 +384,7 @@ func _perform_step(s: Dictionary, idx: int, a: float) -> bool:
 		_cur_anim = ANIM[key][mini(ai, ANIM[key].size() - 1)]
 		var wet_pts: Array = WET_POINT.get(key, [])
 		_cur_wet = [wet_pts[mini(ai, wet_pts.size() - 1)]] if not wet_pts.is_empty() else []
-		_shot_action(key, ai, a)
+		_shot_action(key, ai)
 		_cap_lbl.text = str(act["caption"])
 		var reps := int(act["reps"])
 		for k in _pips.get_children():
@@ -444,37 +466,38 @@ func _show_done() -> void:
 	_pips.visible = false
 	_cap_lbl.text = "Wuduk sah!"
 	_set_tag("Semua enam rukun sudah dibuat, mengikut susunan.")
-	_shot_action("TERTIB", 0, Game.player.avatar.rotation.y)
+	_shot_action("TERTIB", 0)
 	Game.player.hold_anim("idle")
 	_fx.call("sparkle", Game.player.global_position + Vector3(0, 1.2, 0))
 
 
 # ---------------------------------------------------------------- camera
 
-func _shot_pick(a: float) -> void:
-	_cam(SHOT["PICK"], a, false)
+func _shot_pick() -> void:
+	_cam(SHOT["PICK"], false)
 
 
-func _shot_action(key: String, ai: int, a: float) -> void:
+func _shot_action(key: String, ai: int) -> void:
 	var s: Variant = SHOT[key]
 	if s[0] is Array:
 		s = s[mini(ai, s.size() - 1)]
-	_cam(s, a, true)
+	_cam(s, true)
 
 
 ## s = [y, dist, pitch, yaw offset]. With the bottom panel up, aim lower so the avatar sits in the upper half of the screen.
-func _cam(s: Array, a: float, panel_up: bool) -> void:
+func _cam(s: Array, panel_up: bool) -> void:
+	_shot = [s, panel_up]
 	var p: Player = Game.player
 	var y: float = s[0]
 	var dist: float = s[1]
 	var focus := p.global_position + Vector3(0, y, 0)
 	if _short:
 		# the panel sits on the right: aim right of the avatar so the child stays in the free left half
-		var yaw: float = a + s[3]
+		var yaw: float = _face + s[3]
 		focus += Vector3(cos(yaw), 0.0, -sin(yaw)) * (SIDE_SHIFT * dist)
 	elif panel_up:
 		focus.y -= 0.2 * dist
-	p.camera_focus(focus, dist, s[2], a + s[3])
+	p.camera_focus(focus, dist, s[2], _face + s[3])
 
 
 # ---------------------------------------------------------------- overlay UI

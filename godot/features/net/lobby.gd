@@ -1,24 +1,33 @@
 extends Node
 ## "Main Bersama" (G-007): lobby UI + session glue. Buttons only, NO text entry (red line 4).
 ## Start menu "Main Bersama" (core/hud.gd) or the pause menu -> Buat Bilik / Sertai Bilik (4-picture picker) / Nama.
-## When connected: room chip, "Sembang" quick-chat popup, "Pemain" list (Senyapkan, Keluar Bilik).
+## The look (boy / girl) is chosen first, then the room is joined, and only then does the game start, so a failed join never
+## leaves the child alone in the village by surprise.
+## When connected: a row at the top left (as Roblox does on phones, away from the walking buttons) with the room's 4 pictures
+## + player count (opens "Pemain") and "Sembang". A lost connection is rejoined by net.gd; after that this offers Cuba Lagi.
 ## The wire client is net/net.gd (NetClient); what you see of other players is remotes.gd.
 
 var id := "net"
 var order := 90
 
-## Quick-chat phrases flagged "confirm": true (Assalamualaikum) await user approval. false hides them from the wheel.
-const SHOW_CONFIRM := false  # "Assalamualaikum" phrase awaits Faris approval
+const RP := preload("res://features/roleplay/rp_util.gd")
+const SLOW_AFTER := 4.0  # connecting longer than this: say that the server is waking up
 
 var _servers: Array = []
 var _server_i := 0
 var _names: Dictionary = {}
 var _phrases: Array = []
-var _session_docks: Array = []
-var _chip: PanelContainer
+var _row: HBoxContainer       # the room button + Sembang
+var _chip: Button
+var _pics: HBoxContainer
+var _count: Label
+var _chat_btn: Button
 var _remotes: NetRemotes
+var _client: NetClient
 var _popup: Control
 var _busy := false
+var _joining := false
+var _last_code: Array = []    # for going back in after the connection was lost for good
 
 
 func setup() -> void:
@@ -40,18 +49,17 @@ func setup() -> void:
 	if OS.has_feature("web") and not wake.contains("localhost"):
 		JavaScriptBridge.eval("fetch('%s/health').catch(() => {})" % wake)  # a free host sleeps when idle; wake it while the kid plays
 	Bus.on("net_left", _on_left)
+	Bus.on("net_lost", func():
+		UI.toast("Sambungan terputus. Sedang sambung semula...", "info")
+		_draw_chip())
+	Bus.on("net_back", func():
+		UI.toast("Sudah sambung semula!", "sah")
+		_draw_chip())
 
 
 ## True once a relay is configured (the start and pause menus hide "Main Bersama" otherwise).
 func available() -> bool:
 	return not _servers.is_empty()
-
-
-## Plain labelled button in the bottom-right slot (the icon-style Dock needs a picture; we have none).
-func _dock_button(label: String, kind: String, on_press: Callable) -> Button:
-	var b := UI.button(label, kind, on_press)
-	UI.add_to("bottom_right", b)
-	return b
 
 
 ## On a hosted build prefer the first non-localhost server; on localhost use the first entry.
@@ -65,17 +73,21 @@ func _default_server() -> int:
 	return 0
 
 
+## Our name: random the first time, and again when it no longer fits a boy or girl (so a boy is never "Aisyah").
 func _profile() -> Dictionary:
 	var p: Variant = State.get_v("net_profil")
-	if not p is Dictionary:  # first time: a random name, so two kids who never press "Tukar Nama" aren't both "Aiman Kancil"
-		p = {"n": randi() % _names["nama"].size(), "a": randi() % _names["haiwan"].size()}
+	var fits := _fitting()
+	if not p is Dictionary or not int(p.get("n", -1)) in fits:
+		p = {"n": fits.pick_random(), "a": int(p["a"]) if p is Dictionary and p.has("a") else randi() % _names["haiwan"].size()}
 		State.set_v("net_profil", p)
-	var n := 0
-	var a := 0
-	if p is Dictionary:
-		n = clampi(int(p.get("n", 0)), 0, _names["nama"].size() - 1)
-		a = clampi(int(p.get("a", 0)), 0, _names["haiwan"].size() - 1)
-	return {"n": n, "a": a}
+	return {"n": int(p["n"]), "a": clampi(int(p["a"]), 0, _names["haiwan"].size() - 1)}
+
+
+## Indexes of the first names for a boy or a girl, whichever the child plays as.
+func _fitting() -> Array:
+	var girls: Array = (_names.get("perempuan", []) as Array).map(func(i): return int(i))
+	var girl: bool = RP.reg["kedai"].jantina() == "perempuan"
+	return range(_names["nama"].size()).filter(func(i: int): return girls.has(i) == girl)
 
 
 func _my_name() -> String:
@@ -86,12 +98,13 @@ func _my_name() -> String:
 # ------------------------------------------------------------------ menus
 
 func _open_menu() -> void:
-	if _busy or UI.modal_open:
+	if _busy or _joining or UI.modal_open:
 		return
 	if Game.net:
 		await _players_panel()
 		return
 	_busy = true
+	await RP.reg["kedai"].ask_jantina()
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 8)
@@ -118,9 +131,7 @@ func _open_menu() -> void:
 			await _connect("create", [])
 			break
 		elif pick == "sertai":
-			var code = await _code_picker()
-			if code != null:
-				await _connect("join", code)
+			if await _join_by_code():
 				break
 		elif pick != "pelayan":
 			break
@@ -132,63 +143,74 @@ func _name_picker() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	var shown := _rich("")
+	var btns := {"n": {}, "a": {}}
 	var refresh := func():
 		shown.text = "Nama anda: [b]%s %s[/b]" % [_names["nama"][p["n"]], _names["haiwan"][p["a"]]]
-	var btns: Array = [[], []]
-	var restyle := func():
-		for g in 2:
-			for i in btns[g].size():
-				UI.style_choice(btns[g][i], "sah" if i == p["n" if g == 0 else "a"] else "")
+		for g: String in btns:
+			for i: int in btns[g]:
+				UI.style_choice(btns[g][i], "sah" if i == p[g] else "")
 	body.add_child(shown)
-	for g in 2:
-		var list: Array = _names["nama" if g == 0 else "haiwan"]
-		body.add_child(_rich("Nama pertama:" if g == 0 else "Haiwan:"))
+	var sides := HFlowContainer.new()  # side by side; one under the other on a narrow screen
+	sides.alignment = FlowContainer.ALIGNMENT_CENTER
+	sides.add_theme_constant_override("h_separation", 28)
+	sides.add_theme_constant_override("v_separation", 10)
+	body.add_child(sides)
+	for g: String in btns:
+		var col := VBoxContainer.new()
+		col.add_child(_lbl("Nama pertama:" if g == "n" else "Haiwan:"))
 		var grid := GridContainer.new()
-		grid.columns = 4
-		for i in list.size():
+		grid.columns = 3
+		col.add_child(grid)
+		var list: Array = _names["nama" if g == "n" else "haiwan"]
+		for i: int in (_fitting() if g == "n" else range(list.size())):
 			var b := UI.button(str(list[i]), "primary")
+			b.custom_minimum_size = Vector2(112, 48)
 			b.pressed.connect(func():
-				p["n" if g == 0 else "a"] = i
-				refresh.call()
-				restyle.call())
-			btns[g].append(b)
+				p[g] = i
+				refresh.call())
+			btns[g][i] = b
 			grid.add_child(b)
-		body.add_child(grid)
+		sides.add_child(col)
 	refresh.call()
-	restyle.call()
-	await UI.panel({"title": "Pilih Nama", "body": body, "buttons": [{"label": "Siap", "value": true, "kind": "sah"}]})
+	await UI.panel({"title": "Pilih Nama", "body": body, "wide": true, "buttons": [{"label": "Siap", "value": true, "kind": "sah"}]})
 	State.set_v("net_profil", p)
 	State.save_soon()
 
 
-## 4-picture picker. Returns Array of 4 indexes, or null when cancelled.
-func _code_picker() -> Variant:
-	var code: Array = []
+## 4-picture picker. Returns Array of 4 indexes, or null when cancelled. code = pictures already filled in (after a wrong try).
+func _code_picker(code: Array = []) -> Variant:
 	while true:
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 10)
 		body.add_child(_rich("Tekan 4 gambar yang kawan anda beritahu:"))
+		var top := HBoxContainer.new()
+		top.alignment = BoxContainer.ALIGNMENT_CENTER
+		top.add_theme_constant_override("separation", 16)
+		body.add_child(top)
 		var slots := HBoxContainer.new()
-		slots.alignment = BoxContainer.ALIGNMENT_CENTER
 		slots.add_theme_constant_override("separation", 12)
-		body.add_child(slots)
+		top.add_child(slots)
 		var redraw := func():
 			for c in slots.get_children():
 				c.queue_free()
 			for i in NetClient.CODE_LEN:
-				slots.add_child(_pic(code[i] if i < code.size() else -1, 64))
+				slots.add_child(_pic(code[i] if i < code.size() else -1, 56))
 		redraw.call()
-		var grid := GridContainer.new()
-		grid.columns = 4
-		grid.add_theme_constant_override("h_separation", 8)
+		top.add_child(UI.button("Padam", "ghost", func():
+			if not code.is_empty():
+				code.pop_back()
+				redraw.call()))
+		var grid := HFlowContainer.new()  # one row of 8 on a phone, wraps on narrower screens
+		grid.alignment = FlowContainer.ALIGNMENT_CENTER
+		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 8)
 		for i in NetClient.PICTURES.size():
 			var cell := VBoxContainer.new()
 			var b := Button.new()
 			b.theme_type_variation = "ChoiceBtn"
 			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(84, 84)
-			var icon := _pic(i, 64)
+			b.custom_minimum_size = Vector2(80, 80)
+			var icon := _pic(i, 60)
 			icon.position = Vector2(10, 10)
 			b.add_child(icon)
 			b.pressed.connect(func():
@@ -197,53 +219,93 @@ func _code_picker() -> Variant:
 					code.append(i)
 					redraw.call())
 			cell.add_child(b)
-			var l := Label.new()
-			l.text = NetClient.PICTURES[i]
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cell.add_child(l)
+			cell.add_child(_lbl(NetClient.PICTURES[i]))
 			grid.add_child(cell)
-		var cc := CenterContainer.new()
-		cc.add_child(grid)
-		body.add_child(cc)
-		var del := UI.button("Padam", "ghost", func():
-			if not code.is_empty():
-				code.pop_back()
-				redraw.call())
-		body.add_child(del)
+		body.add_child(grid)
 		var r = await UI.panel({"title": "Masuk Bilik", "body": body, "wide": true, "buttons": [
 			{"label": "Masuk", "value": "ok", "kind": "sah"}, {"label": "Batal", "value": "batal", "kind": "ghost"}]})
-		if r == "ok":
-			if code.size() == NetClient.CODE_LEN:
-				return code
-			UI.toast("Pilih 4 gambar dahulu.", "batal")
-		else:
+		if r != "ok":
 			return null
+		if code.size() == NetClient.CODE_LEN:
+			return code
+		UI.toast("Pilih 4 gambar dahulu.", "batal")
 	return null
 
 
-func _connect(mode: String, code: Array) -> void:
-	var client := NetClient.new()
-	client.name = "NetClient"
-	add_child(client)
-	var url := str(_servers[_server_i]["url"])
-	UI.toast("Sedang masuk bilik...", "info", 4.0)
-	var look: Dictionary = Game.player.avatar.get("look") if Game.player and Game.player.avatar else {"gender": "L", "age": "kanak"}
-	var pr := _profile()
-	client.open_room(url, mode, code, {"n": pr["n"], "a": pr["a"], "look": look})
-	var res: Array = await client.result
-	if not res[0]:
-		UI.toast(_error_text(str(res[1])), "batal")
+## Pick the pictures and join; after a wrong code the picker comes back with them still filled in. false = went back.
+func _join_by_code() -> bool:
+	var code: Variant = []
+	while true:
+		code = await _code_picker(code)
+		if code == null:
+			return false
+		if await _connect("join", code) != "tiada_bilik":
+			return true
+	return false
+
+
+## Connect behind a waiting screen, then start the session (and the game, when called from the title screen).
+## Returns "" when in the room, or the reason why not.
+func _connect(mode: String, code: Array) -> String:
+	if _joining or Game.net:
+		return "batal"
+	_joining = true
+	var why := ""
+	while true:
+		var client := NetClient.new()
+		add_child(client)
+		_client = client
+		var pr := _profile()
+		client.open_room(str(_servers[_server_i]["url"]), mode, code, {"n": pr["n"], "a": pr["a"], "look": RP.reg["kedai"].wire_look()})
+		why = await _wait_for(client)
+		if why == "":
+			_last_code = client.room_code
+			_start_session(client)
+			break
 		client.queue_free()
-		return
-	UI.toast("Anda sudah dalam bilik!", "sah")
-	_start_session(client)
-	if mode == "create":
-		await _show_code(client.room_code)
+		if why == "batal":
+			break
+		if why == "tiada_bilik":
+			UI.toast(_error_text(why), "batal")
+			break
+		var again: Variant = await UI.panel({"title": "Main Bersama", "body": _error_text(why), "buttons": [
+			{"label": "Main Sendiri" if not Game.started else "Tutup", "value": "sendiri", "kind": "ghost"},
+			{"label": "Cuba Lagi", "value": "lagi", "kind": "gold"}]})
+		if again != "lagi":
+			if again == "sendiri" and not Game.started:
+				get_node("../Hud")._start()
+			break
+	_joining = false
+	if why == "" and mode == "create":
+		await _show_code(_last_code)
+	return why
+
+
+## The waiting screen. Returns "" once joined, else the error code ("batal" when the child pressed Batal).
+func _wait_for(client: NetClient) -> String:
+	var out := []
+	var body := _rich("Sedang masuk bilik...")
+	body.custom_minimum_size.y = 56.0  # the longer message needs two lines and a panel does not grow
+	var tick := Timer.new()
+	tick.wait_time = 0.5
+	tick.autostart = true
+	tick.timeout.connect(func():
+		if client.waited() > SLOW_AFTER:
+			body.text = "Server sedang bangun. Ini boleh ambil masa seminit.\nTunggu ya... %d saat" % int(client.waited()))
+	body.add_child(tick)
+	client.result.connect(func(ok: bool, code: String):
+		out.append("" if ok else code)
+		UI.panel_close("siap"))
+	if await UI.panel({"title": "Main Bersama", "body": body, "closable": false,
+			"buttons": [{"label": "Batal", "value": "batal", "kind": "ghost"}]}) == "batal" and out.is_empty():
+		client.cancel()
+	return out[0]
 
 
 func _error_text(code: String) -> String:
-	return {"tiada_sambungan": "Tidak dapat sambung ke server. Cuba lagi nanti.", "tiada_bilik": "Bilik itu tidak dijumpai. Semak gambar.",
-		"bilik_penuh": "Bilik sudah penuh (10 orang).", "pelan": "Tunggu sekejap, kemudian cuba gambar lagi.", "pelayan_penuh": "Pelayan sibuk. Cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
+	return {"tiada_sambungan": "Tidak dapat sambung ke server. Semak internet, kemudian cuba lagi.", "tiada_bilik": "Bilik itu tidak dijumpai. Semak gambar.",
+		"bilik_penuh": "Bilik sudah penuh (10 orang).", "pelan": "Terlalu banyak cubaan. Tunggu beberapa minit, kemudian cuba lagi.",
+		"pelayan_penuh": "Server sibuk. Tunggu seminit, kemudian cuba lagi."}.get(code, "Ada masalah. Cuba lagi.")
 
 
 func _show_code(code: Array) -> void:
@@ -260,40 +322,82 @@ func _start_session(client: NetClient) -> void:
 	_remotes = NetRemotes.new()
 	_remotes.name = "Remotes"
 	add_child(_remotes)
-	_chip = UI.chip("", "teal")
-	UI.add_to("top_right", _chip)
-	_session_docks = [_dock_button("Sembang", "sah", _toggle_chat), _dock_button("Pemain", "primary", _open_menu)]
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 8)
+	_chip = UI.button("", "primary", _open_menu)
+	var in_chip := HBoxContainer.new()
+	in_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	in_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	in_chip.add_theme_constant_override("separation", 10)
+	_chip.add_child(in_chip)
+	_pics = HBoxContainer.new()
+	_pics.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	in_chip.add_child(_pics)
+	_count = _lbl("", "LabelOnDark")
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	in_chip.add_child(_count)
+	for i in client.room_code:
+		var back := PanelContainer.new()  # the pictures are drawn for a light background
+		back.theme_type_variation = "ChoiceBtn"
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#F4EFE4")
+		sb.set_corner_radius_all(6)
+		sb.set_content_margin_all(3)
+		back.add_theme_stylebox_override("panel", sb)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.add_child(_pic(int(i), 26))
+		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_pics.add_child(back)
+	_row.add_child(_chip)
+	_chat_btn = UI.button("Sembang", "sah", _toggle_chat)
+	_row.add_child(_chat_btn)
+	UI.add_to("top_left", _row)
 	client.peers_changed.connect(_draw_chip)
 	_draw_chip()
+	if not Game.started:
+		get_node("../Hud")._start()
+		NetClient.settle(NetClient.start_spots(), PI)
 
 
 func _draw_chip() -> void:
 	if not is_instance_valid(_chip) or Game.net == null:
 		return
-	var words: Array[String] = []
-	for i in Game.net.room_code:
-		words.append(NetClient.PICTURES[i])
-	UI.chip_set(_chip, "Bilik %s  (%d)" % ["-".join(words), Game.net.peers().size() + 1])
+	_count.text = "%d orang" % (Game.net.peers().size() + 1) if Game.net.joined else "Sambung..."
+	_chip.custom_minimum_size.x = 4 * 32 + 3 * 4 + 30 + _count.get_theme_font("font").get_string_size(_count.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _count.get_theme_font_size("font_size")).x
+
+
+func _process(_dt: float) -> void:
+	if is_instance_valid(_chat_btn) and is_instance_valid(_remotes):
+		_chat_btn.disabled = _remotes.chat_wait() > 0.0 or not Game.net or not Game.net.joined
 
 
 func _on_left(d: Dictionary) -> void:
-	if is_instance_valid(_remotes):
-		_remotes.queue_free()
-	_remotes = null
-	for c in _session_docks:
+	for c: Variant in [_remotes, _row, _popup, _client]:
 		if is_instance_valid(c):
 			c.queue_free()
-	_session_docks.clear()
-	if is_instance_valid(_chip):
-		_chip.queue_free()
-	if is_instance_valid(_popup):
-		_popup.queue_free()
-	var cl := get_node_or_null("NetClient")
-	if cl:
-		cl.name = "NetClient_old"
-		cl.queue_free()
+	_remotes = null
 	if d.get("lost", false):
-		UI.toast("Terputus daripada bilik.", "batal")
+		await _offer_back()
+	await _calm()
+	if not Game.net and not _joining:
+		Bus.emit_event("net_alone", {})  # the story may go on (cerita.gd)
+
+
+## Until the child has nothing open and is free to walk.
+func _calm() -> void:
+	while UI.modal_open or Game.interact.busy or Game.player.frozen:
+		await get_tree().create_timer(0.5).timeout
+
+
+## The connection stayed away too long. Ask when the child has nothing else open.
+func _offer_back() -> void:
+	UI.toast("Terputus daripada bilik.", "batal")
+	await _calm()
+	if Game.net or _joining:
+		return
+	if await UI.panel({"title": "Terputus daripada bilik", "body": "Masuk semula ke bilik yang sama?", "buttons": [
+			{"label": "Main Sendiri", "value": false, "kind": "ghost"}, {"label": "Cuba Lagi", "value": true, "kind": "gold"}]}) == true:
+		await _connect("join", _last_code)
 
 
 func _players_panel() -> void:
@@ -302,29 +406,43 @@ func _players_panel() -> void:
 	body.add_theme_constant_override("separation", 8)
 	body.add_child(_rich("Bilik anda (beritahu kawan 4 gambar ini):"))
 	body.add_child(_code_row(Game.net.room_code, 48))
-	body.add_child(_rich("Pemain: [b]%s[/b] (anda)%s" % [_my_name(), "  [i]hos[/i]" if Game.net.is_host else ""]))
-	for pid: String in Game.net.peers():
-		var info: Dictionary = Game.net.peers()[pid]
-		var row := HBoxContainer.new()
-		var l := Label.new()
-		l.text = str(info["name"])
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var mb := UI.button("Dengar" if _remotes.muted.has(pid) else "Senyapkan", "ghost")
-		mb.pressed.connect(func():
-			if _remotes.muted.has(pid):
-				_remotes.muted.erase(pid)
-			else:
-				_remotes.muted[pid] = true
-			mb.text = "Dengar" if _remotes.muted.has(pid) else "Senyapkan")
-		row.add_child(mb)
-		body.add_child(row)
-	if Game.net.peers().is_empty():
-		body.add_child(_rich("Belum ada kawan lain dalam bilik."))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	body.add_child(list)
+	var client: NetClient = Game.net
+	var fill := func():
+		for c in list.get_children():
+			list.remove_child(c)
+			c.queue_free()
+		if Game.net != client:  # the connection was lost while the list was open
+			UI.panel_close(true)
+			return
+		list.add_child(_rich("Pemain: [b]%s[/b] (anda)" % client.my_name()))
+		for pid: String in client.peers():
+			var row := HBoxContainer.new()
+			var l := _lbl(str(client.peers()[pid]["name"]))
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(l)
+			var mb := UI.button("Dengar" if _remotes.muted.has(pid) else "Senyapkan", "ghost")
+			mb.pressed.connect(func():
+				if not _remotes.muted.erase(pid):
+					_remotes.muted[pid] = true
+				mb.text = "Dengar" if _remotes.muted.has(pid) else "Senyapkan")
+			row.add_child(mb)
+			list.add_child(row)
+		if client.peers().is_empty():
+			list.add_child(_rich("Belum ada kawan lain dalam bilik."))
+	fill.call()
+	client.peers_changed.connect(fill)
+	Bus.on("net_left", fill)
 	var r = await UI.panel({"title": "Pemain", "body": body, "buttons": [
 		{"label": "Keluar Bilik", "value": "keluar", "kind": "ghost"}, {"label": "Tutup", "value": true, "kind": "sah"}]})
-	if r == "keluar" and Game.net:
-		Game.net.leave()
+	Bus.off("net_left", fill)
+	if is_instance_valid(client):
+		client.peers_changed.disconnect(fill)
+		if str(r) == "keluar" and Game.net == client:
+			client.leave()
 	_busy = false
 
 
@@ -336,26 +454,36 @@ func _toggle_chat() -> void:
 		return
 	if Game.net == null or _remotes == null:
 		return
+	var back := Control.new()  # a tap anywhere else closes it
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			_close_popup())
 	var pn := PanelContainer.new()
 	pn.theme_type_variation = "ModalPanel"
-	pn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	pn.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	pn.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	pn.offset_bottom = -110
+	back.add_child(pn)
+	var edge := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		edge.add_theme_constant_override("margin_" + side, 12)
+	pn.add_child(edge)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
-	pn.add_child(col)
+	edge.add_child(col)
+	var vp := UI.viewport_size()
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 3 if UI.viewport_size().x > 560.0 else 2
+	grid.columns = 4 if vp.x > 760.0 else (3 if vp.x > 560.0 else 2)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	col.add_child(grid)
+	scroll.add_child(grid)
 	for p: Dictionary in _phrases:
-		if p.get("confirm", false) and not SHOW_CONFIRM:
-			continue
-		grid.add_child(UI.button(str(p["text"]), "primary", func():
+		var b := UI.button(str(p["text"]), "primary", func():
 			_remotes.send_chat(str(p["id"]))
-			_close_popup()))
+			_close_popup())
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
 	var emo := HBoxContainer.new()
 	emo.add_theme_constant_override("separation", 6)
 	for e in [["wave", "Lambai"], ["clap", "Tepuk"]]:
@@ -364,11 +492,13 @@ func _toggle_chat() -> void:
 			_close_popup())
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		emo.add_child(b)
-	var x := UI.button("Tutup", "ghost", _close_popup)
-	emo.add_child(x)
+	emo.add_child(UI.button("Tutup", "ghost", _close_popup))
 	col.add_child(emo)
-	UI.root.add_child(pn)
-	_popup = pn
+	UI.root.add_child(back)
+	_popup = back
+	scroll.custom_minimum_size = Vector2(grid.get_combined_minimum_size().x, minf(grid.get_combined_minimum_size().y, vp.y - 130.0))
+	pn.reset_size()
+	pn.position = ((vp - pn.size) / 2.0).max(Vector2(4, 4))
 
 
 func _close_popup() -> void:
@@ -388,6 +518,14 @@ func _rich(t: String) -> RichTextLabel:
 	return rt
 
 
+func _lbl(t: String, kind := "LabelBold") -> Label:
+	var l := Label.new()
+	l.text = t
+	l.theme_type_variation = kind
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
 func _pic(idx: int, size: float) -> Control:
 	var c := PicIcon.new()
 	c.pic = idx
@@ -403,10 +541,7 @@ func _code_row(code: Array, size: float) -> Control:
 	for i in code:
 		var cell := VBoxContainer.new()
 		cell.add_child(_pic(int(i), size))
-		var l := Label.new()
-		l.text = NetClient.PICTURES[int(i)]
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(l)
+		cell.add_child(_lbl(NetClient.PICTURES[int(i)]))
 		row.add_child(cell)
 	return row
 
@@ -435,8 +570,15 @@ class PicIcon extends Control:
 				draw_circle(o + Vector2(.62, .5) * s, .045 * s, navy)
 				draw_circle(o + Vector2(.5, .62) * s, .04 * s, Color("#B4442E"))
 			1:  # bulan
-				draw_circle(o + Vector2(.5, .5) * s, .38 * s, gold)
-				draw_circle(o + Vector2(.66, .42) * s, .32 * s, cream)
+				var m: PackedVector2Array = []  # crescent: the outer edge one way, the bite back
+				for i in 25:
+					var a := lerpf(0.75, TAU - 0.75, i / 24.0)
+					m.append(o + Vector2(.54, .5) * s + Vector2(cos(a), sin(a)) * .4 * s)
+				var c := Vector2(.54 + .4 * cos(.75), .5)
+				for i in range(1, 24):
+					var a := lerpf(-PI / 2.0, -PI * 1.5, i / 24.0)
+					m.append(o + c * s + Vector2(cos(a) * .4, sin(a) * .4 * sin(.75)) * s)
+				draw_colored_polygon(m, gold)
 			2:  # padi
 				draw_line(o + Vector2(.5, .95) * s, o + Vector2(.5, .1) * s, green, 3.0)
 				for i in 5:

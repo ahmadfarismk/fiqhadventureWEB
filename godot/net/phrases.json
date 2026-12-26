@@ -13,5 +13,5 @@
 	{"id": "tolong", "text": "Tolong saya"},
 	{"id": "jom_ulang_kaji", "text": "Jom ulang kaji"},
 	{"id": "jumpa_lagi", "text": "Jumpa lagi"},
-	{"id": "salam", "text": "Assalamualaikum", "confirm": true, "note": "Greeting counts as religious wording. AWAITS USER APPROVAL (spec section 6). Set SHOW_CONFIRM := false in features/net/lobby.gd to hide it."}
+	{"id": "salam", "text": "Assalamualaikum"}
 ]

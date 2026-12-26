@@ -203,7 +203,9 @@ func build_menu() -> void:
 		who.visible = false
 		var items := [{"label": "Main Sendiri", "fn": _start}]
 		if lobby and lobby.available():
-			items.append({"label": "Main Bersama", "fn": func(): R.multi.call_deferred()})  # deferred: rebuilding the list inside its own press loses the next click
+			items.append({"label": "Main Bersama", "fn": func():
+				await _feature("kedai").ask_jantina()  # the look first: friends see it the moment we join
+				R.multi.call_deferred()})  # deferred: rebuilding the list inside its own press loses the next click
 		if tetapan:
 			items.append({"label": "Setting", "fn": func(): tetapan.open()})
 			items.append({"label": "Kredit", "fn": func(): tetapan.kredit()})
@@ -212,14 +214,8 @@ func build_menu() -> void:
 		who.text = "Nama anda: %s" % lobby._my_name()
 		who.visible = true
 		menu.set_items([
-			{"label": "Buat Bilik", "fn": func():
-				_start()
-				lobby._connect("create", [])},
-			{"label": "Masuk Bilik", "fn": func():
-				var code = await lobby._code_picker()
-				if code != null:
-					_start()
-					lobby._connect("join", code)},
+			{"label": "Buat Bilik", "fn": func(): lobby._connect("create", [])},  # starts the game once we are in
+			{"label": "Masuk Bilik", "fn": func(): lobby._join_by_code()},
 			{"label": "Tukar Nama", "fn": func():
 				await lobby._name_picker()
 				who.text = "Nama anda: %s" % lobby._my_name()},
@@ -258,7 +254,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 ## Jeda: dims the game, slanted panel at the left with JEDA + Sambung / Main Bersama / Tetapan / Kredit / Menu Utama.
-## Stops the clock in solo play only (a shared room keeps the host's time).
+## Stops the clock in solo play only (a shared room has its own time).
 func _pause() -> void:
 	if (UI.modal_open and not UI.only_dialog()) or not Game.started or is_instance_valid(_paused):
 		return
@@ -290,15 +286,21 @@ func _pause() -> void:
 	var lobby := _feature("net")
 	var tetapan := _feature("tetapan")
 	var items := [{"label": "Sambung", "fn": _unpause}]
-	if lobby and lobby.available():
+	if lobby and lobby.available() and not Game.player.frozen and not UI._dlg_ticket:  # not in the middle of a scene
 		items.append({"label": "Pemain" if Game.net else "Main Bersama", "fn": func():
-			_unpause()
+			await _unpause()
 			lobby._open_menu()})
 	if tetapan:
 		items.append({"label": "Setting", "fn": func(): tetapan.open()})
 		items.append({"label": "Kredit", "fn": func(): tetapan.kredit()})
 	if OS.has_feature("web"):
 		items.append({"label": "Menu Utama", "fn": func():
+			if Game.net:
+				if await UI.panel({"title": "Keluar bilik?", "body": "Menu Utama akan membawa kamu keluar daripada bilik ini.", "buttons": [
+						{"label": "Tidak", "value": false, "kind": "ghost"}, {"label": "Ya, keluar", "value": true, "kind": "gold"}]}) != true:
+					return
+				if Game.net:
+					Game.net.leave()
 			State.write_now()
 			JavaScriptBridge.eval("location.reload()")})
 	_menu_at_left(_paused, small).set_items(items)
@@ -313,7 +315,7 @@ func _unpause() -> void:
 	_paused = null
 	UI.hud_visible(_hud_was)
 	Clock.resume("jeda")
-	UI._end_modal()
+	await UI._end_modal()
 
 
 func _start() -> void:

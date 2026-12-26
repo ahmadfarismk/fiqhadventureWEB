@@ -1,4 +1,5 @@
 {
 	"nama": ["Aiman", "Aisyah", "Hafiz", "Nurul", "Danish", "Irfan", "Sofea", "Amir", "Alya", "Zikri", "Balqis", "Haikal"],
-	"haiwan": ["Kancil", "Arnab", "Helang", "Harimau", "Penyu", "Murai", "Kura-kura", "Pelanduk"]
+	"haiwan": ["Kancil", "Arnab", "Helang", "Harimau", "Penyu", "Murai", "Kura-kura", "Pelanduk"],
+	"perempuan": [1, 3, 6, 8, 10]
 }
