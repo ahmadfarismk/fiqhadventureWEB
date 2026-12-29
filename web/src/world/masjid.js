@@ -1,4 +1,4 @@
-// Masjid Kampung Sah (enterable prayer hall: dome, minarets, arcade, mihrab, mimbar, carpet saf lines - no people)
+// Masjid Kampung Ilmu (enterable prayer hall: dome, minarets, arcade, mihrab, mimbar, carpet saf lines - no people)
 // and Tempat Wuduk (open pavilion with 5 taps at POINTS.wudukPaip).
 import * as THREE from 'three';
 import { createShell, walls, band, win, winRow, addSign, archShape, archGlassGeo, archFrameGeo, archSlabGeo, prep } from './util.js';
@@ -32,6 +32,7 @@ function spandrel(wBay, hBay, aw, ah, d) {
 }
 
 export function buildMasjidComplex(W) {
+  W.court = [[-18, -93.4, 18, -54.6]]; // paved: no grass
   buildMasjid(W);
   buildWuduk(W);
 }
@@ -39,7 +40,7 @@ export function buildMasjidComplex(W) {
 function buildMasjid(W) {
   const B = W.B, P = W.anchors.PLACES.masjid;
   const rect = { x0: -14, x1: 14, z0: -92.5, z1: -65 }, t = 0.5, H = 8.5;
-  const S = createShell(W, 'masjid', rect);
+  const S = createShell(W, 'masjid', rect); S.H = H; S.t = t;
   const door = { side: 's', u: 0, w: 3.2, h: 4.0 };
   walls(W, S, rect, t, H, WHITE, [door], { plinth: 0.9, plinthCol: DGREEN });
   // gold band + green cornice
@@ -53,7 +54,7 @@ function buildMasjid(W) {
   winRow(W, S, rect, t, 's', 4, 6.0, 1.2, 1.0, GOLD, [{ u: 0, w: 4 }]);
   // ---- roof: slab, drum, great dome, corner domes
   const topY = H + 0.35;
-  S.R.box(DGREEN, cx, H, cz, Lx + 0.6, 0.35, Lz + 0.6);
+  S.R.box(DGREEN, cx, H, cz, Lx + 0.6, 0.35, Lz + 0.6); S.R.box(0xf6f1e4, cx, H - 0.06, cz, Lx - 1, 0.06, Lz - 1);
   for (let i = 0; i < 14; i++) { const x = rect.x0 + 1 + i * 2, cr = i % 2 ? 0 : 0; void cr; S.R.box(WHITE, x, topY, rect.z1 + 0.1, 1.3, 0.5, 0.3); S.R.box(WHITE, x, topY, rect.z0 - 0.1, 1.3, 0.5, 0.3); }
   const dz = -79;
   S.R.cyl(WHITE, 0, topY, dz, 7.2, 7.4, 2.6, 16); S.R.cyl(GOLD, 0, topY + 2.6, dz, 7.5, 7.5, 0.25, 16);
@@ -84,7 +85,7 @@ function buildMasjid(W) {
     for (let k = 0; k < 3; k++) { W.B.box(0x8a5f33, x, 0.42 + k * 0.38, z, 3.4, 0.05, 0.6); for (let j = 0; j < 4; j++) W.B.box([0xd33b3b, 0x2c6bd6, 0xf2c200, 0x222222][(j + k) % 4], x - 1.3 + j * 0.85, 0.47 + k * 0.38, z, 0.3, 0.12, 0.2); }
     W.collide(x, 0, z, 3.4, 1.2, 0.6);
   }
-  addSign(W, 'Masjid Kampung Sah', 0, 7.7, az - 0.45, 0, 6.2, 1.1, { bg: '#1f6b4a', fg: '#ffe9a8' });
+  addSign(W, 'Masjid Kampung Ilmu', 0, 7.7, az - 0.45, 0, 6.2, 1.1, { bg: '#1f6b4a', fg: '#ffe9a8' });
 
   // ---- minarets
   for (const sx of [-1, 1]) {
@@ -168,8 +169,7 @@ function buildWuduk(W) {
   // tall back panel + water tank
   B.box(0xdfeee9, cx, 1.35, wz - 0.1, x1 - x0 - 0.6, 1.6, 0.18); B.cyl(0x3a7bd5, cx, 3.0, z0 + 1.0, 0.9, 0.9, 0.9, 12); W.collide(cx, 0, z0 + 1.0, 1.8, 3.9, 1.8);
   taps.forEach(([x], i) => {
-    B.cyl(0xb0b6bd, x, 1.28, wz + 0.1, 0.05, 0.05, 0.35, 6); B.box(0xb0b6bd, x, 1.52, wz + 0.2, 0.1, 0.1, 0.4); B.box(i % 2 ? 0xd33b3b : 0x2c6bd6, x, 1.62, wz + 0.1, 0.18, 0.06, 0.06);
-    W.WT.box(0x66ccff, x, 0.66, wz + 0.4, 0.05, 0.86, 0.05);
+    B.cyl(0xb0b6bd, x, 1.28, wz + 0.1, 0.05, 0.05, 0.35, 6); B.box(0xb0b6bd, x, 1.52, wz + 0.35, 0.1, 0.1, 0.7); B.box(0xb0b6bd, x, 1.44, wz + 0.66, 0.08, 0.1, 0.08); B.box(i % 2 ? 0xd33b3b : 0x2c6bd6, x, 1.62, wz + 0.1, 0.18, 0.06, 0.06);
     B.box(0xf6f1e4, x, 0.8, wz + 0.93, 0.5, 0.02, 0.01); // basin rim marker
   });
   // lamps hanging in the pavilion

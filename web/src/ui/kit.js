@@ -7,7 +7,7 @@ import { input } from '../core/input.js';
 import { audio } from '../core/audio.js';
 import { bus } from '../core/bus.js';
 
-let root, slots = {}, modalDepth = 0, toastBox, objEl;
+let root, slots = {}, modalDepth = 0, cut = null, hudOn = true, inDialog = false, toastBox, objEl;
 
 export const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -21,7 +21,17 @@ export const ui = {
     objEl = el('div', 'objective hidden'); slots.topCenter.appendChild(objEl);
   },
   slot(name) { return slots[name]; },
+  /** where panels are shown: null = over the game, or the phone's screen while one of its apps runs (features/telefon.js) */
+  host: null, hostValue: null, onHostValue: null,
   get modalOpen() { return modalDepth > 0; },
+  /** true when the only thing open is a dialogue box (pause may open over it) */
+  get onlyDialog() { return inDialog && modalDepth === 1; },
+  /** show / hide every HUD slot (cutscenes, menus) */
+  hud(v) { hudOn = v; root.classList.toggle('hud-off', !v); }, get hudShown() { return hudOn; },
+  /** hold gameplay input without a panel (pause menu) */
+  block(v) { modalDepth += v ? 1 : -1; input.enabled = !modalDepth; if (modalDepth === (v ? 1 : 0)) bus.emit('ui:modal', v); },
+  /** Esc closes the top panel when it may be closed */
+  escape() { const p = [...root.querySelectorAll('.modal-back:not(.gone) .panel')].at(-1); if (p?.closable) p.close(null); },
 
   button(label, onClick, { kind = 'primary', icon } = {}) {
     const b = el('button', 'btn btn-' + kind, (icon ? `<img class="ico" src="${icon}" alt="">` : '') + `<span>${label}</span>`);
@@ -34,6 +44,7 @@ export const ui = {
     setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 400);
   },
 
+  onObjective(fn) { objEl.onclick = () => { audio.sfx('klik'); fn(); }; },
   objective(text) {
     if (!text) { objEl.classList.add('hidden'); return; }
     objEl.innerHTML = `<span class="dot"></span>${esc(text)}`; objEl.classList.remove('hidden');
@@ -57,16 +68,17 @@ export const ui = {
         for (const b of buttons) row.appendChild(ui.button(b.label, () => done(b.value), { kind: b.kind || (b.primary === false ? 'ghost' : 'primary') }));
         p.appendChild(row);
       }
-      back.appendChild(p); root.appendChild(back);
+      const host = ui.host; back.appendChild(p); (host ?? root).appendChild(back);
       requestAnimationFrame(() => back.classList.add('in'));
       let closed = false;
       function done(v) {
         if (closed) return; closed = true;
-        back.classList.remove('in'); setTimeout(() => back.remove(), 180);
+        back.classList.remove('in'); back.classList.add('gone'); setTimeout(() => back.remove(), 180);
         modalDepth--; if (!modalDepth) { input.enabled = true; bus.emit('ui:modal', false); }
+        if (host) { ui.hostValue = v; ui.onHostValue?.(v); }
         resolve(v);
       }
-      p.close = done; // allow custom bodies to resolve: panelEl.close(value)
+      p.closable = closable; p.close = done; // allow custom bodies to resolve: panelEl.close(value)
       content.closePanel = done;
     });
   },
@@ -90,9 +102,10 @@ export const ui = {
   /** Dialogue: lines [{who, text, voice?, face?}] - typewriter, voice, tap/E to continue. */
   async dialog(lines) {
     modalDepth++; input.enabled = false; bus.emit('ui:modal', true);
-    const box = el('div', 'dialog'); root.appendChild(box);
+    const box = el('div', 'dialog'), over = inDialog; inDialog = true; root.appendChild(box); let ended = false; cut = () => { ended = true; box.onclick?.(); box.onclick?.(); };
     try {
       for (const line of lines) {
+        if (ended) break;
         box.innerHTML = `${line.face ? `<img class="dlg-face" src="${line.face}" alt="">` : ''}<div class="dlg-main"><div class="dlg-who">${esc(line.who || '')}</div><div class="dlg-text"></div><div class="dlg-next">Teruskan ▸</div></div>`;
         const tx = box.querySelector('.dlg-text');
         let skip = false, i = 0;
@@ -101,19 +114,23 @@ export const ui = {
           const step = () => { if (skip) { tx.textContent = line.text; return res(); } tx.textContent = line.text.slice(0, ++i); if (i < line.text.length) setTimeout(step, 22); else res(); };
           const sk = () => { skip = true; }; box.onclick = sk; step();
         });
+        if (ended) break;
         box.classList.add('ready');
         await new Promise((res) => {
           const go = () => { removeEventListener('keydown', key); box.onclick = null; res(); };
-          const key = (e) => { if (['KeyE', 'Space', 'Enter'].includes(e.code)) go(); };
+          const key = (e) => { if (!root.querySelector('.pause') && ['KeyE', 'Space', 'Enter'].includes(e.code)) go(); };
           box.onclick = go; addEventListener('keydown', key);
           if (line.auto) voiceDone.then(go);
         });
         box.classList.remove('ready'); audio.stopVoice();
       }
     } finally {
-      box.remove(); modalDepth--; if (!modalDepth) { input.enabled = true; bus.emit('ui:modal', false); }
+      audio.stopVoice(); cut = null; inDialog = over; box.remove(); modalDepth--; if (!modalDepth) { input.enabled = true; bus.emit('ui:modal', false); }
     }
   },
+
+  /** end the running dialogue at once ("Langkau") */
+  skipDialog() { cut?.(); },
 
   /** Verified Arabic (book image). Missing image -> a neutral placeholder, never typed Arabic. */
   arab(key, cls = '') {

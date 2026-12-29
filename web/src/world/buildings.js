@@ -14,6 +14,7 @@ function makeRoom(W, key, p, o) {
   const S = createShell(W, key, rect), ds = doorSide(p), t = o.t ?? 0.35, H = o.H ?? 3.6;
   const door = { side: ds.side, u: ds.u, w: o.doorW ?? 1.7, h: o.doorH ?? 2.35 };
   walls(W, S, rect, t, H, o.wall, [door], { plinth: o.plinth ?? 0.5, plinthCol: o.plinthCol });
+  S.H = H; S.t = t; S.R.box(0xffffff, cx, H - 0.05, cz, w - 2 * t, 0.05, d - 2 * t); // ceiling
   W.reserve(cx, cz, w, d, 0.5);
   const R = { S, rect, t, H, door, ds, cx, cz, w, d };
   R.floor = (col) => W.B.box(col, cx, 0, cz, w - 2 * t, 0.035, d - 2 * t);
@@ -30,6 +31,8 @@ function gable(S, rect, H, rise, over, col, ridge = 0x8a4a38) {
   if (w >= d) { S.R.prism(col, cx, H, cz, w + over * 2, rise, d + over * 2, 0); S.R.box(ridge, cx, H + rise - 0.05, cz, w + over * 2 + 0.2, 0.18, 0.3); }
   else { S.R.prism(col, cx, H, cz, d + over * 2, rise, w + over * 2, Math.PI / 2); S.R.box(ridge, cx, H + rise - 0.05, cz, 0.3, 0.18, d + over * 2 + 0.2); }
 }
+/** a porch roof fades while the player stands under it, like a pavilion */
+const porch = (W, x0, x1, z0, z1) => { const S = createShell(W, null, { x0, x1, z0, z1 }); S.open = true; return S.R; };
 const hip = (S, rect, H, rise, over, col) => S.R.pyr(col, (rect.x0 + rect.x1) / 2, H, (rect.z0 + rect.z1) / 2, rect.x1 - rect.x0 + over * 2, rise, rect.z1 - rect.z0 + over * 2);
 
 /** bookshelf / goods shelf; axis 'x' = long along x, face = +1/-1 which z (or x) side is open */
@@ -131,7 +134,7 @@ function sekolah(W, p, P) {
   for (const x of [59, 69]) { S.B.box(0x444444, x, 3.3, R.cz, 0.02, 0.3, 0.02); W.L.box(0xffffff, x, 3.0, R.cz, 0.5, 0.2, 0.5); W.pool(x, R.cz - 1, 6, 0.07, 0.7); }
   // veranda in front of the door + flag + noticeboard outside
   for (const x of [60.4, 67.6]) { B.box(0xf1e6c8, x, 0, 16.6, 0.3, 3.0, 0.3); W.collide(x, 0, 16.6, 0.3, 3.0, 0.3); }
-  B.box(0x2c6bd6, 64, 3.0, 16.0, 8.4, 0.22, 2.4); B.slab(0xb85a3e, [59.6, 3.2, 15.0], [59.6, 3.5, 17.4], 0.1, 0.05);
+  const SR = porch(W, 59.8, 68.2, 14.2, 17.2); SR.box(0x2c6bd6, 64, 3.0, 16.0, 8.4, 0.22, 2.4); SR.slab(0xb85a3e, [59.6, 3.2, 15.0], [59.6, 3.5, 17.4], 0.1, 0.05);
   flagPole(W, 77.5, 17.5, 0); W.pool(64, 17.2, 4, 0.06, 0.6);
   lamp(W, 59.4, 19, 0, 1, 3.6);
 }
@@ -267,7 +270,7 @@ function rumahSaya(W, p, P) {
   R.sign('Rumah Saya', { bg: '#7a5233', fg: '#fff0c8', w: 2.8 });
   // porch (serambi) on the north side where the door is
   for (const x of [-43.2, -32.8]) { B.box(DWOOD, x, 0, 33.5, 0.22, 2.8, 0.22); W.collide(x, 0, 33.5, 0.22, 2.8, 0.22); }
-  B.box(0xc4553a, R.cx, 2.8, 34.1, 12.2, 0.18, 2.4); B.box(0xa8452d, R.cx, 2.95, 34.1, 12.4, 0.1, 2.6);
+  const SR = porch(W, -44, -32, 33, 35.3); SR.box(0xc4553a, R.cx, 2.8, 34.1, 12.2, 0.18, 2.4); SR.box(0xa8452d, R.cx, 2.95, 34.1, 12.4, 0.1, 2.6);
   B.box(0xc9a66b, R.cx, 0, 34.0, 11.4, 0.06, 2.0); B.cyl(0xb5623f, -43.0, 0, 34.6, 0.25, 0.2, 0.45, 8); B.ball(0xe8453c, -43.0, 0.65, 34.6, 0.3, 0.2, 0.3, 0);
   B.cyl(0xb5623f, -33.0, 0, 34.6, 0.25, 0.2, 0.45, 8); B.ball(0xffd23f, -33.0, 0.65, 34.6, 0.3, 0.2, 0.3, 0);
   // interior
@@ -288,7 +291,7 @@ function rumahSaya(W, p, P) {
   picture(W, S, -38.5, 1.9, rect.z1 - t - 0.04, 1.2, 0.8, 0, [0xcfe8ff, 0x3f9a46]); picture(W, S, rect.x1 - t - 0.04, 1.8, 40, 1.0, 0.7, 1, [0xffe0d0, 0xd6455a]);
   B.box(0xffffff, -34, 1.9, rect.z0 + t + 0.03, 0.5, 0.5, 0.03); B.box(0xd6455a, -34, 2.3, rect.z0 + t + 0.04, 0.5, 0.12, 0.03); // calendar
   W.solid(0x8a5a33, -40.5, 0, rect.z0 + 0.7, 1.0, 0.3, 0.45); plant(W, -33.2, 36.2);
-  S.B.box(0x444444, -37, 3.0, R.cz, 0.02, 0.3, 0.02); W.L.box(0xffffff, -37, 2.7, R.cz, 0.4, 0.2, 0.4); W.pool(-37, 40, 7, 0.07, 0.9); W.pool(-42, 43, 3.5, 0.07, 0.6);
+  S.B.box(0x444444, -35.2, 3.0, R.cz + 2.6, 0.02, 0.3, 0.02); W.L.box(0xffffff, -35.2, 2.7, R.cz + 2.6, 0.32, 0.2, 0.32); W.pool(-37, 40, 7, 0.07, 0.9); W.pool(-42, 43, 3.5, 0.07, 0.6);
   // garden: fence, gate posts, mailbox, flowers
   fenceRect(W, -47, 31.4, -29, 49, { side: 'n', u: -38, w: 2.8 }, { h: 0.9, pickets: true, col: 0xf6f1e4, post: 0x9a6a3f });
   for (const x of [-39.5, -36.5]) { B.box(DWOOD, x, 0, 31.4, 0.2, 1.4, 0.2); W.collide(x, 0, 31.4, 0.2, 1.4, 0.2); }

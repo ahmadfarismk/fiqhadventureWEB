@@ -38,6 +38,9 @@ export const LINES = {
   'sofia.done': { who: 'Kak Sofia', text: 'Terima kasih! Semua buku dah ada di rak yang betul.' },
   // Rumah
   'rumah.tuntut': { who: 'Mak', text: 'Ini rumah kosong. Kamu boleh tinggal di sini dan hiaskan ikut suka.' },
+  'rumah.amaran': { who: 'Mak', text: 'Dah nak pukul sepuluh malam, sayang. Jom balik rumah, ya.' },
+  'rumah.balik': { who: 'Mak', text: 'Dah lewat malam. Mak bawa kamu balik. Tidur dulu, esok sambung main.' },
+  'karim.naik': { who: 'Pak Long Karim', text: 'Tahniah, kamu naik tahap! Gaji kamu pun bertambah.' },
   'rumah.baru': { who: 'Mak', text: 'Selamat menetap di rumah baharu! Beli perabot di kedai untuk hiaskannya.' },
 };
 export const line = (id) => ({ ...LINES[id], voice: id });

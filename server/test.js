@@ -21,6 +21,11 @@ server.listen(0, async () => {
   assert(b.msgs.find((m) => m.t === 'error'), 'free text rejected');
   b.send(JSON.stringify({ t: 'ev', e: 'clock', d: { hour: 7, day: 1 } })); await wait(100);
   assert(b.msgs.filter((m) => m.t === 'error').length >= 2, 'non-host clock rejected');
+  // Photos: only numbers from the lists pass; extras are dropped.
+  const foto = { k: 1, x: 1, y: 0, z: 2, r: 0.5, u: [1, 1, 1], q: [0, 0, 0, 1], f: 40, a: 0.5, g: 1, m: 0, l: 2, w: 1, c: 3, cy: 0.6, s: [[1, 0.5, 0.5]], src: 'data:image/png' };
+  b.send(JSON.stringify({ t: 'ev', e: 'foto', d: { ...foto, c: 'hello' } })); await wait(60); assert(!a.msgs.find((m) => m.e === 'foto'), 'typed caption refused');
+  b.send(JSON.stringify({ t: 'ev', e: 'foto', d: foto })); await wait(100); const fg = a.msgs.find((m) => m.e === 'foto'); assert(fg && fg.d.c === 3 && !('src' in fg.d), 'photo relayed as numbers only');
+
   // The room's clock starts where the creator said and only ever moves forward.
   assert.strictEqual(joined.start.hour, 13.5); assert.strictEqual(joined.start.day, 10);
   assert(b.msgs.find((m) => m.t === 'joined').start.ago >= 90, 'later joiner is told how long ago the room opened');

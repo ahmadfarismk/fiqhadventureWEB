@@ -1,25 +1,9 @@
-// Trees (coconut palms, rambutan), bushes, flowers, grass tufts, street lamps along the roads.
+// Trees (coconut palms, rambutan), bushes, flowers, street lamps along the roads.
 // Vegetation is instanced; palms + grass sway with a tiny vertex-shader wind.
 import * as THREE from 'three';
-import { Batch, compose, rng, aabb } from './util.js';
+import { Batch, compose, rng } from './util.js';
+import { lit, windify } from './mats.js';
 import { lamp, bench, bin, doorSide } from './props.js';
-
-const wind = { value: 0 };
-function windify(mat, { start = 1.5, k = 0.06, pow = 1 } = {}) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = wind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float sw = pow(max(position.y - ${start.toFixed(2)}, 0.0), ${pow.toFixed(2)}) * ${k.toFixed(3)};
-        #ifdef USE_INSTANCING
-          float ph = instanceMatrix[3].x * 0.23 + instanceMatrix[3].z * 0.19;
-        #else
-          float ph = 0.0;
-        #endif
-        transformed.x += sin(uTime * 1.4 + ph) * sw; transformed.z += cos(uTime * 1.05 + ph * 1.3) * sw * 0.7;`);
-  };
-  return mat;
-}
 
 function palmTemplate(R) {
   const T = new Batch({ chunk: false });
@@ -56,35 +40,32 @@ function flowerTemplate(col) {
   T.ball(0x4aa84e, 0.07, 0.12, 0, 0.06, 0.02, 0.03, 0, 0);
   return T.merged();
 }
-function tuftTemplate() {
-  // 5 single-triangle blades (double-sided material), vertex coloured
-  const pos = [], col = [], nor = [], c = new THREE.Color();
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.26, h = 0.3 + (i % 2) * 0.16, ca = Math.cos(a), sa = Math.sin(a), tx = -sa * 0.05, tz = ca * 0.05, lean = 0.12;
-    pos.push(ca * 0.04 - tx, 0, sa * 0.04 - tz, ca * 0.04 + tx, 0, sa * 0.04 + tz, ca * (0.04 + lean), h, sa * (0.04 + lean));
-    c.set(i % 2 ? 0x6fb84c : 0x84cb58); for (let k = 0; k < 2; k++) col.push(c.r * 0.75, c.g * 0.75, c.b * 0.75); col.push(c.r, c.g, c.b);
-    for (let k = 0; k < 3; k++) nor.push(0, 1, 0);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return g;
-}
-
 export function buildNature(W, scene) {
   const R = W.rand, { PLACES, RUMAH, ROADS } = W.anchors, rects = W.roadRects;
   const inRoad = (x, z, m) => rects.some((r) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m);
-  const mats = (extra) => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, ...extra });
-  const palmMat = windify(mats({ side: THREE.DoubleSide }), { start: 2.5, k: 0.032, pow: 1.4 });
-  const tuftMat = windify(mats({ side: THREE.DoubleSide }), { start: 0.0, k: 0.22, pow: 1.2 });
-  const palmG = palmTemplate(R), ramG = rambutanTemplate(), bushG = bushTemplate(), tuftG = tuftTemplate();
-  const inst = (geo, mat, list, cast = true) => {
-    const cells = new Map();
-    for (const mt of list) { const k = Math.floor(mt.elements[12] / 64) + ',' + Math.floor(mt.elements[14] / 64); (cells.get(k) ?? cells.set(k, []).get(k)).push(mt); }
-    for (const arr of cells.values()) {
-      const m = new THREE.InstancedMesh(geo, mat, arr.length);
-      arr.forEach((mt, i) => m.setMatrixAt(i, mt)); m.castShadow = cast; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); scene.add(m);
+  const palmMat = windify(lit({ side: THREE.DoubleSide }), { start: 2.5, k: 0.032, pow: 1.4 }), leafMat = windify(lit(), { start: 1.6, k: 0.02, pow: 1.3 }), bushMat = windify(lit(), { start: 0.1, k: 0.05, push: 0.25 });
+  const palmG = palmTemplate(R), ramG = rambutanTemplate(), bushG = bushTemplate(), tintC = new THREE.Color();
+  // one draw per plant kind: each frame the plants in view (or close enough to throw a shadow into view) are packed to the front
+  const kinds = [];
+  const inst = (geo, mat, list, cast = true, reach = 1e9) => {
+    const n = list.length, m = new THREE.InstancedMesh(geo, mat, n), src = new Float32Array(n * 16), col = new Float32Array(n * 3); geo.computeBoundingSphere(); const rad = geo.boundingSphere.radius + geo.boundingSphere.center.length();
+    list.forEach((mt, i) => { src.set(mt.elements, i * 16); tintC.setRGB(0.9 + R() * 0.22, 0.9 + R() * 0.16, 0.86 + R() * 0.2).toArray(col, i * 3); });
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); scene.add(m); kinds.push({ m, src, col, n, rad, cast, reach: reach * reach });
+  };
+  const vp = new THREE.Matrix4(), fr = new THREE.Frustum(), sp = new THREE.Sphere();
+  const update = (camera, at) => {
+    camera.updateMatrixWorld(); fr.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const cx = camera.position.x, cz = camera.position.z;
+    for (const k of kinds) {
+      const M = k.m.instanceMatrix.array, C = k.m.instanceColor.array; let c = 0;
+      for (let i = 0; i < k.n; i++) {
+        const o = i * 16, x = k.src[o + 12], z = k.src[o + 14], s = k.src[o + 5]; if ((x - cx) ** 2 + (z - cz) ** 2 > k.reach) continue;
+        if (!(k.cast && (x - at.x) ** 2 + (z - at.z) ** 2 < 3300)) { sp.center.set(x, 0, z); sp.radius = k.rad * s; if (!fr.intersectsSphere(sp)) continue; }
+        for (let q = 0; q < 16; q++) M[c * 16 + q] = k.src[o + q]; for (let q = 0; q < 3; q++) C[c * 3 + q] = k.col[i * 3 + q]; c++;
+      }
+      k.m.count = c; k.m.instanceMatrix.clearUpdateRanges(); k.m.instanceMatrix.addUpdateRange(0, c * 16); k.m.instanceMatrix.needsUpdate = true; k.m.instanceColor.clearUpdateRanges(); k.m.instanceColor.addUpdateRange(0, c * 3); k.m.instanceColor.needsUpdate = true;
     }
   };
-  const palms = [], rams = [], bushes = [], tufts = [], flowers = { 0xe8453c: [], 0xffd23f: [], 0xff8fb8: [], 0xffffff: [] };
+  const palms = [], rams = [], bushes = [], flowers = { 0xe8453c: [], 0xffd23f: [], 0xff8fb8: [], 0xffffff: [] };
   const M = (x, z, s, ry, sy = s) => compose(x, 0, z, s, sy, s, ry).clone();
   const placed = [];
   const spaced = (x, z, d) => placed.every((p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 > d * d);
@@ -128,16 +109,12 @@ export function buildNature(W, scene) {
       if (!inRoad(x, z, 0.3)) flower(x, z);
     }
   }
-  // 5. flower patches + grass tufts
+  // 5. flower patches
   for (let c = 0; c < 70; c++) { const cx = (R() - 0.5) * 300, cz = (R() - 0.5) * 300; if (W.blocked(cx, cz, 0.5)) continue; for (let i = 0; i < 7; i++) flower(cx + (R() - 0.5) * 3.2, cz + (R() - 0.5) * 3.2); }
-  for (let i = 0; i < 4200; i++) { const x = (R() - 0.5) * 316, z = (R() - 0.5) * 316; if (W.blocked(x, z, -0.2)) continue; tufts.push(M(x, z, 0.8 + R() * 0.8, R() * 6.28)); }
-  // dense tufts around the lake bank
-  for (let i = 0; i < 200; i++) { const a = R() * 6.28, x = lc[0] + Math.cos(a) * (17.5 + R() * 3), z = lc[1] + Math.sin(a) * (12.5 + R() * 3); if (!inRoad(x, z, 0)) tufts.push(M(x, z, 1 + R() * 0.8, R() * 6.28)); }
 
-  inst(palmG, palmMat, palms); inst(ramG, mats(), rams); inst(bushG, mats(), bushes);
-  inst(tuftG, tuftMat, tufts, false);
-  const fm = mats({ side: THREE.DoubleSide });
-  for (const [c, list] of Object.entries(flowers)) { const g = flowerTemplate(+c); inst(g, fm, list, false); }
+  inst(palmG, palmMat, palms); inst(ramG, leafMat, rams); inst(bushG, bushMat, bushes);
+  const fm = windify(lit({ side: THREE.DoubleSide }), { start: 0, k: 0.2, pow: 1.2, push: 0.8 });
+  for (const [c, list] of Object.entries(flowers)) { const g = flowerTemplate(+c); inst(g, fm, list, false, 60); }
 
   // 6. street lamps along the roads + a few benches / bins
   rects.forEach((r) => {
@@ -154,6 +131,5 @@ export function buildNature(W, scene) {
   });
   for (const [x, z, ry] of [[-14, 19.4, 0], [30, 19.4, 0], [8, 28.8, Math.PI], [-60, 28.8, Math.PI], [4.8, -20, Math.PI / 2], [-48.6, 70, -Math.PI / 2]]) bench(W, x, z, ry);
   bin(W, -20.5, 19.4); bin(W, 12, 19.4); bin(W, 54, 19.4);
-
-  W.natureUpdate = (t) => { wind.value = t; };
+  return { update };
 }

@@ -38,7 +38,7 @@ export const CARDS = [
   "page": 10,
   "title": "Solat Jumaat",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_01.png"
+  "img": "img/kad_acara_islam_01.webp"
  },
  {
   "body": "Solat sunat ketika gerhana matahari atau bulan, tanda kebesaran Allah.",
@@ -47,7 +47,7 @@ export const CARDS = [
   "page": 24,
   "title": "Solat Gerhana",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_02.png"
+  "img": "img/kad_acara_islam_02.webp"
  },
  {
   "body": "Solat sunat pada malam Ramadan. Witir menutup solat malam.",
@@ -56,7 +56,7 @@ export const CARDS = [
   "page": 21,
   "title": "Tarawih & Witir",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_03.png"
+  "img": "img/kad_acara_islam_03.webp"
  },
  {
   "body": "1 Syawal. Takbir, solat sunat Hari Raya, dan ziarah-menziarahi.",
@@ -65,7 +65,7 @@ export const CARDS = [
   "page": 23,
   "title": "Hari Raya Aidilfitri",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_04.png"
+  "img": "img/kad_acara_islam_04.webp"
  },
  {
   "body": "Solat sunat Eiduladha 2 rakaat, pagi 10 Zulhijjah. Khutbah selepas solat.",
@@ -74,7 +74,7 @@ export const CARDS = [
   "page": 23,
   "title": "Hari Raya Aidiladha",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_05.png"
+  "img": "img/kad_acara_islam_05.webp"
  },
  {
   "body": "27 Rejab. Perjalanan Nabi Muhammad SAW; solat fardhu lima waktu diterima.",
@@ -82,7 +82,7 @@ export const CARDS = [
   "id": "acara_islam_06",
   "title": "Israk Mikraj",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_06.png"
+  "img": "img/kad_acara_islam_06.webp"
  },
  {
   "body": "15 Syaaban, pertengahan bulan Syaaban, menjelang Ramadan.",
@@ -91,7 +91,7 @@ export const CARDS = [
   "page": 35,
   "title": "Nisfu Syaaban",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_07.png"
+  "img": "img/kad_acara_islam_07.webp"
  },
  {
   "body": "1 Muharram, awal tahun Hijrah, mengingati hijrah Nabi ke Madinah.",
@@ -99,7 +99,7 @@ export const CARDS = [
   "id": "acara_islam_08",
   "title": "Maal Hijrah",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_08.png"
+  "img": "img/kad_acara_islam_08.webp"
  },
  {
   "body": "12 Rabiulawal, memperingati kelahiran Nabi Muhammad SAW.",
@@ -107,7 +107,7 @@ export const CARDS = [
   "id": "acara_islam_09",
   "title": "Maulidur Rasul",
   "topic": "acara_islam",
-  "img": "img/kad_acara_islam_09.png"
+  "img": "img/kad_acara_islam_09.webp"
  },
  {
   "body": "Lelaki: antara pusat & lutut. Perempuan: seluruh tubuh kecuali muka & pergelangan tangan.",
@@ -116,7 +116,7 @@ export const CARDS = [
   "page": 5,
   "title": "Batas Aurat",
   "topic": "aurat",
-  "img": "img/kad_aurat_01.png"
+  "img": "img/kad_aurat_01.webp"
  },
  {
   "body": "Longgar, labuh, tidak jarang & tidak ketat.",
@@ -125,7 +125,7 @@ export const CARDS = [
   "page": 5,
   "title": "Pakaian Menutup Aurat",
   "topic": "aurat",
-  "img": "img/kad_aurat_02.png"
+  "img": "img/kad_aurat_02.webp"
  },
  {
   "body": "Cukup umur tahap dewasa. Empat tanda menandakannya.",
@@ -134,7 +134,7 @@ export const CARDS = [
   "page": 6,
   "title": "Erti Baligh",
   "topic": "baligh",
-  "img": "img/kad_baligh_01.png"
+  "img": "img/kad_baligh_01.webp"
  },
  {
   "body": "Laksanakan perintah Allah, tinggalkan larangan-Nya, tutup aurat, jaga kehormatan diri.",
@@ -143,7 +143,7 @@ export const CARDS = [
   "page": 6,
   "title": "Tuntutan Syarak",
   "topic": "baligh",
-  "img": "img/kad_baligh_02.png"
+  "img": "img/kad_baligh_02.webp"
  },
  {
   "body": "Mulai hari ini, hukum berlaku ke atas kamu.",
@@ -152,7 +152,7 @@ export const CARDS = [
   "page": 6,
   "title": "Sijil Mukallaf",
   "topic": "baligh",
-  "img": "img/kad_baligh_03.png"
+  "img": "img/kad_baligh_03.webp"
  },
  {
   "body": "Wuduk, mandi wajib dan basuh najis bukan perkara yang sama.",
@@ -161,7 +161,7 @@ export const CARDS = [
   "page": 4,
   "title": "Cara Bersuci",
   "topic": "hadas_besar",
-  "img": "img/kad_hadas_besar_01.png"
+  "img": "img/kad_hadas_besar_01.webp"
  },
  {
   "body": "Niat. Hilangkan najis. Ratakan air ke semua anggota badan.",
@@ -170,7 +170,7 @@ export const CARDS = [
   "page": 4,
   "title": "Rukun Mandi Wajib",
   "topic": "hadas_besar",
-  "img": "img/kad_hadas_besar_02.png"
+  "img": "img/kad_hadas_besar_02.webp"
  },
  {
   "body": "Dapat pahala. Bersih diri. Diri cergas dan hilang lesu.",
@@ -179,7 +179,7 @@ export const CARDS = [
   "page": 4,
   "title": "Hikmah Bersuci",
   "topic": "hadas_besar",
-  "img": "img/kad_hadas_besar_03.png"
+  "img": "img/kad_hadas_besar_03.webp"
  },
  {
   "body": "Enam rukun, dan tertib adalah salah satu daripadanya.",
@@ -188,7 +188,7 @@ export const CARDS = [
   "page": 3,
   "title": "Rukun Wuduk",
   "topic": "hadas_kecil",
-  "img": "img/kad_hadas_kecil_01.png"
+  "img": "img/kad_hadas_kecil_01.webp"
  },
  {
   "body": "Kekotoran maknawi pada diri seseorang. Dua bahagian: hadas kecil & hadas besar.",
@@ -197,7 +197,7 @@ export const CARDS = [
   "page": 2,
   "title": "Hadas",
   "topic": "hadas_kecil",
-  "img": "img/kad_hadas_kecil_02.png"
+  "img": "img/kad_hadas_kecil_02.webp"
  },
  {
   "body": "Antaranya tidur tidak tetap papan punggung dan hilang akal.",
@@ -206,7 +206,7 @@ export const CARDS = [
   "page": 3,
   "title": "Sebab Batal Wuduk",
   "topic": "hadas_kecil",
-  "img": "img/kad_hadas_kecil_03.png"
+  "img": "img/kad_hadas_kecil_03.webp"
  },
  {
   "body": "Solat, tawaf, sentuh Al-Quran & bawa Al-Quran.",
@@ -215,7 +215,7 @@ export const CARDS = [
   "page": 3,
   "title": "Dilarang Semasa Hadas Kecil",
   "topic": "hadas_kecil",
-  "img": "img/kad_hadas_kecil_04.png"
+  "img": "img/kad_hadas_kecil_04.webp"
  },
  {
   "body": "Keringanan daripada Allah untuk musafir. 2 marhalah = lebih kurang 89 atau 90 km.",
@@ -224,7 +224,7 @@ export const CARDS = [
   "page": 25,
   "title": "Rukhsah",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_01.png"
+  "img": "img/kad_jama_qasar_01.webp"
  },
  {
   "body": "Taqdim: dalam waktu pertama. Ta'khir: dalam waktu kedua.",
@@ -233,7 +233,7 @@ export const CARDS = [
   "page": 26,
   "title": "Jama' Taqdim & Ta'khir",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_02.png"
+  "img": "img/kad_jama_qasar_02.webp"
  },
  {
   "body": "Dahulukan solat pertama, niat jama', berturutan, masih dalam musafir.",
@@ -242,7 +242,7 @@ export const CARDS = [
   "page": 26,
   "title": "Syarat Jama'",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_03.png"
+  "img": "img/kad_jama_qasar_03.webp"
  },
  {
   "body": "Zohor, Asar & Isyak dipendekkan kepada 2 rakaat. Maghrib kekal 3.",
@@ -251,7 +251,7 @@ export const CARDS = [
   "page": 28,
   "title": "Solat Qasar",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_04.png"
+  "img": "img/kad_jama_qasar_04.webp"
  },
  {
   "body": "Lebih 2 marhalah, tempat tujuan ditentukan, bukan maksiat, tidak menetap 4 hari.",
@@ -260,7 +260,7 @@ export const CARDS = [
   "page": 29,
   "title": "Syarat Jama' & Qasar",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_05.png"
+  "img": "img/kad_jama_qasar_05.webp"
  },
  {
   "body": "Antaranya mengikut imam bermuqim dan solat tidak berturut-turut.",
@@ -269,7 +269,7 @@ export const CARDS = [
   "page": 29,
   "title": "Membatalkan Jama' & Qasar",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_06.png"
+  "img": "img/kad_jama_qasar_06.webp"
  },
  {
   "body": "Kapal laut membolehkan berdiri: afdhol solat berdiri & menghadap kiblat.",
@@ -278,7 +278,7 @@ export const CARDS = [
   "page": 34,
   "title": "Solat di Atas Kapal",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_07.png"
+  "img": "img/kad_jama_qasar_07.webp"
  },
  {
   "body": "Kamu bermusafir lebih 2 marhalah dan solat Jama' + Qasar bersama musafir lain.",
@@ -287,7 +287,7 @@ export const CARDS = [
   "page": 30,
   "title": "Musafir Sebenar",
   "topic": "jama_qasar",
-  "img": "img/kad_jama_qasar_08.png"
+  "img": "img/kad_jama_qasar_08.webp"
  },
  {
   "body": "Hadas, baligh, aurat, takbir intiqolat, Hari Jumaat.",
@@ -296,7 +296,7 @@ export const CARDS = [
   "page": 37,
   "title": "Kamus: Bersuci & Aurat",
   "topic": "kamus",
-  "img": "img/kad_kamus_01.png"
+  "img": "img/kad_kamus_01.webp"
  },
  {
   "body": "Fardhu kifayah, muafiq & masbuk, rawatib, dhuha, kusuf & khusuf.",
@@ -305,7 +305,7 @@ export const CARDS = [
   "page": 38,
   "title": "Kamus: Solat",
   "topic": "kamus",
-  "img": "img/kad_kamus_02.png"
+  "img": "img/kad_kamus_02.webp"
  },
  {
   "body": "Rukhsah, jama', qasar, marhalah, solat orang sakit, puasa.",
@@ -314,7 +314,7 @@ export const CARDS = [
   "page": 40,
   "title": "Kamus: Musafir & Puasa",
   "topic": "kamus",
-  "img": "img/kad_kamus_03.png"
+  "img": "img/kad_kamus_03.webp"
  },
  {
   "body": "Berdiri; jika tidak mampu, duduk; jika tidak mampu juga, mengiring.",
@@ -323,7 +323,7 @@ export const CARDS = [
   "page": 32,
   "title": "Solat Ikut Kemampuan",
   "topic": "musafir",
-  "img": "img/kad_musafir_01.png"
+  "img": "img/kad_musafir_01.webp"
  },
  {
   "body": "Ikut jenis kenderaan. Bacaan tidak berubah, hanya kelakuan.",
@@ -332,7 +332,7 @@ export const CARDS = [
   "page": 34,
   "title": "Solat Dalam Kenderaan",
   "topic": "musafir",
-  "img": "img/kad_musafir_02.png"
+  "img": "img/kad_musafir_02.webp"
  },
  {
   "body": "Solat wajib ditunaikan dalam apa jua keadaan.",
@@ -341,7 +341,7 @@ export const CARDS = [
   "page": 34,
   "title": "Islam Agama Yang Mudah",
   "topic": "musafir",
-  "img": "img/kad_musafir_03.png"
+  "img": "img/kad_musafir_03.webp"
  },
  {
   "body": "Menahan diri dari terbit fajar sodiq hingga terbenam matahari, beserta niat.",
@@ -350,7 +350,7 @@ export const CARDS = [
   "page": 35,
   "title": "Erti Puasa",
   "topic": "puasa",
-  "img": "img/kad_puasa_01.png"
+  "img": "img/kad_puasa_01.webp"
  },
  {
   "body": "Empat puasa wajib. Antara yang sunat: Isnin & Khamis, dan Hari Putih 13, 14, 15.",
@@ -359,7 +359,7 @@ export const CARDS = [
   "page": 35,
   "title": "Puasa Wajib & Sunat",
   "topic": "puasa",
-  "img": "img/kad_puasa_02.png"
+  "img": "img/kad_puasa_02.webp"
  },
  {
   "body": "Puasa bermula terbit fajar sodiq (Subuh) hingga terbenam matahari (Maghrib).",
@@ -368,7 +368,7 @@ export const CARDS = [
   "page": 35,
   "title": "Berbuka Puasa",
   "topic": "puasa",
-  "img": "img/kad_puasa_03.png"
+  "img": "img/kad_puasa_03.webp"
  },
  {
   "body": "Solat berjemaah melebihi solat seorang diri dengan 27 darjat.",
@@ -377,7 +377,7 @@ export const CARDS = [
   "page": 13,
   "title": "27 Darjat",
   "topic": "solat_berjemaah",
-  "img": "img/kad_solat_berjemaah_01.png"
+  "img": "img/kad_solat_berjemaah_01.webp"
  },
  {
   "body": "Imam berniat sebagai imam, makmum berniat sebagai makmum.",
@@ -386,7 +386,7 @@ export const CARDS = [
   "page": 13,
   "title": "Niat Imam & Makmum",
   "topic": "solat_berjemaah",
-  "img": "img/kad_solat_berjemaah_02.png"
+  "img": "img/kad_solat_berjemaah_02.webp"
  },
  {
   "body": "Makmum di belakang imam, berniat mengikut imam, tidak mendahului imam.",
@@ -395,7 +395,7 @@ export const CARDS = [
   "page": 13,
   "title": "Syarat Sah Berjemaah",
   "topic": "solat_berjemaah",
-  "img": "img/kad_solat_berjemaah_03.png"
+  "img": "img/kad_solat_berjemaah_03.webp"
  },
  {
   "body": "Seorang makmum lelaki di kanan imam. Saf perempuan paling belakang.",
@@ -404,7 +404,7 @@ export const CARDS = [
   "page": 14,
   "title": "Kedudukan Imam & Makmum",
   "topic": "solat_berjemaah",
-  "img": "img/kad_solat_berjemaah_04.png"
+  "img": "img/kad_solat_berjemaah_04.webp"
  },
  {
   "body": "Empat syarat wajib. Enam syarat sah - termasuk tahu masuk waktu dan tahu kefardhuan solat.",
@@ -413,7 +413,7 @@ export const CARDS = [
   "page": 7,
   "title": "Syarat Wajib & Syarat Sah",
   "topic": "solat_fardhu",
-  "img": "img/kad_solat_fardhu_01.png"
+  "img": "img/kad_solat_fardhu_01.webp"
  },
  {
   "body": "Subuh 2, Zohor 4, Asar 4, Maghrib 3, Isyak 4. Setiap satu ada tandanya di langit.",
@@ -422,7 +422,7 @@ export const CARDS = [
   "page": 7,
   "title": "Lima Waktu",
   "topic": "solat_fardhu",
-  "img": "img/kad_solat_fardhu_02.png"
+  "img": "img/kad_solat_fardhu_02.webp"
  },
  {
   "body": "Bermula dengan niat, disudahi dengan tertib.",
@@ -431,7 +431,7 @@ export const CARDS = [
   "page": 8,
   "title": "13 Rukun",
   "topic": "solat_fardhu",
-  "img": "img/kad_solat_fardhu_03.png"
+  "img": "img/kad_solat_fardhu_03.webp"
  },
  {
   "body": "Hafal 13 rukun & sunat ab'ad; selebihnya adalah sunat hai'at.",
@@ -440,7 +440,7 @@ export const CARDS = [
   "page": 8,
   "title": "Ab'ad & Hai'at",
   "topic": "solat_fardhu",
-  "img": "img/kad_solat_fardhu_04.png"
+  "img": "img/kad_solat_fardhu_04.webp"
  },
  {
   "body": "Fardhu ain bagi lelaki cukup syarat. Sah dengan 40 jemaah lelaki, dalam waktu Zohor.",
@@ -449,7 +449,7 @@ export const CARDS = [
   "page": 10,
   "title": "Syarat Solat Jumaat",
   "topic": "solat_jumaat",
-  "img": "img/kad_solat_jumaat_01.png"
+  "img": "img/kad_solat_jumaat_01.webp"
  },
  {
   "body": "Azan pertama, azan kedua, 2 khutbah, iqomah, solat 2 rakaat.",
@@ -458,7 +458,7 @@ export const CARDS = [
   "page": 10,
   "title": "Tertib Solat Jumaat",
   "topic": "solat_jumaat",
-  "img": "img/kad_solat_jumaat_02.png"
+  "img": "img/kad_solat_jumaat_02.webp"
  },
  {
   "body": "Mandi sunat, pakaian terbaik, wangian, segera ke masjid, diam mendengar khutbah.",
@@ -467,7 +467,7 @@ export const CARDS = [
   "page": 11,
   "title": "Amalan Sunat Jumaat",
   "topic": "solat_jumaat",
-  "img": "img/kad_solat_jumaat_03.png"
+  "img": "img/kad_solat_jumaat_03.webp"
  },
  {
   "body": "Memuji Allah, nasihat taqwa, ayat Al-Quran, doa untuk mukmin, selawat Nabi.",
@@ -476,7 +476,7 @@ export const CARDS = [
   "page": 12,
   "title": "Rukun Khutbah",
   "topic": "solat_jumaat",
-  "img": "img/kad_solat_jumaat_04.png"
+  "img": "img/kad_solat_jumaat_04.webp"
  },
  {
   "body": "Solat secara sukarela untuk mendekatkan diri kepada Allah.",
@@ -485,7 +485,7 @@ export const CARDS = [
   "page": 15,
   "title": "Solat Sunat",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_01.png"
+  "img": "img/kad_solat_sunat_01.webp"
  },
  {
   "body": "Mengiringi solat fardhu: Qobliyyah sebelum, Ba'diyyah selepas.",
@@ -494,7 +494,7 @@ export const CARDS = [
   "page": 15,
   "title": "Solat Rawatib",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_02.png"
+  "img": "img/kad_solat_sunat_02.webp"
  },
  {
   "body": "Dari lebih kurang 28 minit selepas matahari terbit hingga sebelum Zohor.",
@@ -503,7 +503,7 @@ export const CARDS = [
   "page": 16,
   "title": "Solat Dhuha",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_03.png"
+  "img": "img/kad_solat_sunat_03.webp"
  },
  {
   "body": "Bagi yang mempunyai hajat atau kesulitan. Bila-bila masa selain waktu haram.",
@@ -512,7 +512,7 @@ export const CARDS = [
   "page": 17,
   "title": "Solat Hajat",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_04.png"
+  "img": "img/kad_solat_sunat_04.webp"
  },
  {
   "body": "Selepas Subuh, matahari hampir terbit, tegak atas kepala, hampir terbenam, selepas Asar.",
@@ -521,7 +521,7 @@ export const CARDS = [
   "page": 17,
   "title": "Waktu Haram",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_05.png"
+  "img": "img/kad_solat_sunat_05.webp"
  },
  {
   "body": "Memohon petunjuk Allah apabila keliru membuat pilihan.",
@@ -530,7 +530,7 @@ export const CARDS = [
   "page": 18,
   "title": "Solat Istikharah",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_06.png"
+  "img": "img/kad_solat_sunat_06.webp"
  },
  {
   "body": "Sekurang-kurangnya 2 rakaat pada 2/3 malam, sebelum masuk waktu Subuh.",
@@ -539,7 +539,7 @@ export const CARDS = [
   "page": 19,
   "title": "Solat Tahajjud",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_07.png"
+  "img": "img/kad_solat_sunat_07.webp"
  },
  {
   "body": "2 rakaat ketika ingin bertaubat kepada Allah atas segala dosa.",
@@ -548,7 +548,7 @@ export const CARDS = [
   "page": 20,
   "title": "Solat Taubat",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_08.png"
+  "img": "img/kad_solat_sunat_08.webp"
  },
  {
   "body": "Selepas Isyak pada bulan Ramadhan. 8 atau 20 rakaat.",
@@ -557,7 +557,7 @@ export const CARDS = [
   "page": 21,
   "title": "Solat Tarawih",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_09.png"
+  "img": "img/kad_solat_sunat_09.webp"
  },
  {
   "body": "Witir bererti ganjil: 2 rakaat, kemudian tambah 1 rakaat.",
@@ -566,7 +566,7 @@ export const CARDS = [
   "page": 22,
   "title": "Solat Witir",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_10.png"
+  "img": "img/kad_solat_sunat_10.webp"
  },
  {
   "body": "Takbir 7 kali rakaat pertama, 5 kali rakaat kedua. Khutbah selepas solat.",
@@ -575,7 +575,7 @@ export const CARDS = [
   "page": 23,
   "title": "Solat 2 Hari Raya",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_11.png"
+  "img": "img/kad_solat_sunat_11.webp"
  },
  {
   "body": "2 rakaat dengan 4 ruku' & 4 sujud. Kusuf matahari, Khusuf bulan.",
@@ -584,6 +584,6 @@ export const CARDS = [
   "page": 24,
   "title": "Solat Gerhana",
   "topic": "solat_sunat",
-  "img": "img/kad_solat_sunat_12.png"
+  "img": "img/kad_solat_sunat_12.webp"
  }
 ];

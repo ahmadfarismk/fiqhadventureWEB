@@ -1,17 +1,21 @@
-// Kampung Sah web world: low-poly Malaysian kampung, built procedurally and merged for speed.
+// Kampung Ilmu web world: low-poly Malaysian kampung, built procedurally and merged for speed.
 // buildWorld({THREE, scene, renderer, camera, anchors}) -> {
 //   colliders: Box3[], half, groundAt(x,z), update(dt, hour, ctx),
 //   npc({id, at, face, name, look, kid, role}) -> {root, setFace, lookAt, walkTo, say, sit, wave, remove},
 //   marker([x,z]) / clearMarker(), interior(x,z) -> place key | null, places: {key: {c, door, size}} }
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createWorldCtx, lerp, smooth, radialTexture } from './util.js';
+import { createWorldCtx, buildSigns, radialTexture } from './util.js';
 import { createSky } from './sky.js';
 import { buildTerrain } from './terrain.js';
 import { buildMasjidComplex } from './masjid.js';
 import { buildBuildings } from './buildings.js';
 import { buildNature } from './nature.js';
 import { createNpcSystem } from './npc.js';
+import { lit, time, walker, ghost, ghostDepth, fades } from './mats.js';
+import { buildGround } from './grass.js';
+import { createFx } from './fx.js';
+import { placeModels } from './models.js';
 
 const C = (h) => new THREE.Color(h);
 
@@ -25,28 +29,26 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
   W.reserve(0, -76, 44, 40, 1);
   buildMasjidComplex(W);
   buildBuildings(W);
-  buildNature(W, scene);
+  placeModels(W, scene, () => { sky.shadowDirty = true; });
+  const nature = buildNature(W, scene);
+  const ground = buildGround(W, scene), fx = createFx(scene);
 
   // ---------------- materials + meshes
-  const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
+  const solidMat = lit();
   scene.add(W.B.build(solidMat));
-  const winMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); W.winMats.push(winMat);
+  const winMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   scene.add(W.G.build(winMat, { cast: false, receive: false }));
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   scene.add(W.L.build(lampMat, { cast: false, receive: false }));
-  const wtMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+  const wtMat = lit({ transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
   scene.add(W.WT.build(wtMat, { cast: false, receive: false }));
 
-  for (const S of W.shells) {
-    S.wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
-    S.roofMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 });
-    S.glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); W.winMats.push(S.glassMat);
-    S.grp = new THREE.Group();
-    S.wallMesh = S.B.build(S.wallMat); S.roofMesh = S.R.build(S.roofMat); S.glassMesh = S.G.build(S.glassMat, { cast: false, receive: false });
-    S.grp.add(S.wallMesh, S.roofMesh, S.glassMesh); scene.add(S.grp);
-    for (const m of S.signs || []) scene.add(m);
-  }
-  for (const m of W.signs) if (!m.parent) scene.add(m);
+  // every enterable building in one wall+roof mesh and one glass mesh; see mats.js ghost()
+  const tag = (b, sid, out) => { if (!b.cells.size) return; const g = b.merged(); g.setAttribute('sid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(sid), 1)); out.push(g); };
+  const sg = [], gg = []; for (const S of W.shells) { tag(S.B, S.id, sg); tag(S.R, S.id + 0.5, sg); tag(S.G, S.id, gg); }
+  const shellMesh = new THREE.Mesh(mergeGeometries(sg), ghost(lit())); shellMesh.castShadow = shellMesh.receiveShadow = true; shellMesh.customDepthMaterial = ghostDepth(); scene.add(shellMesh);
+  const glassMat = ghost(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); scene.add(new THREE.Mesh(mergeGeometries(gg), glassMat));
+  const signs = buildSigns(W.signs); ghost(signs.material); scene.add(signs);
 
   // lamp halos + ground light pools (additive, driven by night factor)
   const halo = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(W.lamps.flat(), 3)),
@@ -66,41 +68,41 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
   const npcs = createNpcSystem(W, scene);
   const insideKey = (x, z, m = 0.3) => { for (const S of W.shells) { const r = S.rect; if (x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m) return S; } return null; };
 
-  const winDay = C(0x78a9c4), winNight = C(0xffd278), lampDay = C(0xa59c88), lampNight = C(0xfff2c0);
-  let t = 0;
+  const NIGHT = C(0x5a6ca8), winDay = C(0x78a9c4), winNight = C(0xffd278), lampDay = C(0xa59c88), lampNight = C(0xfff2c0);
   const world = {
-    colliders: W.colliders, half: 158, groundAt: terrain.groundAt,
-    sky, places: {}, shells: W.shells,
+    colliders: W.colliders, grid: W.grid, half: 158, groundAt: terrain.groundAt, roadRects: W.roadRects,
+    sky, ground, fx, places: {}, shells: W.shells,
     npc: (o) => npcs.npc(o), marker: (at, o) => npcs.marker(at, o), clearMarker: () => npcs.clearMarker(),
-    getNpc: (id) => npcs.get(id), ambient: npcs.ambient,
+    getNpc: (id) => npcs.get(id), npcs: () => npcs.all(), labels(v) { npcs.showLabels = v; }, ambient: npcs.ambient, ball: npcs.ball, set ballFree(v) { npcs.ballFree = v; },
+    /** key of the building at x, z, open ones included */
+    placeAt(x, z) { return W.shells.find(({ rect: r }) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1)?.key ?? null; },
     interior(x, z) { for (const S of W.shells) { if (S.open) continue; const r = S.rect; if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return S.key; } return null; },
+    /** the closed room at x, z (the camera stays within it), or null */
+    room(x, z) { for (const S of W.shells) { const r = S.rect; if (!S.open && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return S; } return null; },
+    /** how far a ray from outside may go before it enters a closed building (or max) */
+    wallAhead(o, d, max) { for (const S of W.shells) { if (S.open) continue; const r = S.rect; let a = 0, b = max; for (const [p, v, lo, hi] of [[o.x, d.x, r.x0 - 0.2, r.x1 + 0.2], [o.z, d.z, r.z0 - 0.2, r.z1 + 0.2]]) { if (Math.abs(v) < 1e-6) { if (p < lo || p > hi) b = -1; continue; } const s = (lo - p) / v, e = (hi - p) / v; a = Math.max(a, Math.min(s, e)); b = Math.min(b, Math.max(s, e)); } if (a < b && o.y + d.y * a < S.H + 0.4) max = a; } return max; },
     update(dt, hour, ctx) {
-      t += dt;
+      time.value += dt;
       const pp = ctx?.player?.position ?? camera.position;
       sky.update(dt, hour, camera, pp);
-      const n = sky.night;
-      winMat.color.copy(winDay).lerp(winNight, n);
+      const n = sky.night; walker.value.copy(pp); fx.update(dt, n);
+      W.water.uSky.value.copy(sky.cur.hor); W.water.uLight.value.setRGB(1, 1, 1).lerp(NIGHT, n);
+      winMat.color.copy(winDay).lerp(winNight, n); glassMat.color.copy(winMat.color);
       lampMat.color.copy(lampDay).lerp(lampNight, n);
       halo.material.opacity = n * 0.85; halo.visible = n > 0.02;
-      if (poolMesh) { poolMat.opacity = n * 0.55; poolMesh.visible = n > 0.02; }
+      if (poolMesh) { poolMat.opacity = n * 0.55 * (1 - 0.75 * (sky.indoor ?? 0)); poolMesh.visible = n > 0.02; }
+      let indoor = 0;
       for (const S of W.shells) {
-        S.glassMat.color.copy(winDay).lerp(winNight, n);
         const r = S.rect, cp = camera.position, inside = (pp.x > r.x0 - 0.1 && pp.x < r.x1 + 0.1 && pp.z > r.z0 - 0.1 && pp.z < r.z1 + 0.1) || (cp.x > r.x0 - 0.3 && cp.x < r.x1 + 0.3 && cp.z > r.z0 - 0.3 && cp.z < r.z1 + 0.3 && cp.y < 10);
         const target = inside ? 1 : 0; S.fade += Math.sign(target - S.fade) * Math.min(Math.abs(target - S.fade), dt * 4);
-        const f = S.fade;
-        if (f !== S._f) {
-          S._f = f;
-          S.wallMat.opacity = 1 - 0.82 * f; S.wallMat.transparent = f > 0.001; S.wallMat.depthWrite = f < 0.2;
-          S.roofMat.opacity = 1 - f; S.roofMat.transparent = f > 0.001; S.roofMesh.visible = f < 0.98;
-          for (const m of S.fadeables) { m.opacity = 1 - 0.85 * f; m.transparent = true; }
-        }
+        const open = S.open && S.fade > 0.9; if (open !== !!S.wasOpen) { S.wasOpen = open; sky.shadowDirty = true; }
+        if (S.open) fades.value[S.id] = S.fade; else indoor = Math.max(indoor, S.fade);
       }
-      terrain.update(t);
+      sky.indoor = indoor;
+      nature.update(camera, pp);
       npcs.update(dt, ctx, camera);
-      nature.update?.(t);
     },
   };
-  const nature = W.natureUpdate ? { update: W.natureUpdate } : {};
   for (const [k, p] of Object.entries(anchors.PLACES)) world.places[k] = { c: p.c, door: p.door, size: p.size, label: p.label };
   world.debug = { W, renderer };
   return world;

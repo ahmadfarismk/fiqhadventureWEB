@@ -22,9 +22,9 @@ export default {
       for (const o of list()) {
         if (o.event !== event || d.paid[o.id] || (o.job && o.job !== info) || (o.lesson && o.lesson !== info)) continue;
         d.done[o.id] = (d.done[o.id] || 0) + 1;
-        if (d.done[o.id] >= o.need) { d.paid[o.id] = true; just = o; state.addWang(REWARD, 'harian'); audio.sfx('syiling'); ui.toast(`Harian siap: ${o.label} · +🪙 ${REWARD}`, 'gold'); }
+        if (d.done[o.id] >= o.need) { d.paid[o.id] = true; just = o; state.addWang(REWARD, 'harian'); audio.sfx('syiling'); ui.toast(`Harian siap: ${o.label} · +${REWARD} Syiling`, 'gold'); }
       }
-      if (just && list().every((o) => d.paid[o.id]) && !d.bonus) { d.bonus = true; state.addWang(BONUS_ALL, 'harian-bonus'); ui.toast(`Semua harian siap! Bonus +🪙 ${BONUS_ALL}`, 'gold'); }
+      if (just && list().every((o) => d.paid[o.id]) && !d.bonus) { d.bonus = true; state.addWang(BONUS_ALL, 'harian-bonus'); ui.toast(`Semua harian siap! Bonus +${BONUS_ALL} Syiling`, 'gold'); }
       state.set('daily', d); if (just) bus.emit('daily:selesai', { id: just.id });
     }
     bus.on('kerja:selesai', (e) => { if (e.pay > 0) progress('kerja', e.job); });
@@ -33,20 +33,20 @@ export default {
 
     async function open() {
       const d = ensure(), body = ui.el('div', 'rp-list');
-      body.appendChild(ui.el('p', 'lead', `Tugasan hari ini (${d.date}). Setiap tugasan 🪙 ${REWARD}, semua siap bonus 🪙 ${BONUS_ALL}.`));
+      body.appendChild(ui.el('p', 'lead', `Tugasan hari ini (${d.date}). Setiap tugasan <i class="coin"></i> ${REWARD}, semua siap bonus <i class="coin"></i> ${BONUS_ALL}.`));
       for (const o of list()) {
         const n = Math.min(d.done[o.id] || 0, o.need), ok = !!d.paid[o.id];
         const r = ui.el('div', 'rp-row' + (ok ? ' sah' : ''));
         r.innerHTML = `<div class="rp-ico">${ok ? '✅' : o.shared ? '📖' : '⭐'}</div><div class="rp-grow"><div class="rp-name">${ui.esc(o.label)}</div>
           <div class="rp-sub">${n}/${o.need} · ${ui.esc(WHERE[o.job ? 'kerja' : o.event] || '')}${o.shared ? ' · sama untuk semua murid' : ''}</div>
-          <div class="rp-bar"><i style="width:${(n / o.need) * 100}%"></i></div></div><div class="rp-chip ${ok ? 'ok' : ''}">${ok ? 'Siap' : '🪙 ' + REWARD}</div>`;
+          <div class="rp-bar"><i style="width:${(n / o.need) * 100}%"></i></div></div><div class="rp-chip ${ok ? 'ok' : ''}">${ok ? 'Siap' : '<i class="coin"></i> ' + REWARD}</div>`;
         body.appendChild(r);
       }
-      if (d.bonus) body.appendChild(ui.el('div', 'rp-note sah', `🎉 Bonus semua tugasan: 🪙 ${BONUS_ALL} sudah diterima.`));
+      if (d.bonus) body.appendChild(ui.el('div', 'rp-note sah', `🎉 Bonus semua tugasan: <i class="coin"></i> ${BONUS_ALL} sudah diterima.`));
       body.appendChild(ui.el('p', 'small', 'Tugasan baharu setiap hari (mengikut tarikh sebenar, waktu Malaysia).'));
       await modal(ctx, { title: '📅 Tugasan Harian', body, buttons: [{ label: 'Tutup', value: true, kind: 'ghost' }], wide: true });
     }
-    ctx.daily = { open, list, progress };
-    ctx.telefon?.register({ id: 'harian', label: 'Harian', emoji: '📅', open });
+    ctx.daily = { open, list, pending: () => { const d = ensure(); return list().filter((o) => !d.paid[o.id]); }, progress };
+    ctx.telefon?.register({ id: 'harian', label: 'Harian', emoji: '📅', warna: '#fff3d6', badge: () => ctx.daily.pending().length, open });
   },
 };

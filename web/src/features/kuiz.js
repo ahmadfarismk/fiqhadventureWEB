@@ -3,6 +3,7 @@
 // fixed (red line 2): +1 per first-try right, +5 for a full round, once per bab per real day. Questions are the book's (each carries its m/s).
 import './kelas.css';
 import { BAB, BANK, ROUND, EJA_DECOYS, EJA_HINT_AFTER, MATA_BETUL, MATA_PENUH } from '../data/ibadah/kuiz.js';
+import { react } from '../ui/learn.js';
 import { D } from '../data/ibadah/dialog.js';
 
 const ABORT = Symbol('abort');
@@ -74,7 +75,7 @@ export default {
         sum.appendChild(ui.el('div', 'lead', `${betul} / ${items.length} betul pada cubaan pertama`));
         sum.appendChild(ui.el('div', 'ib-badge', res.mata ? `+${res.mata} mata` : 'Latihan'));
         if (res.sudah) sum.appendChild(ui.el('p', 'small', 'Mata bab ini sudah diambil hari ini. Cuba bab lain atau datang esok!'));
-        if (res.baru) sum.appendChild(ui.el('p', 'small', 'Rekod terbaik baharu!'));
+        if (res.baru) { sum.appendChild(ui.el('p', 'small', 'Rekod terbaik baharu!')); audio.voice('reaksi.rekod', 'Rekod baharu! Kamu makin pandai.'); }
         const ok = ui.button('Teruskan', () => body.parentElement.closePanel(true), { kind: 'sah' });
         const row = ui.el('div', 'ib-row'); row.appendChild(ok); body.appendChild(row);
         await pr;
@@ -94,8 +95,8 @@ export default {
           const b = ui.el('button', 'ib-opt', `<span class="n">${'ABC'[oi]}</span><span>${esc(t)}</span>`);
           b.onclick = async () => {
             if (pertama === null) pertama = !!ok;
-            if (ok) { audio.sfx('betul'); b.classList.add('sah'); hint.className = 'ib-hint sah'; hint.textContent = 'Betul!'; await sleep(500); res(pertama); }
-            else { audio.sfx('salah'); b.classList.remove('batal'); void b.offsetWidth; b.classList.add('batal'); hint.textContent = 'Cuba lagi'; }
+            if (ok) { audio.sfx('betul'); b.classList.add('sah'); hint.className = 'ib-hint sah'; hint.textContent = react(ctx, true); await sleep(900); res(pertama); }
+            else { audio.sfx('salah'); b.classList.remove('batal'); void b.offsetWidth; b.classList.add('batal'); hint.textContent = react(ctx, false); }
           };
           list.appendChild(b);
         });
@@ -129,8 +130,8 @@ export default {
           if (typed.length < word.length) return;
           const said = typed.map((k) => tiles[k]).join('');
           if (pertama === null) pertama = said === word;
-          if (said === word) { audio.sfx('betul'); hint.className = 'ib-hint sah'; hint.textContent = 'Betul!'; setTimeout(() => res(pertama), 600); return; }
-          salah++; audio.sfx('salah'); hint.className = 'ib-hint'; hint.textContent = 'Cuba lagi';
+          if (said === word) { audio.sfx('betul'); hint.className = 'ib-hint sah'; hint.textContent = react(ctx, true); setTimeout(() => res(pertama), 600); return; }
+          salah++; audio.sfx('salah'); hint.className = 'ib-hint'; hint.textContent = react(ctx, false);
           if (salah >= EJA_HINT_AFTER) hintN = Math.min(salah - EJA_HINT_AFTER + 1, word.length - 1);
           setTimeout(() => { typed = []; btns.forEach((b) => b.classList.remove('used')); draw(); }, 500);
         };
@@ -153,7 +154,7 @@ export default {
             if (side === 'k') { [...L.children].forEach((x) => x.classList.remove('pick')); sel = { p, b }; b.classList.add('pick'); audio.sfx('klik'); return; }
             if (!sel) { hint.textContent = 'Pilih yang kiri dahulu'; return; }
             if (sel.p === p) { audio.sfx('betul'); sel.b.classList.remove('pick'); sel.b.classList.add('sah'); b.classList.add('sah'); sel = null; hint.textContent = ''; if (++done === pairs.length) setTimeout(() => res(salah === 0), 600); }
-            else { salah++; audio.sfx('salah'); b.classList.remove('batal'); void b.offsetWidth; b.classList.add('batal'); hint.textContent = 'Cuba lagi'; }
+            else { salah++; audio.sfx('salah'); b.classList.remove('batal'); void b.offsetWidth; b.classList.add('batal'); hint.textContent = react(ctx, false); }
           };
         };
         shuffle(pairs.map((p, i) => [p[0], i])).forEach(([t, i]) => mk(L, t, i, 'k'));

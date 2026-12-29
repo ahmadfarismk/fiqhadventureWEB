@@ -1,7 +1,8 @@
 // Shared helpers for the world builders: seeded rng, chunked vertex-colour Batch (static geometry merged
-// per 48 m cell so frustum culling still works), collision helpers, canvas textures, building "shells"
+// per 96 m cell so frustum culling still works), collision helpers, canvas textures, building "shells"
 // (walls + roof + window glass that ghost out when the player walks inside).
 import * as THREE from 'three';
+import { createGrid } from '../core/collide.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function rng(seed) {
@@ -13,7 +14,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const jr = rng(1234);
-const CELL = 48;
+const CELL = 96;
 
 /** Prepare a prototype geometry: non-indexed, only position+normal. */
 export function prep(g) {
@@ -40,7 +41,9 @@ export class Batch {
     const n = c.getAttribute('position').count, arr = new Float32Array(n * 3);
     _c.set(color); const k = 1 + (jr() * 2 - 1) * jit;
     const r = Math.min(1, _c.r * k), gg = Math.min(1, _c.g * k), b = Math.min(1, _c.b * k);
-    for (let i = 0; i < n; i++) { arr[i * 3] = r; arr[i * 3 + 1] = gg; arr[i * 3 + 2] = b; }
+    // baked ambient occlusion: tall parts darken towards their foot, undersides are dimmer
+    c.computeBoundingBox(); const y0 = c.boundingBox.min.y, h = c.boundingBox.max.y - y0, py = c.getAttribute('position'), ny = c.getAttribute('normal'), g0 = h > 0.35 && jit > 0 ? Math.min(0.24, 0.08 + h * 0.05) : 0;
+    for (let i = 0; i < n; i++) { const f = 1 - g0 * (1 - (py.getY(i) - y0) / (h || 1)) + (g0 ? 0.03 : 0) - (ny.getY(i) < -0.7 ? 0.12 : 0); arr[i * 3] = Math.min(1, r * f); arr[i * 3 + 1] = Math.min(1, gg * f); arr[i * 3 + 2] = Math.min(1, b * f); }
     c.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     const key = this.chunk ? Math.floor(matrix.elements[12] / CELL) + ',' + Math.floor(matrix.elements[14] / CELL) : '0';
     let a = this.cells.get(key); if (!a) this.cells.set(key, a = []);
@@ -55,7 +58,7 @@ export class Batch {
   /** gable roof prism, ridge along local x. w = along ridge, d = span, h = ridge height */
   prism(col, x, y0, z, w, h, d, ry = 0, jit) { this.add(proto('prism', prismGeo), col, compose(x, y0, z, w, h, d, ry), jit); }
   /** square pyramid (hip roof) */
-  pyr(col, x, y0, z, w, h, d, ry = 0, jit) { this.add(proto('pyr', () => new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4)), col, compose(x, y0, z, w, h, d, ry), jit); }
+  pyr(col, x, y0, z, w, h, d, ry = 0, jit) { this.add(proto('pyr', () => new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)), col, compose(x, y0, z, w, h, d, ry), jit); }
   dome(col, x, y0, z, rx, ry_, rz, jit) { this.add(proto('dome', () => new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2)), col, compose(x, y0, z, rx, ry_, rz), jit); }
   ball(col, x, y, z, rx, ry_ = rx, rz = rx, detail = 1, jit) { this.add(proto('ico' + detail, () => new THREE.IcosahedronGeometry(1, detail)), col, compose(x, y, z, rx, ry_, rz), jit); }
   /** any prepped geometry */
@@ -137,28 +140,18 @@ export function aabb(x, y0, z, w, h, d, ry = 0) {
   return new THREE.Box3(new THREE.Vector3(x - hx, y0, z - hz), new THREE.Vector3(x + hx, y0 + h, z + hz));
 }
 
-/** circle-vs-boxes resolver (same rule as the player) for NPC walking */
-export function pushOut(p, boxes, R = 0.3) {
-  for (const b of boxes) {
-    if (b.max.y < 0.3 || b.min.y > 1.6) continue;
-    const cx = Math.max(b.min.x, Math.min(p.x, b.max.x)), cz = Math.max(b.min.z, Math.min(p.z, b.max.z));
-    const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
-    if (d2 >= R * R) continue;
-    if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (R - d) / d; p.x += dx * k; p.z += dz * k; }
-    else p.x += (b.min.x + b.max.x) / 2 > p.x ? b.min.x - R - p.x : b.max.x + R - p.x;
-  }
-}
-
-const texCache = new Map();
-export function signTexture(text, bg = '#2f7d4f', fg = '#fff8e1', w = 512, h = 128) {
-  const k = text + bg + fg; if (texCache.has(k)) return texCache.get(k);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 22); g.fill();
-  g.strokeStyle = fg; g.lineWidth = 6; g.beginPath(); g.roundRect(14, 14, w - 28, h - 28, 16); g.stroke();
-  g.fillStyle = fg; g.font = 'bold 56px "Trebuchet MS", "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  let size = 56; while (g.measureText(text).width > w - 60 && size > 20) { size -= 4; g.font = `bold ${size}px "Trebuchet MS", "Segoe UI", sans-serif`; }
-  g.fillText(text, w / 2, h / 2 + 3);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set(k, t); return t;
+/** all signs live in one texture and one mesh */
+export function buildSigns(list) {
+  const W = 512, H = 128, cols = 4, rows = Math.ceil(list.length / cols), c = document.createElement('canvas'); c.width = W * cols; c.height = H * rows; const g = c.getContext('2d'), font = (n) => `bold ${n}px "Trebuchet MS", "Segoe UI", sans-serif`;
+  const geos = list.map(({ text, x, y, z, ry, w, h, bg = '#2f7d4f', fg = '#fff8e1', sid }, i) => {
+    const cx = (i % cols) * W, cy = Math.floor(i / cols) * H; g.save(); g.translate(cx, cy);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = fg; g.lineWidth = 6; g.beginPath(); g.roundRect(12, 12, W - 24, H - 24, 16); g.stroke();
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let size = 58; g.font = font(size); while (g.measureText(text).width > W - 60 && size > 20) g.font = font(size -= 4); g.fillText(text, W / 2, H / 2 + 3); g.restore();
+    const p = new THREE.PlaneGeometry(w, h), uv = p.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, (cx + 3 + uv.getX(k) * (W - 6)) / c.width, 1 - (cy + 3 + (1 - uv.getY(k)) * (H - 6)) / c.height);
+    p.setAttribute('sid', new THREE.BufferAttribute(new Float32Array(4).fill(sid), 1)); return p.applyMatrix4(compose(x, y, z, 1, 1, 1, ry));
+  });
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
 }
 
 export function radialTexture(stops = [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']], size = 128) {
@@ -170,14 +163,14 @@ export function radialTexture(stops = [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(
 
 /** Everything a builder needs. */
 export function createWorldCtx(anchors) {
+  const colliders = [];
   const W = {
-    anchors, colliders: [], keep: [], pools: [], lamps: [], shells: [], signs: [],
+    anchors, colliders, grid: createGrid(colliders), keep: [], pools: [], lamps: [], shells: [], signs: [],
     B: new Batch(),                 // lit static world
-    G: new Batch(),                 // glowing windows (global; non-shell buildings)
-    L: new Batch(),                 // lamp bulbs
-    WT: new Batch(),                // water-ish translucent bits
+    G: new Batch({ chunk: false }), // glowing windows (global; non-shell buildings)
+    L: new Batch({ chunk: false }), // lamp bulbs
+    WT: new Batch({ chunk: false }), // water-ish translucent bits
     rand: rng(20261130),
-    winMats: [],                    // window glass materials (colour lerps day->night)
     solid(col, x, y0, z, w, h, d, ry = 0) { this.B.box(col, x, y0, z, w, h, d, ry); this.colliders.push(aabb(x, y0, z, w, h, d, ry)); },
     collide(x, y0, z, w, h, d, ry = 0) { this.colliders.push(aabb(x, y0, z, w, h, d, ry)); },
     reserve(cx, cz, w, d, m = 0) { this.keep.push({ x0: cx - w / 2 - m, x1: cx + w / 2 + m, z0: cz - d / 2 - m, z1: cz + d / 2 + m }); },
@@ -192,8 +185,7 @@ export function createShell(W, key, rect, { wall = 0xf2e6c8 } = {}) {
   const S = {
     key, rect, // {x0,x1,z0,z1}
     B: new Batch({ chunk: false }), R: new Batch({ chunk: false }), G: new Batch({ chunk: false }),
-    fade: 0, fadeables: [],
-    mats: null,
+    id: W.shells.length, fade: 0, H: 3.6, t: 0.35,
     solid(col, x, y0, z, w, h, d, ry = 0) { this.B.box(col, x, y0, z, w, h, d, ry); W.collide(x, y0, z, w, h, d, ry); },
     box(col, x, y0, z, w, h, d, ry = 0) { this.B.box(col, x, y0, z, w, h, d, ry); },
   };
@@ -276,10 +268,5 @@ export function winRow(W, S, rect, t, side, n, y0, w, h, trim, skipU = []) {
   }
 }
 
-/** textured sign plane (own mesh; ghosts with the shell if given) */
-export function addSign(W, text, x, y, z, ry, w = 3.2, h = 0.8, { bg, fg, shell } = {}) {
-  const mat = new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg), transparent: true, side: THREE.DoubleSide });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = false;
-  W.signs.push(m); if (shell) { shell.fadeables.push(mat); (shell.signs ??= []).push(m); }
-  return m;
-}
+/** textured sign plane (ghosts with the shell if given) */
+export function addSign(W, text, x, y, z, ry, w = 3.2, h = 0.8, { bg, fg, shell } = {}) { W.signs.push({ text, x, y, z, ry, w, h, bg, fg, sid: shell ? shell.id : 15 }); }

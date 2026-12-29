@@ -6,7 +6,7 @@ export const MAP = { size: 320, half: 160 }; // playable square: -160..160
 export const PLACES = {
   //            centre [x, z]     footprint [w, d]   door [x, z] (outside the door, where the prompt sits)
   rumahSaya:   { c: [-38, 40],   size: [12, 10], door: [-38, 34], label: 'Rumah Saya' },
-  masjid:      { c: [0, -78],    size: [36, 30], door: [0, -61],  label: 'Masjid Kampung Sah' },
+  masjid:      { c: [0, -78],    size: [36, 30], door: [0, -61],  label: 'Masjid Kampung Ilmu' },
   wuduk:       { c: [26, -54],   size: [12, 8],  door: [26, -49], label: 'Tempat Wuduk' },
   surau:       { c: [-62, -24],  size: [14, 12], door: [-62, -17], label: 'Surau' },
   sekolah:     { c: [64, 8],     size: [22, 14], door: [64, 16],  label: 'Sekolah KAFA' },

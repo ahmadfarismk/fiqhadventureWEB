@@ -1,7 +1,9 @@
 // Ground, roads (asphalt + dashes + kerbs + zebra), door paths, the tasik (lake + jetty), the padang (football
 // pitch), distant hills. Everything flat at y=0 (groundAt = 0).
 import * as THREE from 'three';
-import { Batch, prep, rng, smooth, lerp, aabb } from './util.js';
+import { Batch, prep, rng } from './util.js';
+import { lit } from './mats.js';
+import { lakeSurface } from './water.js';
 import { doorSide, fenceRect, lamp, bench, bin } from './props.js';
 
 export function roadRects(ROADS) {
@@ -12,31 +14,13 @@ export function roadRects(ROADS) {
 }
 const inRect = (r, x, z, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
 
-function hash(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
-function vnoise(x, z) {
-  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
-  return lerp(lerp(hash(xi, zi), hash(xi + 1, zi), u), lerp(hash(xi, zi + 1), hash(xi + 1, zi + 1), u), v);
-}
-
 export function buildTerrain(W, scene) {
   const { PLACES, POINTS, ROADS } = W.anchors, grp = new THREE.Group(); scene.add(grp);
   const rects = roadRects(ROADS); W.roadRects = rects;
   for (const r of rects) W.keep.push({ x0: r.x0 - 0.6, x1: r.x1 + 0.6, z0: r.z0 - 0.6, z1: r.z1 + 0.6, road: true });
 
-  // ---------------- ground (vertex-coloured, flat-shaded patches)
-  const N = 80, gg = new THREE.PlaneGeometry(320, 320, N, N); gg.rotateX(-Math.PI / 2);
-  const pos = gg.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
-  const A = new THREE.Color(0x78b955), Bc = new THREE.Color(0x8ecf62), D = new THREE.Color(0x66a84a);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), n = vnoise(x * 0.09, z * 0.09) * 0.7 + vnoise(x * 0.31, z * 0.31) * 0.3;
-    c.copy(A).lerp(Bc, smooth(0.35, 0.75, n)).lerp(D, smooth(0.55, 0.15, n) * 0.6);
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  gg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const ground = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
-  ground.receiveShadow = true; grp.add(ground);
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5f9c45, roughness: 1 }));
-  outer.position.y = -0.04; outer.receiveShadow = true; grp.add(outer);
+  const outer = new THREE.Mesh(new THREE.RingGeometry(150, 900, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6fae4c }));
+  outer.position.y = -0.06; grp.add(outer);
 
   // ---------------- distant hills (no shadows, fogged)
   const F = new Batch(), R = rng(99);
@@ -48,10 +32,10 @@ export function buildTerrain(W, scene) {
     const a = (i / 18) * Math.PI * 2 + R() * 0.3, rad = 330 + R() * 50, s = 70 + R() * 50, h = 50 + R() * 50;
     F.ball(0x7f9fc4, Math.cos(a) * rad, 0, Math.sin(a) * rad, s, h, s, 1, 0.05);
   }
-  const far = F.build(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }), { cast: false, receive: false }); grp.add(far);
+  const far = F.build(lit(), { cast: false, receive: false }); grp.add(far);
 
   // ---------------- roads
-  const ASPH = 0x474d57, LINE = 0xf4ecc8, KERB = 0xd4d0c2;
+  const ASPH = 0x6a707c, LINE = 0xf4ecc8, KERB = 0xd4d0c2;
   const B = W.B;
   rects.forEach((r, i) => {
     const y = 0.035 + i * 0.002;
@@ -71,7 +55,7 @@ export function buildTerrain(W, scene) {
       for (const o of rects) {
         if (o === r || o.horiz === r.horiz) continue;
         const crosses = r.horiz ? (line > o.z0 && line < o.z1) : (line > o.x0 && line < o.x1);
-        if (crosses) cuts.push(r.horiz ? [o.x0, o.x1] : [o.z0, o.z1]);
+        const c = r.horiz ? [o.x0, o.x1] : [o.z0, o.z1]; if (crosses && c[0] < hi && c[1] > lo) cuts.push(c);
       }
       cuts.sort((a, b) => a[0] - b[0]);
       let cur = lo; const seg = (a, b) => { if (b - a < 0.4) return; const m = (a + b) / 2; B.box(KERB, r.horiz ? m : line, 0, r.horiz ? line : m, r.horiz ? b - a : 0.24, 0.14, r.horiz ? 0.24 : b - a, 0, 0.02); };
@@ -94,7 +78,7 @@ export function buildTerrain(W, scene) {
     const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0), w = 2.1;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = Math.hypot(x1 - x0, z1 - z0);
     B.box(SAND, cx, 0, cz, horiz ? L : w, 0.028, horiz ? w : L, 0, 0.02);
-    W.keep.push({ x0: Math.min(x0, x1) - (horiz ? 0 : w / 2) - 0.4, x1: Math.max(x0, x1) + (horiz ? 0 : w / 2) + 0.4, z0: Math.min(z0, z1) - (horiz ? w / 2 : 0) - 0.4, z1: Math.max(z0, z1) + (horiz ? w / 2 : 0) + 0.4 });
+    W.keep.push({ path: true, x0: Math.min(x0, x1) - (horiz ? 0 : w / 2) - 0.4, x1: Math.max(x0, x1) + (horiz ? 0 : w / 2) + 0.4, z0: Math.min(z0, z1) - (horiz ? w / 2 : 0) - 0.4, z1: Math.max(z0, z1) + (horiz ? w / 2 : 0) + 0.4 });
     const n = Math.max(1, Math.floor(L / 1.15));
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t, j = (W.rand() - 0.5) * 0.3;
@@ -114,14 +98,18 @@ export function buildTerrain(W, scene) {
   // connectors: wuduk <-> masjid road, perpustakaan <-> school road, balai <-> masjid road
   pathBox(26, -48.2, 1.2, -48.2); pathBox(64, -29.2, 52.2, -29.2); pathBox(18, 14.5, 18, 20.4);
 
+  // ---------------- halaman masjid: tiled courtyard for the sweeping job (dry leaves would drown in the grass)
+  { const x0 = 3.2, x1 = 18.8, z0 = -47, z1 = -32.6, n = 8, m = 8, w = (x1 - x0) / n, d = (z1 - z0) / m;
+    B.box(0xb7a98c, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0 + 0.5, 0.03, z1 - z0 + 0.5, 0, 0);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) B.box((i + j) % 2 ? 0xe9dfc8 : 0xddd0b4, x0 + (i + 0.5) * w, 0.02, z0 + (j + 0.5) * d, w - 0.09, 0.025, d - 0.09, 0, 0);
+    W.keep.push({ path: true, x0: x0 - 0.4, x1: x1 + 0.6, z0: z0 - 0.6, z1: z1 + 0.6 }); }
+
   // ---------------- tasik
   buildTasik(W, grp, PLACES.tasik);
   // ---------------- padang
   buildPadang(W, grp, PLACES.padang);
 
-  // groundAt flat
-  const water = W.water;
-  return { grp, update(t) { water?.update(t); }, groundAt: () => 0 };
+  return { grp, groundAt: () => 0 };
 }
 
 function buildTasik(W, grp, p) {
@@ -130,27 +118,7 @@ function buildTasik(W, grp, p) {
   const disc = prep(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2));
   B.geo(disc, 0xe3d29a, cx, 0.02, cz, a + 1.5, 1, b + 1.5, 0, 0, 0, 0.0);
   B.geo(disc, 0x2f7f93, cx, 0.035, cz, a, 1, b, 0, 0, 0, 0.0);
-  // animated water surface: polar grid, flat shaded
-  const RINGS = 6, SEG = 40, verts = [], idx = [];
-  verts.push(0, 0, 0);
-  for (let i = 1; i <= RINGS; i++) for (let s = 0; s < SEG; s++) { const th = (s / SEG) * Math.PI * 2, r = i / RINGS; verts.push(Math.cos(th) * a * r, 0, Math.sin(th) * b * r); }
-  for (let s = 0; s < SEG; s++) idx.push(0, 1 + ((s + 1) % SEG), 1 + s);
-  for (let i = 1; i < RINGS; i++) for (let s = 0; s < SEG; s++) {
-    const A1 = 1 + (i - 1) * SEG + s, A2 = 1 + (i - 1) * SEG + ((s + 1) % SEG), B1 = 1 + i * SEG + s, B2 = 1 + i * SEG + ((s + 1) % SEG);
-    idx.push(A1, A2, B1, A2, B2, B1);
-  }
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); wg.setIndex(idx);
-  const wm = new THREE.MeshStandardMaterial({ color: 0x46b6e0, roughness: 0.15, metalness: 0.15, flatShading: true, transparent: true, opacity: 0.8 });
-  const water = new THREE.Mesh(wg, wm); water.position.set(cx, 0.09, cz); water.receiveShadow = true; grp.add(water);
-  const base = Float32Array.from(verts);
-  W.water = {
-    update(t) {
-      const p = wg.attributes.position;
-      for (let i = 1; i < p.count; i++) p.setY(i, Math.sin(t * 1.6 + base[i * 3] * 0.45 + base[i * 3 + 2] * 0.3) * 0.035 + Math.sin(t * 1.1 + base[i * 3 + 2] * 0.7) * 0.02);
-      p.needsUpdate = true;
-    },
-    material: wm,
-  };
+  const water = lakeSurface(a, b); water.position.set(cx, 0.09, cz); grp.add(water); W.water = water.material.uniforms;
   // lily pads + lotus
   const R = rng(5), pad = prep(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2));
   for (let i = 0; i < 16; i++) {
