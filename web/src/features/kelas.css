@@ -76,7 +76,7 @@ body:has(.modal-back, .dialog) .joy-zone { visibility: hidden; pointer-events: n
 
 /* QA W-006: on phone/narrow widths the objective pill and toasts sat on top of the top-left chips and the minimap.
    Objective goes under the chip column (left of the minimap), toasts under the minimap. Proposal: move into ui/style.css. */
-@media (max-width: 700px) {
+@media (max-width: 700px) and (min-height: 521px) {
   #ui .slot-topCenter { top: 130px; left: 12px; transform: none; align-items: flex-start; }
   #ui .slot-topCenter .objective { max-width: calc(100vw - 190px); font-size: var(--f13); padding: 6px 12px; border-radius: 18px; }
   #ui .toasts { top: 252px; max-width: calc(100vw - 24px); }

@@ -16,9 +16,9 @@ export function lakeSurface(a, b) {
       vec2 h2(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
       float cells(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 1.0, b = 1.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 q = o + 0.5 + 0.42 * sin(uTime * 0.8 + 6.283 * h2(i + o)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }
       void main(){
-        vec2 p = vP * uSize; float r = length(vP), c = cells(p * 0.55 + vec2(uTime * 0.12, 0.0));
+        vec2 p = vP * uSize; float r = length(vP), c = cells(p * 0.42 + vec2(uTime * 0.12, 0.0));
         vec3 col = mix(vec3(0.03, 0.34, 0.52), vec3(0.12, 0.66, 0.72), smoothstep(0.35, 1.0, r));
-        col += smoothstep(0.12, 0.02, c) * vec3(0.22, 0.32, 0.3);
+        col += smoothstep(0.1, 0.0, c) * vec3(0.08, 0.13, 0.12) * (0.6 + 0.4 * sin(uTime * 0.6 + p.x * 0.5 + p.y * 0.3)); float g1 = cells(p * vec2(1.5, 2.6) + vec2(uTime * 0.25, uTime * 0.1)); col += smoothstep(0.62, 0.8, g1) * vec3(0.16, 0.2, 0.18); // drifting net, small glints
         float fres = pow(1.0 - clamp(normalize(vV).y, 0.0, 1.0), 2.2); col = mix(col * uLight, uSky, fres * 0.55);
         float shore = (1.0 - r) * min(uSize.x, uSize.y), w = 0.42 + 0.16 * sin(uTime * 1.3 + atan(vP.y, vP.x) * 9.0) + 0.1 * sin(uTime * 0.7 + atan(vP.y, vP.x) * 23.0);
         float foam = smoothstep(w, w - 0.08, shore) + 0.6 * smoothstep(0.07, 0.02, abs(shore - w - 0.45)); col = mix(col, vec3(0.95, 1.0, 1.0) * uLight, clamp(foam, 0.0, 1.0) * 0.85);

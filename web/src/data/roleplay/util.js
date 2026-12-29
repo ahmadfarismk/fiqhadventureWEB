@@ -46,7 +46,7 @@ function tag(THREE, text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
   x.fillStyle = 'rgba(14,26,51,.85)'; x.beginPath(); x.roundRect(4, 8, 248, 48, 24); x.fill();
   x.fillStyle = '#fff'; let f = 26; do x.font = `800 ${f--}px sans-serif`; while (f > 13 && x.measureText(text).width > 228); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 33);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, transparent: true }));
   s.scale.set(1.6, 0.4, 1); s.position.y = 2.1; s.renderOrder = 10; return s;
 }
 

@@ -4,28 +4,42 @@ import * as THREE from 'three';
 import { time, walker } from './mats.js';
 import { smooth, lerp, rng } from './util.js';
 
-const SIZE = 320, RES = 640;
+const SIZE = 320, RES = 1024;
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 function noise(x, z) { const xi = Math.floor(x), zi = Math.floor(z), u = smooth(0, 1, x - xi), v = smooth(0, 1, z - zi); return lerp(lerp(hash(xi, zi), hash(xi + 1, zi), u), lerp(hash(xi, zi + 1), hash(xi + 1, zi + 1), u), v); }
+/** distance to the nearest marked texel, in texels, capped at 12 (two sweeps) */
+function field(mark) {
+  const d = new Float32Array(RES * RES); for (let i = 0; i < d.length; i++) d[i] = mark[i] ? 0 : 12;
+  const pull = (o, p, c) => { const v = d[p] + c; if (v < d[o]) d[o] = v; };
+  for (let j = 1; j < RES - 1; j++) for (let i = 1, o = j * RES + 1; i < RES - 1; i++, o++) { pull(o, o - 1, 1); pull(o, o - RES, 1); pull(o, o - RES - 1, 1.414); pull(o, o - RES + 1, 1.414); }
+  for (let j = RES - 2; j > 0; j--) for (let i = RES - 2, o = j * RES + i; i > 0; i--, o--) { pull(o, o + 1, 1); pull(o, o + RES, 1); pull(o, o + RES + 1, 1.414); pull(o, o + RES - 1, 1.414); }
+  return d;
+}
+/** short cuts worn into the grass by many feet: lines of points, and the ring where the children play tag */
+const WORN = [[[-18.6, 10.5], [-11, 15.5], [-3.4, 15]], [[23.6, 11], [35, 13.5], [47.2, 11]], [[3.4, 29], [13, 32], [20.6, 35]], [[-60.6, -12], [-56, 2], [-54.8, 12]], [[-44, 49.6], [-48, 60], [-49.3, 74]], [[3.4, -8], [9, -22], [11, -32]], [[-29, 38], [-14, 46], [-14, 57]]], RING = [-14, 64, 7];
 
 export function buildGround(W, scene) {
-  // distance (in texels, capped) to anything built: grass stops there and the soil shows a little
-  const built = new Uint8Array(RES * RES), k = RES / SIZE, rect = (x0, z0, x1, z1) => { for (let j = Math.max(0, Math.floor((z0 + 160) * k)); j < Math.min(RES, Math.ceil((z1 + 160) * k)); j++) built.fill(1, j * RES + Math.max(0, Math.floor((x0 + 160) * k)), j * RES + Math.min(RES, Math.ceil((x1 + 160) * k))); };
-  for (const q of W.keep) if (q.road) rect(q.x0 + 0.6, q.z0 + 0.6, q.x1 - 0.6, q.z1 - 0.6); else if (q.path) rect(q.x0 + 0.4, q.z0 + 0.4, q.x1 - 0.4, q.z1 - 0.4);
-  for (const b of W.colliders) if ((b.max.x - b.min.x) * (b.max.z - b.min.z) > 0.8 && (b.max.x - b.min.x) < 60) rect(b.min.x - 0.1, b.min.z - 0.1, b.max.x + 0.1, b.max.z + 0.1);
-  for (const S of W.shells) rect(S.rect.x0, S.rect.z0, S.rect.x1, S.rect.z1);
-  for (const [key, p] of Object.entries(W.anchors.PLACES)) if (key !== 'tasik') rect(p.c[0] - p.size[0] / 2, p.c[1] - p.size[1] / 2, p.c[0] + p.size[0] / 2, p.c[1] + p.size[1] / 2);
-  for (const c of W.court ?? []) rect(...c);
-  const [lx, lz] = W.anchors.PLACES.tasik.c;
-  const near = (i, j, r) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (built[Math.min(RES - 1, Math.max(0, j + b)) * RES + Math.min(RES - 1, Math.max(0, i + a))]) return true; return false; };
-  const px = new Uint8Array(RES * RES * 4), A = [98, 178, 72], B = [146, 210, 92], C = [70, 152, 66], S = [176, 172, 104], FL = [196, 214, 96];
+  // what stands on the ground: paving, then walls and furniture. The soil shows beside both, and it is darker at the foot of a wall
+  const k = RES / SIZE, paved = new Uint8Array(RES * RES), solid = new Uint8Array(RES * RES), rect = (to, x0, z0, x1, z1) => { for (let j = Math.max(0, Math.round((z0 + 160) * k)); j < Math.min(RES, Math.round((z1 + 160) * k)); j++) to.fill(1, j * RES + Math.max(0, Math.round((x0 + 160) * k)), j * RES + Math.max(0, Math.min(RES, Math.round((x1 + 160) * k)))); };
+  for (const q of W.keep) if (q.road) rect(paved, q.x0 + 0.6, q.z0 + 0.6, q.x1 - 0.6, q.z1 - 0.6); else if (q.path) rect(paved, q.x0 + 0.4, q.z0 + 0.4, q.x1 - 0.4, q.z1 - 0.4);
+  for (const b of W.colliders) if (b.min.y < 0.2 && b.max.y > 0.5 && (b.max.x - b.min.x) * (b.max.z - b.min.z) > 0.8 && (b.max.x - b.min.x) < 60 && !(b.min.x < -90 && Math.abs(b.min.z - 62) < 16)) rect(solid, b.min.x, b.min.z, b.max.x, b.max.z);
+  for (const S of W.shells) rect(S.open ? paved : solid, S.rect.x0, S.rect.z0, S.rect.x1, S.rect.z1);
+  for (const [key, p] of Object.entries(W.anchors.PLACES)) if (key === 'padang' || key === 'masjid') rect(paved, p.c[0] - p.size[0] / 2, p.c[1] - p.size[1] / 2, p.c[0] + p.size[0] / 2, p.c[1] + p.size[1] / 2);
+  for (const c of W.court ?? []) rect(paved, ...c);
+  const dp = field(paved), ds = field(solid), [lx, lz] = W.anchors.PLACES.tasik.c;
+  const worn = new Float32Array(RES * RES), wear = (cx, cz, r, f) => { for (let j = Math.floor((cz - r + 160) * k); j <= (cz + r + 160) * k; j++) for (let i = Math.floor((cx - r + 160) * k); i <= (cx + r + 160) * k; i++) { const v = f((i + 0.5) / k - 160, (j + 0.5) / k - 160), o = j * RES + i; if (v > worn[o]) worn[o] = v; } };
+  for (const l of WORN) for (let s = 0; s + 1 < l.length; s++) { const [a, b] = [l[s], l[s + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += 0.35) { const x = a[0] + (b[0] - a[0]) * t / L, z = a[1] + (b[1] - a[1]) * t / L + Math.sin(t * 0.5) * 0.35; wear(x, z, 1.1, (p, q) => smooth(1.0, 0.3, Math.hypot(p - x, q - z))); } }
+  wear(RING[0], RING[1], RING[2] + 1.3, (p, q) => 0.8 * smooth(1.1, 0.2, Math.abs(Math.hypot(p - RING[0], q - RING[1]) - RING[2])));
+  // slow noises at a quarter of the size, read back smoothly
+  const Q = RES / 4 + 2, slow = (sc, a, b) => { const t = new Float32Array(Q * Q); for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) t[j * Q + i] = noise((i * 4 / k - 160) * sc + a, (j * 4 / k - 160) * sc + b); return (i, j) => { const x = i / 4, y = j / 4, xi = x | 0, yi = y | 0, u = x - xi, v = y - yi, o = yi * Q + xi; return (t[o] * (1 - u) + t[o + 1] * u) * (1 - v) + (t[o + Q] * (1 - u) + t[o + Q + 1] * u) * v; }; };
+  const n1 = slow(0.045, 0, 0), n2 = slow(0.16, 9, 0), n3 = slow(0.07, 40, 11), n4 = slow(0.12, 5, 7), n5 = slow(0.75, 3, 21), fine = new Float32Array(4096); const FR = rng(31); for (let i = 0; i < 4096; i++) fine[i] = FR();
+  const px = new Uint8Array(RES * RES * 4), A = [104, 182, 76], B = [150, 212, 96], C = [78, 158, 70], SAND = [206, 186, 128], SOIL = [150, 122, 82], FL = [198, 214, 100];
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
-    const x = (i + 0.5) / k - 160, z = (j + 0.5) / k - 160, o = (j * RES + i) * 4;
-    const n = noise(x * 0.045, z * 0.045) * 0.65 + noise(x * 0.16 + 9, z * 0.16) * 0.35, m = noise(x * 0.9, z * 0.9);
-    const hi = smooth(0.45, 0.8, n), lo = smooth(0.45, 0.2, n), dry = smooth(0.72, 0.9, noise(x * 0.07 + 40, z * 0.07 + 11)) * 0.5;
-    const lake = Math.hypot((x - lx) / 17.4, (z - lz) / 12.4) < 1, edge = lake || (built[j * RES + i] ? true : near(i, j, 1)), soft = edge ? 0.28 : near(i, j, 2) ? 0.14 : 0;
-    for (let c = 0; c < 3; c++) px[o + c] = Math.min(255, lerp(lerp(lerp(lerp(A[c], B[c], hi), C[c], lo * 0.8), FL[c], dry), S[c], soft) * (0.955 + m * 0.09));
-    px[o + 3] = edge ? 0 : 255 * (0.55 + 0.45 * smooth(0.25, 0.6, noise(x * 0.12 + 5, z * 0.12 + 7)));
+    const p = j * RES + i, o = p * 4, x = (i + 0.5) / k - 160, z = (j + 0.5) / k - 160, n = n1(i, j) * 0.65 + n2(i, j) * 0.35, e = n5(i, j), f = fine[(i * 7 + j * 131 + ((i * j) >> 3)) & 4095];
+    const hi = smooth(0.45, 0.8, n), lo = smooth(0.45, 0.2, n) * 0.8, dry = smooth(0.72, 0.9, n3(i, j)) * 0.5, a = dp[p] / k, b = ds[p] / k;
+    const lake = Math.abs(x - lx) < 24 && Math.hypot((x - lx) / 17.6, (z - lz) / 12.6), shore = lake ? smooth(1.09, 1.0, lake + (e - 0.5) * 0.08) : 0, sand = Math.max(smooth(0.75, 0.1, a - (e - 0.35) * 0.9) * 0.85, shore, worn[p] * smooth(0.12, 0.5, e + worn[p] * 0.35) * 0.8), soil = smooth(0.95, 0.15, b - (e - 0.4) * 0.6) * 0.75, ao = 1 - 0.34 * smooth(1.3, 0, b) ** 1.5;
+    for (let c = 0; c < 3; c++) { let v = A[c] + (B[c] - A[c]) * hi; v += (C[c] - v) * lo; v += (FL[c] - v) * dry; v += (SAND[c] - v) * sand; v += (SOIL[c] - v) * soil; px[o + c] = Math.min(255, v * ao * (0.955 + f * 0.05 + e * 0.05)); }
+    px[o + 3] = a < 0.3 || b < 0.35 || lake && lake < 1.02 ? 0 : 255 * Math.max(0, 1 - Math.max(sand, soil) * 1.5) * (0.55 + 0.45 * smooth(0.25, 0.6, n4(i, j)));
   }
   const tex = new THREE.DataTexture(px, RES, RES, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
 

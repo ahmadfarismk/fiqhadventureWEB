@@ -1,93 +1,77 @@
-// Peta: minimap (top-right, north-up, tap to open) + full map app. Drawn from world/anchors.js.
-// The Roblox game had NO fast-travel (PetaConfig is only places + a picture), so neither does this.
+// Peta: minimap (top-right, north-up, tap to open) + full map app. The ground is a picture of the real village taken once from straight above
+// (ui/thumb.js dariAtas), with a badge for every place in world/anchors.js. The Roblox game had NO fast-travel, so neither does this.
 import './telefon.css';
 import { modal } from '../data/roleplay/util.js';
+import { ikon, ikonImg } from '../ui/ikon.js';
+import { dariAtas } from '../ui/thumb.js';
 
-// letter + colour per place (PetaConfig.TEMPAT huruf/warna, extended to the web map's places)
+// badge glyph + colour per place, the most looked-for first (a crowded map keeps the first names)
 const MARK = {
-  masjid: ['M', '#2E8B57'], wuduk: ['W', '#3A8FC7'], sekolah: ['S', '#D89B2B'], perpustakaan: ['B', '#804CA0'],
-  kedai: ['K', '#C0392B'], padang: ['P', '#6FA83A'], surau: ['U', '#186A72'], rumahSaya: ['R', '#E0A03C'],
-  balai: ['J', '#8A6A43'], kedaiRuncit: ['C', '#C86E28'],
+  rumahSaya: ['rumah', '#B0603C'], masjid: ['masjid', '#1F7A44'], sekolah: ['sekolah', '#A8622E'], wuduk: ['titis', '#2F79AE'], perpustakaan: ['kamus', '#6A4A94'], kedai: ['baju', '#A3423F'],
+  balai: ['kerja', '#8A5A33'], padang: ['bola', '#4E7F2C'], surau: ['masjid', '#186A72'], kedaiRuncit: ['kedai', '#A8622E'], tasik: ['ombak', '#2F79AE'],
 };
-
-const ABOVE = new Set(['wuduk', 'sekolah']);
+const GLYPH = Object.fromEntries(Object.entries(MARK).map(([id, m]) => [id, ikonImg(m[0])])), HOME = ikonImg('rumah');
+const ABOVE = new Set(['wuduk', 'sekolah', 'perpustakaan']);   // name above the badge: keeps neighbours apart
 
 export default {
   id: 'peta', order: 10,
   init(ctx) {
-    const { ui, anchors, player, state, bus } = ctx;
+    const { ui, anchors, player, state } = ctx;
     const { PLACES, RUMAH, ROADS, MAP } = anchors;
-    let objective = null;   // { at:[x,z], label }
-    const peta = { setObjective(at, label) { objective = at ? { at, label } : null; }, get objective() { return objective; }, pin: null, open };
+    let objective = null, tanah = null;   // { at:[x,z], label }, the picture of the ground
+    const peta = { setObjective(at, label) { objective = at ? { at, label } : null; }, get objective() { return objective; }, pin: null, open, lukis() { try { tanah = dariAtas(ctx.renderer, ctx.scene, MAP.half, 1024); } catch (e) { console.error('[peta]', e); } } };
     ctx.peta = peta;
 
-    function draw(cv, { cx, cz, radius, labels }) {
-      const S = cv.width, g = cv.getContext('2d'), s = S / (2 * radius);
-      const px = (x, z) => [(x - cx) * s + S / 2, (z - cz) * s + S / 2];
-      g.fillStyle = '#8bc769'; g.fillRect(0, 0, S, S);
-      g.lineCap = 'round';
-      // water (tasik) first, then roads
-      const t = PLACES.tasik; if (t) { const [x, y] = px(...t.c); g.fillStyle = '#5fb3e6'; g.beginPath(); g.ellipse(x, y, t.size[0] / 2 * s, t.size[1] / 2 * s, 0, 0, 7); g.fill(); }
-      for (const [x1, z1, x2, z2, w] of ROADS) {
-        const a = px(x1, z1), b = px(x2, z2);
-        g.strokeStyle = '#d8ccb0'; g.lineWidth = Math.max(2, w * s); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+    /** u = size of one screen pixel on the canvas */
+    function draw(cv, { cx, cz, radius, big, u }) {
+      const S = cv.width, g = cv.getContext('2d'), s = S / (2 * radius), px = (x, z) => [(x - cx) * s + S / 2, (z - cz) * s + S / 2], inside = (x, y, m = 0) => x > -m && y > -m && x < S + m && y < S + m;
+      g.fillStyle = '#8bc769'; g.fillRect(0, 0, S, S); g.lineCap = 'round'; g.lineJoin = 'round';
+      if (tanah) { const k = tanah.width / MAP.size; g.imageSmoothingQuality = 'high'; g.drawImage(tanah, (cx - radius + MAP.half) * k, (cz - radius + MAP.half) * k, 2 * radius * k, 2 * radius * k, 0, 0, S, S); g.fillStyle = 'rgba(244,239,228,.2)'; g.fillRect(0, 0, S, S); } // a little paler than the world, so the badges stand out
+      else for (const [x1, z1, x2, z2, w] of ROADS) { g.strokeStyle = '#d8ccb0'; g.lineWidth = Math.max(2, w * s); g.beginPath(); g.moveTo(...px(x1, z1)); g.lineTo(...px(x2, z2)); g.stroke(); }
+      // the way to go, along the roads
+      const way = ctx.kompas?.path, target = peta.pin ?? objective;
+      if (target && way?.length > 1) { g.beginPath(); way.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...px(...p))); for (const [c, w] of [['#0E1A33', 7], ['#ffd25e', 4]]) { g.strokeStyle = c; g.lineWidth = w * u; g.stroke(); } }
+      const badge = (x, y, r, colour, img, ring = '#F4EFE4') => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = colour; g.fill(); g.lineWidth = 2.5 * u; g.strokeStyle = ring; g.stroke(); if (img?.complete && img.naturalWidth) g.drawImage(img, x - r * 0.72, y - r * 0.72, r * 1.44, r * 1.44); };
+      const mine = state.get('rumah'), R = (big ? 13 : 11) * u; for (const h of RUMAH) { const [x, y] = px(...h.c); if (inside(x, y, R)) badge(x, y, h.id === mine ? R : R * 0.72, h.id === mine ? '#B0603C' : '#6b5a46', HOME, h.id === mine ? '#ffd25e' : '#F4EFE4'); }
+      const taken = [], free = (b) => !taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+      for (const id of Object.keys(MARK)) { const [x, y] = px(...PLACES[id].c); if (big) taken.push([x - R, y - R, x + R, y + R]); if (inside(x, y, R)) badge(x, y, R, MARK[id][1], GLYPH[id]); }
+      if (big) { // names, where there is room for them
+        g.font = `800 ${13 * u}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (const id of Object.keys(MARK)) { const p = PLACES[id], [x0, y0] = px(...p.c), w = g.measureText(p.label).width + 12 * u, x = Math.max(w / 2 + 4 * u, Math.min(S - w / 2 - 4 * u, x0)); for (const up of ABOVE.has(id) ? [-1, 1] : [1, -1]) { const y = y0 + up * (R + 12 * u), b = [x - w / 2, y - 9 * u, x + w / 2, y + 9 * u]; if (!free(b)) continue; taken.push(b); g.fillStyle = 'rgba(14,26,51,.86)'; g.beginPath(); g.roundRect(b[0], b[1], w, 18 * u, 6 * u); g.fill(); g.fillStyle = '#F4EFE4'; g.fillText(p.label, x, y + u); break; } }
       }
-      const fs = Math.round(S * (labels ? 0.034 : 0.075));
-      for (const [id, p] of Object.entries(PLACES)) {
-        if (id === 'tasik') continue;
-        const [x, y] = px(...p.c), w = p.size[0] * s, h = p.size[1] * s, m = MARK[id] || ['•', '#666'];
-        g.fillStyle = id === 'padang' ? '#a8d86a' : '#f4efe4'; g.strokeStyle = m[1]; g.lineWidth = Math.max(2, s * 0.5);
-        g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 4); g.fill(); g.stroke();
-        if (labels || radius < 60) {
-          g.fillStyle = m[1]; g.font = `900 ${fs}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m[0], x, y);
-        }
-        if (labels) { g.fillStyle = '#0E1A33'; g.font = `800 ${Math.round(S * 0.026)}px sans-serif`; g.fillText(p.label, x, ABOVE.has(id) ? y - h / 2 - S * 0.018 : y + h / 2 + S * 0.022); }   // above: keeps neighbours' labels apart
+      if (target) { // gold diamond, held at the edge when it is off the map
+        let [x, y] = px(...target.at); const e = 14 * u; x = Math.min(S - e, Math.max(e, x)); y = Math.min(S - e, Math.max(e, y)); const r = (10 + 1.6 * Math.sin(performance.now() / 250)) * u;
+        g.fillStyle = '#E0A03C'; g.strokeStyle = '#0E1A33'; g.lineWidth = 2.5 * u; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke();
       }
-      const mine = state.get('rumah');
-      for (const r of RUMAH) {
-        const [x, y] = px(...r.c), q = 10 * s, own = r.id === mine;
-        g.fillStyle = own ? '#E0A03C' : '#e9dcc4'; g.strokeStyle = own ? '#a8752a' : '#b49a74'; g.lineWidth = 1.5;
-        g.fillRect(x - q / 2, y - q * 0.4, q, q * 0.8); g.strokeRect(x - q / 2, y - q * 0.4, q, q * 0.8);
-      }
-      // objective marker (clamped to the edge when off-map)
-      const target = peta.pin ?? objective;
-      if (target) {
-        let [x, y] = px(...target.at); const e = S * 0.06;
-        
-        x = Math.min(S - e, Math.max(e, x)); y = Math.min(S - e, Math.max(e, y));
-        const pulse = 1 + 0.2 * Math.sin(performance.now() / 250), r = S * 0.04 * pulse;
-        g.fillStyle = '#E0A03C'; g.strokeStyle = '#0E1A33'; g.lineWidth = 3;
-        g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke();
-      }
-      for (const f of ctx.net?.peers?.values() ?? []) if (f.x != null) { const [fx, fy] = px(f.x, f.z); g.fillStyle = '#804CA0'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(fx, fy, S * (labels ? 0.014 : 0.035), 0, 7); g.fill(); g.stroke(); }
-      // player arrow
-      const [x, y] = px(player.position.x, player.position.z), a = player.root.rotation.y, r = S * (labels ? 0.03 : 0.07);
-      g.save(); g.translate(x, y); g.rotate(Math.PI - a);
-      g.fillStyle = '#186A72'; g.strokeStyle = '#fff'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.8, r * 0.8); g.lineTo(0, r * 0.4); g.lineTo(-r * 0.8, r * 0.8); g.closePath(); g.fill(); g.stroke(); g.restore();
+      for (const f of ctx.net?.peers?.values() ?? []) if (f.x != null) { const [fx, fy] = px(f.x, f.z); g.fillStyle = '#804CA0'; g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.arc(fx, fy, 6 * u, 0, 7); g.fill(); g.stroke(); }
+      const [x, y] = px(player.position.x, player.position.z), r = 11 * u; // the child
+      g.save(); g.translate(x, y); g.fillStyle = 'rgba(244,239,228,.38)'; g.beginPath(); g.arc(0, 0, r * 1.5, 0, 7); g.fill(); g.rotate(Math.PI - player.root.rotation.y); g.fillStyle = '#186A72'; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.8, r * 0.8); g.lineTo(0, r * 0.4); g.lineTo(-r * 0.8, r * 0.8); g.closePath(); g.fill(); g.stroke(); g.restore();
     }
 
     // minimap
-    const mini = ui.el('canvas', 'rp-mini'); mini.width = mini.height = 300;
-    mini.title = 'Peta'; mini.onclick = () => { ctx.audio.sfx('klik'); open(); };
-    ui.slot('topRight').appendChild(mini);
+    const bingkai = ui.el('button', 'hd rp-mini-b'), mini = ui.el('canvas', 'rp-mini'); mini.width = mini.height = 280; bingkai.append(mini); bingkai.setAttribute('aria-label', 'Peta'); bingkai.dataset.tip = ctx.input.isTouch ? '' : 'Peta (M)';
+    bingkai.onclick = () => { bingkai.blur(); ctx.audio.sfx('klik'); open(); }; ui.slot('topRight').appendChild(bingkai);
     let acc = 0;
-    peta.update = (dt) => { acc += dt; if (acc < 0.1) return; acc = 0; if (!document.querySelector('.title-screen')) draw(mini, { cx: player.position.x, cz: player.position.z, radius: 45 }); };
+    peta.update = (dt) => { acc += dt; if (acc < 0.1) return; acc = 0; if (ui.hudShown && !document.querySelector('.title-screen')) draw(mini, { cx: player.position.x, cz: player.position.z, radius: 42, u: 2 }); };
 
     async function open() {
       if (ui.modalOpen && !ui.host) return;
-      const body = ui.el('div', '');
-      const cv = ui.el('canvas', 'rp-bigmap'); cv.width = cv.height = 800; body.appendChild(cv);
-      const leg = ui.el('div', 'rp-legend'); body.appendChild(leg);
-      leg.innerHTML = `<span>Anak panah teal = kamu.</span><span>Berlian emas = tempat yang kamu nak pergi.</span><span>Rumah emas = Rumah Saya.</span>${ctx.net?.room ? '<span>Bulatan ungu = kawan.</span>' : ''}<span><b>Tekan satu tempat untuk ditunjukkan jalan.</b></span>`;
-      cv.style.cursor = 'pointer'; cv.onclick = (e) => {
-        const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 2 - 1) * MAP.half, z = ((e.clientY - r.top) / r.height * 2 - 1) * MAP.half; let best = null, bd = 16;
-        for (const p of [...Object.values(PLACES).map((q) => ({ at: q.door ?? q.c, c: q.c, label: q.label })), ...RUMAH.map((q) => ({ at: q.door ?? q.c, c: q.c, label: q.id === state.get('rumah') ? 'Rumah Saya' : 'Rumah' }))]) { const d = Math.hypot(p.c[0] - x, p.c[1] - z); if (d < bd) { bd = d; best = p; } }
-        if (!best) return; ctx.audio.sfx('klik'); const same = peta.pin && peta.pin.at[0] === best.at[0] && peta.pin.at[1] === best.at[1]; peta.pin = same ? null : { at: best.at, label: best.label }; ui.toast(same ? 'Tanda dibuang.' : `${best.label} ditanda. Ikut anak panah emas di jalan.`, 'gold');
+      const body = ui.el('div', 'pt'), kiri = ui.el('div', 'pt-peta'), cv = ui.el('canvas', 'rp-bigmap'), list = ui.el('div', 'pt-senarai'); kiri.appendChild(cv); body.append(kiri, list);
+      kiri.appendChild(ui.el('div', 'rp-legend', `<span><i class="k"></i>Kamu</span><span><i class="t"></i>Tempat dituju</span>${ctx.net?.room ? '<span><i class="f"></i>Kawan</span>' : ''}`));
+      const same = (p) => peta.pin && peta.pin.at[0] === p.at[0] && peta.pin.at[1] === p.at[1], mine = state.get('rumah');
+      const all = [...Object.keys(MARK).map((id) => ({ id, at: PLACES[id].door ?? PLACES[id].c, c: PLACES[id].c, label: PLACES[id].label })), ...RUMAH.map((q) => ({ id: q.id, at: q.door ?? q.c, c: q.c, label: q.id === mine ? 'Rumah Saya' : 'Rumah' }))];
+      function choose(p) { ctx.audio.sfx('klik'); const off = same(p); peta.pin = off ? null : { at: p.at, label: p.label }; ui.toast(off ? 'Tanda dibuang.' : `${p.label} ditanda. Ikut anak panah emas di jalan.`, 'gold'); senarai(); }
+      function senarai() {
+        const y = list.scrollTop; list.innerHTML = `<p class="lead">Pilih tempat. Kami tunjuk jalan.</p>`;
+        for (const p of all.filter((q) => MARK[q.id] || q.id === mine)) { const b = ui.el('button', 'pt-tempat' + (same(p) ? ' on' : ''), `<span class="ap" style="--ap:${MARK[p.id]?.[1] ?? '#B0603C'}">${ikon(MARK[p.id]?.[0] ?? 'rumah')}</span><b>${ui.esc(p.label)}</b><small>${Math.round(Math.hypot(p.at[0] - player.position.x, p.at[1] - player.position.z))} m</small>`); b.setAttribute('aria-pressed', !!same(p)); b.onclick = () => choose(p); list.appendChild(b); } list.scrollTop = y;
+      }
+      senarai();
+      cv.onclick = (e) => {
+        const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 2 - 1) * MAP.half, z = ((e.clientY - r.top) / r.height * 2 - 1) * MAP.half; let best = null, bd = Math.max(16, 22 / r.width * MAP.size);
+        for (const p of all) { const d = Math.hypot(p.c[0] - x, p.c[1] - z); if (d < bd) { bd = d; best = p; } } if (best) choose(best);
       };
-      if (objective?.label) body.appendChild(ui.el('div', 'rp-note', ui.esc(objective.label)));
-      let raf = 0; const loop = () => { draw(cv, { cx: 0, cz: 0, radius: MAP.half, labels: true }); raf = requestAnimationFrame(loop); }; loop();
-      try { await modal(ctx, { title: 'Peta Kampung', body, buttons: [{ label: 'Tutup', value: true, kind: 'ghost' }], wide: true }); } finally { cancelAnimationFrame(raf); }
+      let raf = 0; const loop = () => { const w = cv.offsetWidth, k = Math.min(2, devicePixelRatio || 1); if (w && Math.abs(cv.width - w * k) > 2) cv.width = cv.height = Math.round(w * k); if (w) draw(cv, { cx: 0, cz: 0, radius: MAP.half, big: true, u: cv.width / w }); raf = requestAnimationFrame(loop); }; loop();
+      try { await modal(ctx, { title: 'Peta Kampung', body, buttons: [], wide: true, cls: 'pt-panel' }); } finally { cancelAnimationFrame(raf); }
     }
     ctx.telefon?.register({ id: 'peta', label: 'Peta', icon: 'img/app_peta.webp', open });
     addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && ctx.started && !ui.modalOpen && !document.querySelector('.title-screen')) open(); });

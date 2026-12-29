@@ -14,6 +14,8 @@ input.isTouch = isTouch;
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && input.enabled && !e.defaultPrevented && !/BUTTON|INPUT/.test(e.target.tagName)) input.jump = true; keys.add(e.code); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
+// the browser's own right-click menu, picture dragging and text selection would cut a held mouse button short, on every screen of the game
+for (const t of ['contextmenu', 'dragstart', 'selectstart']) addEventListener(t, (e) => e.preventDefault());
 
 export function updateInput() {
   if (!input.enabled) { input.move.x = input.move.z = 0; input.jump = false; return; }
@@ -41,7 +43,6 @@ export function bindCanvas(canvas) {
   const end = (e) => { fingers.delete(e.pointerId); if (drag?.id === e.pointerId) drag = null; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('wheel', (e) => { input.zoom += Math.sign(e.deltaY); }, { passive: true });
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   if (isTouch) buildJoystick();
 }
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };

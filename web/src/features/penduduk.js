@@ -3,6 +3,7 @@
 import { WARGA, SPOT, SAPA, SAPA_PETANG, GOSIP, spotFor } from '../data/roleplay/warga.js';
 import { buildVehicle, SEAT } from '../world/vehicles.js';
 import { pergi } from '../games/kit.js';
+import { kerja } from '../avatar/pose-kerja.js';
 import { label } from '../world/npc.js';
 const { sin, cos, hypot, atan2, PI } = Math, any = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -42,7 +43,9 @@ export default {
     }
     function follow(w) { if (ikut) { const o = ikut; ikut = null; ui.toast(`${o.v.name} kembali bermain.`); go(o, spotFor(o.v.plan, clock.hour)); } if (w) { leave(w); w.key = 'ikut'; ikut = w; ui.toast(`${w.v.name} ikut kamu!`, 'gold'); w.n.wave(1.6); } }
     // ---- cats
-    let cat = null; const pat = { id: 'kucing', at: [0, 0], radius: 1.7, priority: -2, label: 'Belai kucing', enabled: () => !!cat, onUse: async () => { const c = cat, p = c.g.position; c.state = 'idle'; c.t = 6; player.faceTowards(p.x, p.z); player.emote('wave', 1.4); audio.sfx('mesej'); for (let i = 0; i < 3; i++) { const h = label('♥', { bg: 'rgba(0,0,0,0)', fg: '#ff6f91', size: 60 }), t0 = performance.now(), a = i * 2.1; scene.add(h); const f = () => { const t = (performance.now() - t0) / 1300 - i * 0.18; h.visible = t > 0; h.position.set(p.x + sin(a) * 0.25, 0.5 + t * 0.9, p.z + cos(a) * 0.25); h.material.opacity = 1 - Math.max(0, t); if (t < 1) requestAnimationFrame(f); else { h.removeFromParent(); h.material.map.dispose(); h.material.dispose(); } }; f(); } await new Promise((r) => setTimeout(r, 900)); } }; interact.add(pat);
+    let cat = null; const pat = { id: 'kucing', at: [0, 0], radius: 1.7, priority: -2, label: 'Belai kucing', enabled: () => !!cat, onUse: async () => { const c = cat, p = c.g.position; c.state = 'idle'; c.t = 9;
+      // go to the cat's side, so the hand strokes along its back
+      const r = c.g.rotation.y, k = (player.position.x - p.x) * cos(r) - (player.position.z - p.z) * sin(r) < 0 ? -0.4 : 0.4; await player.walkTo(p.x + cos(r) * k, p.z - sin(r) * k, 2); c.t = 6; player.faceTowards(p.x, p.z); kerja.z = Math.min(0.5, hypot(player.position.x - p.x, player.position.z - p.z)); player.holdAnim('belai'); await new Promise((q) => setTimeout(q, 450)); audio.sfx('mesej'); for (let i = 0; i < 3; i++) { const h = label('♥', { bg: 'rgba(0,0,0,0)', fg: '#ff6f91', size: 60 }), t0 = performance.now(), a = i * 2.1; scene.add(h); const f = () => { const t = (performance.now() - t0) / 1300 - i * 0.18; h.visible = t > 0; h.position.set(p.x + sin(a) * 0.25, 0.5 + t * 0.9, p.z + cos(a) * 0.25); h.material.opacity = 1 - Math.max(0, t); if (t < 1) requestAnimationFrame(f); else { h.removeFromParent(); h.material.map.dispose(); h.material.dispose(); } }; f(); } await new Promise((q) => setTimeout(q, 2300)); player.releaseAnim(); } }; interact.add(pat);
     bus.on('padang:gol', () => { cheer = 3; });
 
     ctx.penduduk = {

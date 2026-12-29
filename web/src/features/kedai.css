@@ -1,0 +1,15 @@
+/* Try-on: the shelf card on the right, the child (or the thing) on the turning stand in the free space on the left. */
+.modal-back:has(.kd-panel) { background: none; display: block; touch-action: none; cursor: grab; }
+.kd-panel { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 12px; bottom: 12px; width: clamp(330px, 40vw, 460px); max-height: none; cursor: default; }
+.kd-panel .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 12px 14px; }
+.kd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .kd-top .rp-tabs { margin: 0; } .kd-wang { font: 600 var(--f16) var(--head); white-space: nowrap; }
+.kd-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; align-content: start; padding: 10px 2px; touch-action: pan-y; }
+.kd-tile { background: #fff; border: 3px solid #e2dccd; border-radius: 14px; padding: 6px; cursor: pointer; display: grid; justify-items: center; gap: 2px; font: 700 var(--f13)/1.15 var(--font); color: var(--text); text-align: center; align-content: start; }
+.kd-tile img { width: 84px; height: 84px; object-fit: contain; } .kd-tile:hover { border-color: var(--primary); } .kd-tile.on { border-color: var(--lamp); background: #fff6dc; } .kd-tile .rp-chip { padding: 2px 8px; }
+.kd-buy { border-top: 3px solid #e2dccd; padding-top: 10px; display: grid; gap: 8px; } .kd-buy .r { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .kd-buy .btn { min-height: 56px; min-width: 132px; }
+.kd-buy .kurang { background: #eceff3; color: var(--batal); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: var(--f13); }
+/* small screens: no title bar, only its close button, beside the card */
+@media (max-height: 520px), (max-width: 640px) { .kd-panel { overflow: visible; } .kd-panel .panel-head { position: absolute; left: -66px; top: 0; padding: 0; background: none; } .kd-panel .panel-head h2 { display: none; } .kd-panel .panel-x { position: static; width: 56px; height: 56px; border-radius: 16px; background: var(--navy); color: #fff; } }
+@media (pointer: coarse) { .kd-top .rp-tabs .btn { min-height: 56px; } }
+@media (max-height: 520px) { .kd-panel { width: 46vw; top: 6px; bottom: 6px; } .kd-panel .panel-body { padding: 8px 10px; } .kd-tile img { width: 54px; height: 54px; } .kd-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; padding: 6px 2px; } .kd-top .btn { padding: 6px 10px; } .kd-buy { padding-top: 6px; gap: 4px; } }
+@media (max-width: 640px) { .kd-panel { left: 8px; right: 8px; width: auto; top: 48%; bottom: 8px; } .kd-panel .panel-head { left: auto; right: 0; top: -64px; } }

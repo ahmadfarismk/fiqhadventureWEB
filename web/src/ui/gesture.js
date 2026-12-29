@@ -34,3 +34,24 @@ export function gesturePad({ onRep, onPress = () => {} }) {
     dispose() { c = null; cancelAnimationFrame(raf); removeEventListener('keydown', key); pad.remove(); },
   };
 }
+
+// ---- small helpers for games played in the 3D room (library quiz, saf)
+export const FIKIR_MS = 1200;
+/** the think pause after a wrong try: `box` cannot be pressed and shows a calm filling line, so guessing by spamming does not pay */
+export async function fikir(box, ms = FIKIR_MS) {
+  const bar = el('div', 'fk', '<i></i>'); bar.style.setProperty('--ms', ms + 'ms'); const f = document.activeElement; box.inert = true; box.classList.add('fk-on'); box.appendChild(bar);
+  await new Promise((r) => setTimeout(r, ms)); bar.remove(); box.inert = false; box.classList.remove('fk-on'); if (box.contains(f)) f.focus({ preventScroll: true });
+}
+/** the floor point [x, z] under a pointer event, or null */
+export function lantai(e, camera, y = 0) {
+  const o = camera.position, d = o.clone().set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).unproject(camera).sub(o); if (d.y > -1e-3) return null;
+  const k = (y - o.y) / d.y; return [o.x + d.x * k, o.z + d.z * k];
+}
+/** keep a DOM element over a place in the world, always inside the screen (`top` px stay free for the question) */
+export const lekat = (node, v, camera, top = 0) => jajar([node], [v], camera, top);
+/** the same for a row of labels given left to right: neighbours push each other aside, so none covers another */
+export function jajar(nodes, places, camera, top = 0) {
+  const P = nodes.map((n, i) => { const p = places[i].clone().project(camera), w = n.offsetWidth / 2 + 5; return { w, x: (p.x + 1) / 2 * innerWidth, y: Math.max(top + n.offsetHeight, Math.min(innerHeight - 8, (1 - p.y) / 2 * innerHeight)) }; });
+  for (let k = 0; k < 8; k++) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], o = a.x + a.w - (b.x - b.w); if (o > 0) { a.x -= o / 2; b.x += o / 2; } } for (const p of P) p.x = Math.max(p.w, Math.min(innerWidth - p.w, p.x)); }
+  nodes.forEach((n, i) => { n.style.transform = `translate(${P[i].x.toFixed(1)}px, ${P[i].y.toFixed(1)}px) translate(-50%, -100%)`; });
+}

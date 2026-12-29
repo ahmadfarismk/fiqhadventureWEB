@@ -60,11 +60,11 @@ export default {
     const dailyAt = (o) => (o.job ? POINTS.balaiPapan : o.event === 'kuiz' ? PLACES.perpustakaan.door : PLACES.sekolah.door);
     async function today() {
       if (ui.modalOpen) return; const body = ui.el('div', 'rp-list');
-      const add = (title, sub, at) => { const r = ui.el('div', 'rp-row', `<div class="rp-grow"><div class="rp-name">${ui.esc(title)}</div><div class="rp-sub">${ui.esc(sub)}</div></div>`); if (at) r.appendChild(ui.button('Tunjuk', () => { closeOf(r, null); ctx.world.marker(at); ctx.peta?.setObjective(at, title); ui.objective(title); }, { kind: 'gold' })); body.appendChild(r); };
+      const IK = { Cerita: 'buku', Panduan: 'kompas' }, add = (title, sub, at) => { const r = ui.el('div', 'rp-row', `<div class="rp-ico">${ui.ikon(IK[sub] ?? 'harian')}</div><div class="rp-grow"><div class="rp-name">${ui.esc(title)}</div><div class="rp-sub">${ui.esc(sub)}</div></div>`); if (at) r.appendChild(ui.button('Tunjuk', () => { closeOf(r, null); ctx.world.marker(at); ctx.peta?.setObjective(at, title); ui.objective(title); }, { kind: body.children.length ? 'primary' : 'gold' })); body.appendChild(r); };
       if (ctx.cerita?.cur) { const o = ctx.cerita.cur, a = o.at; add(o.text, 'Cerita', Array.isArray(a) ? a : a.startsWith('door:') ? PLACES[a.slice(5)].door : POINTS[a]); }
       if (on() && !story()) for (const s of STEPS) if (!done(s.id)) add(s.label, 'Panduan', s.at);
       for (const o of ctx.daily?.pending() || []) add(o.label, `Harian · ${REWARD} Syiling`, dailyAt(o));
-      if (!body.children.length) body.appendChild(ui.el('p', 'lead', 'Semua misi hari ini sudah siap. Syabas!'));
+      if (!body.children.length) body.appendChild(ui.kosong('bintang', 'Semua misi hari ini sudah siap. Syabas!'));
       await modal(ctx, { title: 'Misi Hari Ini', body, wide: true, buttons: [{ label: 'Tutup', value: null, kind: 'ghost' }] });
     }
     ui.onObjective(today);

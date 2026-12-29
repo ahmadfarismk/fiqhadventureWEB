@@ -10,6 +10,6 @@ export function buildLensa(kind) {
   if (kind === 'bunga' || kind === 'bintang') { const C = [0xff8fb8, 0xffd23f, 0xffffff, 0x8fd6ff, 0xc79bff]; for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, x = Math.sin(a) * 0.215, z = Math.cos(a) * 0.215; if (kind === 'bunga') { for (let k = 0; k < 5; k++) add(g, new THREE.SphereGeometry(0.02, 6, 5), M(C[i % 5]), x + Math.cos(k * 1.26) * 0.024 * Math.cos(a), 0.13 + Math.sin(k * 1.26) * 0.024, z - Math.cos(k * 1.26) * 0.024 * Math.sin(a)); add(g, new THREE.SphereGeometry(0.015, 6, 5), M(0xf0a020), x * 1.05, 0.13, z * 1.05); } else { const m = add(g, new THREE.OctahedronGeometry(i % 2 ? 0.026 : 0.04), new THREE.MeshBasicMaterial({ color: 0xffd23f }), x, 0.14 + (i % 2) * 0.03, z); m.rotation.y = a; } } }
   return g;
 }
-/** two fingers for the peace sign, hung on the left hand */
-export function buildJari(skin) { const g = new THREE.Group(); for (const s of [-1, 1]) { const f = add(g, new THREE.CapsuleGeometry(0.013, 0.06, 3, 8), M(skin ?? '#D9A07A'), s * 0.02, -0.055, 0.004); f.rotation.z = s * 0.28; } return g; }
+/** the hand has real fingers now and the 'aman' pose opens them itself; kept because the camera app still asks for it */
+export const buildJari = () => new THREE.Group();
 export const buangLensa = (g) => { g?.removeFromParent(); g?.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); };
