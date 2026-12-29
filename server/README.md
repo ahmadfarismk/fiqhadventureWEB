@@ -53,6 +53,7 @@ Events and payloads:
 | `look` | same as `look` above | everyone, when clothes change |
 | `emote` | `{e:"wave"|"clap"}` | everyone |
 | `chat` | `{id:<phrase id>}` | everyone |
+| `foto` | a photo as numbers: `{k,x,y,z,r,u:[3],q:[4],f,a,g,m,l,w,c,cy,s:[[i,x,y]]}` (indexes into web/src/data/foto.js); 1 per 5 s; the friend's game draws it again | everyone |
 | `saf_slot` | `{slot:0-63, on:bool}` | everyone |
 | `sapu_leaf` | `{ids:[...]}`, up to 40, id = round x 40 + leaf | everyone |
 | `kelas_slide` | `{lesson:<id>, slide:0-99}` | host only |

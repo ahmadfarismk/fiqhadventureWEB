@@ -32,6 +32,6 @@ export default {
     }
 
     ctx.kamus = { open };
-    ctx.telefon?.register({ id: 'kamus', label: 'Kamus', icon: 'img/app_kamus.png', open, order: 22 });
+    ctx.telefon?.register({ id: 'kamus', label: 'Kamus', icon: 'img/app_kamus.webp', open, order: 22 });
   },
 };

@@ -1,0 +1,257 @@
+[
+ {
+  "id": "ct_p01",
+  "who": "Mak",
+  "text": "Kita dah sampai, sayang. Inilah kampung baharu kita."
+ },
+ {
+  "id": "ct_p02",
+  "who": "Mak",
+  "text": "Dengar tu, azan Maghrib. Kampung ini sedang memanggil kita."
+ },
+ {
+  "id": "ct_p03",
+  "who": "Mak",
+  "text": "Abah balik hujung minggu. Kita buat Abah bangga, ya?"
+ },
+ {
+  "id": "ct_p04",
+  "who": "Aisyah",
+  "text": "Hai! Saya Aisyah. Kamu budak baharu, kan?"
+ },
+ {
+  "id": "ct_p05",
+  "who": "Hafiz",
+  "text": "Saya Hafiz! Esok saya tunjuk satu kampung."
+ },
+ {
+  "id": "ct_1_01",
+  "who": "Mak",
+  "text": "Bangun, sayang. Hari baharu dah bermula. Jom ke tempat wuduk."
+ },
+ {
+  "id": "ct_1_02",
+  "who": "Hafiz",
+  "text": "Eh, awalnya kamu! Saya selalu terbalik-balik bila nak berwuduk."
+ },
+ {
+  "id": "ct_1_03",
+  "who": "Hafiz",
+  "text": "Kamu tak silap langsung! Nanti ajar saya, boleh?"
+ },
+ {
+  "id": "ct_1_04",
+  "who": "Aisyah",
+  "text": "Jom ke Sekolah KAFA. Saya duduk sebelah kamu."
+ },
+ {
+  "id": "ct_1_05",
+  "who": "Aisyah",
+  "text": "Kad Ilmu kita makin banyak. Seronok, kan?"
+ },
+ {
+  "id": "ct_1_06",
+  "who": "Ustaz Hakim",
+  "text": "Ahad ini ada Hari Ilmu di Balai Raya. Semua budak kampung boleh sertai."
+ },
+ {
+  "id": "ct_1_07",
+  "who": "Mak",
+  "text": "Hari pertama dah habis. Tidurlah, esok kita sambung."
+ },
+ {
+  "id": "ct_2_01",
+  "who": "Hafiz",
+  "text": "Nak Syiling? Jom jumpa Pak Long Karim."
+ },
+ {
+  "id": "ct_2_02",
+  "who": "Aisyah",
+  "text": "Bersihnya halaman masjid! Kita memang pasukan hebat."
+ },
+ {
+  "id": "ct_2_03",
+  "who": "Hafiz",
+  "text": "Tangan saya penat. Tapi seronok, kan?"
+ },
+ {
+  "id": "ct_2_04",
+  "who": "Ustazah Aminah",
+  "text": "Hari ini kita belajar tentang baligh. Jangan segan bertanya, ya."
+ },
+ {
+  "id": "ct_2_05",
+  "who": "Hafiz",
+  "text": "Saya risau lupa jawapan masa Hari Ilmu nanti."
+ },
+ {
+  "id": "ct_2_06",
+  "who": "Aisyah",
+  "text": "Kita ulang kaji sama-sama. Tak payah risau."
+ },
+ {
+  "id": "ct_3_01",
+  "who": "Aisyah",
+  "text": "Untuk Hari Ilmu, kita pakai kemas. Jom ke Kedai Baju."
+ },
+ {
+  "id": "ct_3_02",
+  "who": "Abang Faiz",
+  "text": "Selamat datang! Pilih pakaian yang sesuai, ya."
+ },
+ {
+  "id": "ct_3_03",
+  "who": "Abang Faiz",
+  "text": "Nampak segak! Sesuai untuk Hari Ilmu."
+ },
+ {
+  "id": "ct_3_04",
+  "who": "Ustaz Hakim",
+  "text": "Hari ini kita dengar ceramah tentang aurat. Kita belajar dengan hormat."
+ },
+ {
+  "id": "ct_4_01",
+  "who": "Aisyah",
+  "text": "Buku-buku ni bersepah! Jom tolong Kak Sofia."
+ },
+ {
+  "id": "ct_4_02",
+  "who": "Kak Sofia",
+  "text": "Terima kasih! Perpustakaan nampak cantik semula."
+ },
+ {
+  "id": "ct_4_03",
+  "who": "Hafiz",
+  "text": "Saya nak cuba kuiz dulu. Jangan ketawa kalau saya salah!"
+ },
+ {
+  "id": "ct_4_04",
+  "who": "Aisyah",
+  "text": "Tak apa salah. Kita cuba lagi."
+ },
+ {
+  "id": "ct_5_01",
+  "who": "Mak",
+  "text": "Hari ini Jumaat. Pakai pakaian yang kemas, ya."
+ },
+ {
+  "id": "ct_5_02",
+  "who": "Hafiz",
+  "text": "Hari ini saya ke masjid dengan kawan. Jangan tinggalkan saya!"
+ },
+ {
+  "id": "ct_5_03",
+  "who": "Aisyah",
+  "text": "Jom ke kelas Ustazah Aminah sementara Hafiz ke masjid."
+ },
+ {
+  "id": "ct_5_04",
+  "who": "Hafiz",
+  "text": "Tadi saya berdiri dalam saf. Hati saya tenang."
+ },
+ {
+  "id": "ct_6_01",
+  "who": "Mak",
+  "text": "Pak Hamid nak bercerita tentang perjalanan jauh. Pergilah dengar."
+ },
+ {
+  "id": "ct_6_02",
+  "who": "Pak Hamid",
+  "text": "Marilah, adik-adik. Pak Hamid cerita pengalaman di jeti ini."
+ },
+ {
+  "id": "ct_6_03",
+  "who": "Encik Faiz",
+  "text": "Ada satu lagi cerita untuk kamu. Dengar elok-elok."
+ },
+ {
+  "id": "ct_6_04",
+  "who": "Hafiz",
+  "text": "Bila besar nanti, saya nak naik feri ke pulau!"
+ },
+ {
+  "id": "ct_6_05",
+  "who": "Aisyah",
+  "text": "Esok Hari Ilmu. Jom ulang kaji sama-sama."
+ },
+ {
+  "id": "ct_7_01",
+  "who": "Mak",
+  "text": "Abah dah sampai! Jom ke Balai Raya."
+ },
+ {
+  "id": "ct_7_02",
+  "who": "Abah",
+  "text": "Anak Abah dah besar. Abah tak sabar nak tengok kamu."
+ },
+ {
+  "id": "ct_7_03",
+  "who": "Ustaz Hakim",
+  "text": "Selamat datang ke Hari Ilmu! Setiap Kad Ilmu ada ceritanya."
+ },
+ {
+  "id": "ct_7_04",
+  "who": "Aisyah",
+  "text": "Giliran kita! Ingat, tak apa kalau tersalah."
+ },
+ {
+  "id": "ct_7_05",
+  "who": "Ustaz Hakim",
+  "text": "Tahniah semua! Kamu belajar dengan rajin."
+ },
+ {
+  "id": "ct_7_06",
+  "who": "Abah",
+  "text": "Abah bangga dengan kamu."
+ },
+ {
+  "id": "ct_7_07",
+  "who": "Mak",
+  "text": "Hari Ilmu tamat, tapi belajar tak pernah tamat. Jom teruskan di kampung."
+ },
+ {
+  "id": "ct_w01",
+  "who": "Pak Bilal",
+  "text": "Pili dah terbuka. Perlahan-lahan, ikut langkah satu demi satu."
+ },
+ {
+  "id": "ct_w02",
+  "who": "Pak Bilal",
+  "text": "Tak apa, cuba lagi. Lihat kad yang bersinar."
+ },
+ {
+  "id": "ct_w03",
+  "who": "Hafiz",
+  "text": "Eh, betulkah saya buat macam ni? Tolong tengokkan!"
+ },
+ {
+  "id": "ct_s01",
+  "who": "Pak Bilal",
+  "text": "Pilih tempat kamu dalam saf. Jemaah menunggu."
+ },
+ {
+  "id": "ct_s02",
+  "who": "Imam Haji Rahman",
+  "text": "Terima kasih kerana hadir ke masjid, adik."
+ },
+ {
+  "id": "ct_k01",
+  "who": "Ustaz Hakim",
+  "text": "Siapa boleh jawab? Angkat tangan!"
+ },
+ {
+  "id": "ct_k02",
+  "who": "Ustaz Hakim",
+  "text": "Cuba lagi. Kita fikir bersama-sama."
+ },
+ {
+  "id": "ct_k03",
+  "who": "Ustazah Aminah",
+  "text": "Betul! Pandainya kamu."
+ },
+ {
+  "id": "ct_j01",
+  "who": "Pak Long Karim",
+  "text": "Gaji kamu dikira ikut kerja yang siap. Rajin, rajin ya."
+ }
+]

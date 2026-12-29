@@ -14,5 +14,5 @@ web/dist/
 *.import.tmp
 godot/.godot/
 build/
-web/public/img/
+web/img-src/
 server/.lan/

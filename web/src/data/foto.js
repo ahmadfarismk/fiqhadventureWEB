@@ -1,0 +1,17 @@
+// Everything a photo can carry. All of it is picked from these lists, never typed (red line 4), so a photo can go to a friend as numbers only.
+// Add new ones at the END: friends' games read them by position. Keep the counts in server/index.js (FOTO) in step.
+export const KAPSYEN = ['Hari yang seronok!', 'Kampung kita!', 'Jom main!', 'Cantiknya!', 'Haha!', 'Dengan kawan baik', 'Juara hari ini!', 'Selamat pagi!', 'Selamat petang!', 'Cuba teka saya di mana', 'Penat tapi seronok', 'Baju baharu!', 'Tengok ni!', 'Jom belajar!', 'Tempat kegemaran saya', 'Senyum!'];
+export const PELEKAT = ['⭐', '❤️', '😂', '🌸', '⚽', '🎣', '🚲', '👍', '🎉', '🐱'];
+// [name, saturation, contrast, sepia, tint]: done per pixel because Safari has no canvas filter
+export const WARNA = [['Asal'], ['Ceria', 1.45, 1.06, 0, [1, 1, 1]], ['Hangat', 1.2, 1.02, 0.25, [1.08, 1, 0.9]], ['Sejuk', 0.95, 1, 0, [0.92, 1, 1.12]], ['Lama', 0.7, 0.92, 0.75, [1.02, 1, 0.94]], ['Kelabu', 0, 1.1, 0, [1, 1, 1]]];
+export const GAYA = [['selfie', '🙂', 'Biasa'], ['aman', '✌️', 'Aman'], ['sorak', '✊', 'Sorak'], ['wave', '👋', 'Lambai']];
+export const MUKA = [['happy', '😊'], ['surprised', '😮'], ['think', '🤔'], ['sleepy', '😴'], ['proud', '😌'], ['neutral', '😐']];
+export const TEMPAT = { sekolah: 'Sekolah KAFA', perpustakaan: 'Perpustakaan', kedai: 'Kedai Baju', kedaiRuncit: 'Kedai Runcit', rumahSaya: 'Rumah Saya', masjid: 'Masjid Kampung Ilmu', surau: 'Surau', wuduk: 'Tempat Wuduk', balai: 'Balai Raya', padang: 'Padang Riadah', tasik: 'Tasik' };
+// ---- messages from village friends
+export const KAWAN = [['w_aisyah', 'Aisyah'], ['w_hafiz', 'Hafiz'], ['w_lina', 'Lina'], ['w_umar', 'Umar'], ['w_danish', 'Danish'], ['mak', 'Mak']];
+export const BALAS_FOTO = { w_aisyah: ['Cantiknya gambar awak!', 'Wah, simpan gambar ni elok-elok!', 'Nanti kita ambil gambar sama-sama, ya!'], w_hafiz: ['Haha, terbaik!', 'Mantap! Hantar lagi.', 'Gambar awak ni kelakar!'], w_lina: ['Suka sangat gambar ni!', 'Comelnya!', 'Saya nak pergi situ juga!'], w_umar: ['Wah, hebat!', 'Kalau di padang, ajak saya!', 'Bestnya!'], w_danish: ['Cantik! Nanti saya hantar gambar wau.', 'Pandai awak ambil gambar!', 'Haha!'], mak: ['Comelnya anak Mak!', 'Seronoknya. Jangan balik lewat, ya.', 'Mak simpan gambar ni.'] };
+export const BALAS_TEMPAT = 'Eh, itu di {t}, kan?';
+export const JAWAB = [['Jom!', ['Ok! Jumpa di sana.', 'Yeay! Saya tunggu.']], ['Nanti, ya', ['Ok, tak apa.', 'Baik, lain kali!']], ['Terima kasih!', ['Sama-sama!', 'Tak ada apa-apa.']], ['Haha!', ['Haha!', 'Kelakar, kan?']], ['Awak buat apa?', ['Tengah rehat. Awak?', 'Main di luar!']]];
+export const JAWAB_MAK = ['Baik, Mak!', 'Nanti, ya', 'Terima kasih!'], MAK_BALAS = ['Bagus anak Mak.', 'Ya, hati-hati.', 'Sama-sama, sayang.'];
+// sent in this order, one every few in-game hours
+export const KHABAR = [['w_hafiz', 'Hai! Dah cuba Sepakan Penalti di padang? Jom lawan bintang saya!'], ['w_aisyah', 'Awak, cuba buka Kamera. Ada muka kucing, comel sangat!'], ['mak', 'Jangan lupa makan tengah hari, ya.'], ['w_danish', 'Angin kuat hari ni. Datanglah tengok wau saya!'], ['w_lina', 'Saya dah tahu cara main congkak. Awak dah cuba lawan Pak Long?'], ['w_umar', 'Petang ni saya duduk di tepi padang. Main tiga lawan tiga, saya sorak!'], ['w_hafiz', 'Pak Mat kata ada ikan toman di jeti. Betul ke?'], ['w_aisyah', 'Hantarlah gambar tempat kegemaran awak!'], ['w_danish', 'Lumba Basikal tahap Sukar tu laju gila! Awak dah lepas?'], ['mak', 'Mak masak sedap malam ni. Balik awal, ya.'], ['w_lina', 'Kucing dekat sekolah tu manja. Cuba belai dia.']];

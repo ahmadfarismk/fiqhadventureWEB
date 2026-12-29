@@ -2,7 +2,8 @@
 // then an objective chain: walk -> wuduk -> solat -> KAFA class -> a job -> buy clothes. Steps tick off from bus events in ANY order.
 // Marks flags only; pays nothing (rewards stay with work/learning).
 import '../features/telefon.css';
-import { say } from '../data/roleplay/util.js';
+import { say, modal, closeOf } from '../data/roleplay/util.js';
+import { REWARD } from '../data/roleplay/daily.js';
 import { LINES } from '../data/roleplay/lines.js';
 
 export default {
@@ -19,10 +20,10 @@ export default {
     ];
     const done = (id) => { const f = state.get('firstDone'); return !!f[id] || (id === 'kerja' && ['kerja_sapu', 'kerja_pustaka', 'kerja_baju'].some((k) => f[k])); };
     const on = () => state.get('settings').panduan !== false;
-    let started = false, origin = null, lastStep = null;
+    let started = false, forced = false, lastStep = null; const story = () => !forced && ctx.cerita?.running;
 
     function refresh() {
-      if (!started || !state.get('firstDone').intro) return;
+      if (!started || !state.get('firstDone').intro || story()) return;
       const step = on() ? STEPS.find((s) => !done(s.id)) : null;
       if (!step) {
         ui.objective(null); ctx.world.clearMarker?.(); ctx.peta?.setObjective(null);
@@ -45,7 +46,7 @@ export default {
     bus.on('waktu:azan', refresh);
 
     async function begin() {
-      started = true; origin = [player.position.x, player.position.z];
+      started = true; if (story() || ctx.net?.room) return;
       await ctx.kedai?.pilihJantina();
       if (!state.get('firstDone').intro) {
         const [mx, mz] = [POINTS.spawn[0] + 3.5, POINTS.spawn[1] + 2.4]; player.faceTowards(mx, mz);
@@ -54,8 +55,20 @@ export default {
       }
       refresh();
     }
-    bus.on('game:start', begin);
-    ctx.guide = { refresh, steps: STEPS, restart() { state.update('firstDone', (f) => { delete f.intro; delete f.semua; }); begin(); } };
+    bus.on('game:start', begin); bus.on('cerita:tamat', () => { if (started) begin(); });
+    // tap the objective chip: everything there is to do today, each with a "Tunjuk" button that sets the marker
+    const dailyAt = (o) => (o.job ? POINTS.balaiPapan : o.event === 'kuiz' ? PLACES.perpustakaan.door : PLACES.sekolah.door);
+    async function today() {
+      if (ui.modalOpen) return; const body = ui.el('div', 'rp-list');
+      const add = (title, sub, at) => { const r = ui.el('div', 'rp-row', `<div class="rp-grow"><div class="rp-name">${ui.esc(title)}</div><div class="rp-sub">${ui.esc(sub)}</div></div>`); if (at) r.appendChild(ui.button('Tunjuk', () => { closeOf(r, null); ctx.world.marker(at); ctx.peta?.setObjective(at, title); ui.objective(title); }, { kind: 'gold' })); body.appendChild(r); };
+      if (ctx.cerita?.cur) { const o = ctx.cerita.cur, a = o.at; add(o.text, 'Cerita', Array.isArray(a) ? a : a.startsWith('door:') ? PLACES[a.slice(5)].door : POINTS[a]); }
+      if (on() && !story()) for (const s of STEPS) if (!done(s.id)) add(s.label, 'Panduan', s.at);
+      for (const o of ctx.daily?.pending() || []) add(o.label, `Harian · ${REWARD} Syiling`, dailyAt(o));
+      if (!body.children.length) body.appendChild(ui.el('p', 'lead', 'Semua misi hari ini sudah siap. Syabas!'));
+      await modal(ctx, { title: 'Misi Hari Ini', body, wide: true, buttons: [{ label: 'Tutup', value: null, kind: 'ghost' }] });
+    }
+    ui.onObjective(today);
+    ctx.guide = { refresh, steps: STEPS, restart() { forced = true; state.update('firstDone', (f) => { delete f.intro; delete f.semua; }); begin(); } };
   },
   update(dt, ctx) {
     // "walk" step: ticks once the child has actually moved ~5 m from where they started

@@ -78,8 +78,8 @@ export default {
       await pr; void closed;
     }
 
-    ctx.telefon?.register({ id: 'kadilmu', label: 'Kad Ilmu', icon: 'img/app_kadilmu.png', open, order: 20 });
-    ui.dock('bottomRight', { icon: 'img/app_kadilmu.png', label: 'Kad Ilmu', onClick: () => { if (!ui.modalOpen) open(); } });
+    ctx.telefon?.register({ id: 'kadilmu', label: 'Kad Ilmu', icon: 'img/app_kadilmu.webp', open, order: 20 });
+    ui.dock('bottomRight', { icon: 'img/app_kadilmu.webp', label: 'Kad Ilmu', onClick: () => { if (!ui.modalOpen) open(); } });
     ctx.kad.open = open;
   },
 };

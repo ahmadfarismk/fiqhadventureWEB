@@ -61,6 +61,7 @@ const EVENTS = {
   look: { rate: 500, clean: cleanLook },
   emote: { rate: 500, clean: (d) => EMOTES.has(d.e) ? { e: d.e } : null },
   chat: { rate: 2000, clean: (d) => PHRASES.has(d.id) ? { id: d.id } : null },
+  foto: { rate: 5000, clean: cleanFoto },
   saf_slot: { rate: 100, clean: (d) => isInt(d.slot, 0, 63) && typeof d.on === 'boolean' ? { slot: d.slot, on: d.on } : null },
   sapu_leaf: { rate: 50, clean: (d) => Array.isArray(d.ids) && d.ids.length > 0 && d.ids.length <= LEAVES && d.ids.every((i) => isInt(i, 0, 99999)) ? { ids: d.ids } : null },
   kelas_slide: { rate: 200, host: true, clean: (d) => isId(d.lesson) && isInt(d.slide, 0, 99) ? { lesson: d.lesson, slide: d.slide } : null },
@@ -68,6 +69,21 @@ const EVENTS = {
   wuduk_anim: { rate: 100, clean: (d) => ANIMS.has(d.a) && d.a.startsWith('wuduk_') ? { a: d.a } : null },
   clock: { rate: 1000, host: true, clean: (d) => isNum(d.hour, 48) && isInt(d.day, 1, 9999) ? { hour: d.hour, day: d.day } : null },
 };
+
+// A photo travels as numbers: where the child and the camera were, and which caption, stickers, colour, pose, face and lens were picked from
+// web/src/data/foto.js (list sizes below). The friend's game draws it again. No picture and no text ever passes through here.
+const FOTO = { c: 16, s: 10, w: 6, g: 4, m: 6, l: 6 };
+function cleanFoto(d) {
+  const r = { k: d.k ? 1 : 0 };
+  for (const [key, lim] of [['x', 2000], ['y', 500], ['z', 2000], ['r', 10], ['f', 120], ['a', 4], ['cy', 1]]) { if (!isNum(d[key], lim)) return null; r[key] = d[key]; }
+  if (r.f < 5 || r.a < 0.2) return null;
+  if (!Array.isArray(d.u) || d.u.length !== 3 || !d.u.every((v) => isNum(v, 2000)) || !Array.isArray(d.q) || d.q.length !== 4 || !d.q.every((v) => isNum(v, 1.01))) return null;
+  r.u = d.u; r.q = d.q;
+  for (const key of ['w', 'g', 'm', 'l']) { if (!isInt(d[key], 0, FOTO[key] - 1)) return null; r[key] = d[key]; }
+  if (!isInt(d.c, -1, FOTO.c - 1)) return null; r.c = d.c;
+  if (!Array.isArray(d.s) || d.s.length > 4 || !d.s.every((s) => Array.isArray(s) && s.length === 3 && isInt(s[0], 0, FOTO.s - 1) && isNum(s[1], 1) && isNum(s[2], 1))) return null;
+  r.s = d.s; return r;
+}
 
 // r: any finite angle is accepted and wrapped. A child who keeps turning one way passes 10 rad, and refusing that made
 // them freeze and then vanish for everyone else.

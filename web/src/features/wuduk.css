@@ -1,26 +1,26 @@
-/* Wuduk minigame: pick the next rukun (tertib is the lesson), then press once per action. Wrong pick = neutral grey, nothing lost. */
-.wz-track { display: flex; gap: 6px; }
-.wz-dot { flex: 1; height: 10px; border-radius: 6px; background: #d9d3c2; transition: background .2s; }
-.wz-dot.done { background: var(--sah); }
-.wz-dot.now { background: var(--lamp); }
-.wz-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.wz-card { background: #fff; border: 3px solid #e2dccd; border-radius: 16px; padding: 12px 10px; cursor: pointer; font: 800 var(--f16) var(--font); color: var(--text); text-align: center; display: grid; gap: 4px; justify-items: center; min-height: 118px; }
-.wz-card .em { font-size: var(--f22); line-height: 1; }
-.wz-card small { font-size: var(--f13); color: var(--batal); font-weight: 700; line-height: 1.25; }
-.wz-card:hover { border-color: var(--primary); }
-.wz-card.done { border-color: var(--sah); background: #e3f3ea; pointer-events: none; }
-.wz-card.batal { border-color: var(--batal); background: #eceff3; animation: ib-shake .3s; }
-.wz-card.glow { border-color: var(--lamp); box-shadow: 0 0 0 4px rgba(224,160,60,.35); }
-.wz-do { display: grid; gap: 12px; justify-items: center; text-align: center; }
-.wz-do .cap { font-size: var(--f22); font-weight: 800; color: var(--primary); }
-.wz-press { width: 132px; height: 132px; border-radius: 50%; border: none; background: var(--lamp); color: var(--navy); font: 800 var(--f22) var(--font); cursor: pointer; box-shadow: 0 7px 0 #a8752a; display: grid; place-items: center; }
-.wz-press:active { transform: translateY(4px); box-shadow: 0 3px 0 #a8752a; }
-.wz-press[disabled] { filter: grayscale(.6) opacity(.7); pointer-events: none; }
-.wz-pips { display: flex; gap: 10px; }
-.wz-pip { width: 18px; height: 18px; border-radius: 50%; background: #d9d3c2; transition: background .15s, transform .15s; }
-.wz-pip.on { background: var(--primary); transform: scale(1.25); }
-.wz-splash { font-size: var(--f22); height: 30px; }
-.wz-splash span { display: inline-block; animation: wz-drop .6s ease-in; }
-@keyframes wz-drop { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+/* Wuduk: the child washes on screen; a panel beside (or, on an upright phone, below) holds the choices and the gesture pad. */
+.wz-ov { position: absolute; inset: 0; z-index: 4; opacity: 0; transition: opacity .25s; pointer-events: none !important; } .wz-ov.in { opacity: 1; }
+.wz-ov > * { pointer-events: auto; }
+.wz-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(14,26,51,.88); color: #fff; padding: 10px 62px 12px 20px; border-radius: 6px; border-bottom: 3px solid var(--lamp); min-width: 260px; }
+.wz-tag { font: 600 var(--f16) var(--head); text-align: center; margin-bottom: 8px; } .wz-top .panel-x { top: 8px; right: 8px; }
+.wz-track { display: flex; gap: 6px; } .wz-track i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.28); transition: background .2s; } .wz-track .done { background: #55c48e; } .wz-track .now { background: var(--lamp); }
+.wz-side { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-44%); width: min(400px, 44vw); max-height: 82vh; overflow: auto; background: rgba(244,239,228,.97); color: var(--text); border-radius: 14px; padding: 16px; display: grid; gap: 10px; box-shadow: 0 8px 0 rgba(14,26,51,.35); }
+.wz-side h2 { margin: 0; font-size: var(--f22); color: var(--primary); text-align: center; } .wz-side .arab { margin: 0; padding: 6px; } .wz-side .arab img { max-height: 84px; } .wz-side .ib-rumi, .wz-makna { text-align: center; } .wz-sah { color: var(--sah) !important; padding: 20px 0; }
+.wz-card { background: #fff; border: 3px solid #e2dccd; border-radius: 10px; padding: 8px 14px; min-height: 56px; cursor: pointer; font: 700 var(--f16) var(--font); color: var(--text); text-align: left; display: grid; align-content: center; transition: border-color .12s, transform .12s; }
+.wz-card small { font-size: var(--f13); color: #5a6678; font-weight: 700; } .wz-card:hover { border-color: var(--primary); transform: translateX(-3px); }
+.wz-card.batal { border-color: var(--batal); background: #eceff3; animation: ib-shake .3s; } .wz-card.glow { border-color: var(--lamp); box-shadow: 0 0 0 4px rgba(224,160,60,.35); }
+.wz-hint { min-height: 18px; font-size: var(--f13); font-weight: 800; color: #5a6678; } .wz-hint:empty { display: none; }
+.wz-pips { display: flex; gap: 10px; justify-content: center; } .wz-pips i { width: 18px; height: 18px; border-radius: 50%; background: #d3ccb9; transition: background .15s, transform .15s; } .wz-pips .on { background: var(--primary); transform: scale(1.25); }
 
-#wz-chip { }
+.gp { position: relative; height: 190px; border-radius: 12px; background: var(--navy); color: #fff; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; overflow: hidden; } .gp:active { cursor: grabbing; }
+.gp-track { position: absolute; margin: -9px; padding: 9px; border-radius: 20px; background: rgba(255,255,255,.16); } .gp-track i { position: absolute; background: var(--lamp); border-radius: 20px; inset: 0; clip-path: inset(0 calc(100% - var(--p, 0) * 100%) 0 0 round 20px); }
+.gp.back .gp-track i { clip-path: inset(0 0 0 calc(100% - var(--p, 0) * 100%) round 20px); } .gp.vert .gp-track i { clip-path: inset(0 0 calc(100% - var(--p, 0) * 100%) 0 round 20px); } .gp.vert.back .gp-track i { clip-path: inset(calc(100% - var(--p, 0) * 100%) 0 0 0 round 20px); }
+.gp-a, .gp-b { position: absolute; width: 0; height: 0; } .gp-a b, .gp-b b { position: absolute; font-size: var(--f13); white-space: nowrap; transform: translate(-50%, 26px); } .vert .gp-a b, .vert .gp-b b { transform: translate(34px, -50%); }
+.gp-a::before, .gp-b::before { content: ''; position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 4px solid rgba(255,255,255,.6); box-sizing: border-box; } .gp-a::before { border-color: var(--lamp); animation: gp-go 1.2s infinite; } @keyframes gp-go { 50% { transform: scale(1.25); } }
+.gp-knob { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #9fdcff; box-shadow: 0 0 0 5px rgba(159,220,255,.3); pointer-events: none; }
+.gp-ring { position: absolute; left: 50%; top: 50%; width: 148px; height: 148px; margin: -74px; border-radius: 50%; display: none; place-items: center; background: conic-gradient(var(--lamp) calc(var(--p, 0) * 360deg), rgba(255,255,255,.18) 0); } .gp-ring span { width: 118px; height: 118px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; text-align: center; font: 600 var(--f16)/1.25 var(--head); padding: 8px; }
+.gp[data-mode=hold] .gp-ring, .gp[data-mode=tap] .gp-ring { display: grid; } .gp:not([data-mode=line]) :is(.gp-track, .gp-a, .gp-b, .gp-knob) { display: none; }
+.gp.flash { animation: gp-flash .3s; } @keyframes gp-flash { 40% { background: #1c5c4a; } } .gp.nudge { animation: ib-shake .4s; }
+@media (orientation: portrait) { .wz-side { right: 50%; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(50%); width: min(94vw, 460px); max-height: 52vh; } }
+@media (max-height: 520px) and (orientation: landscape) { .wz-top { left: 12px; transform: none; } .wz-side { top: 8px; transform: none; max-height: calc(100vh - 16px); padding: 10px; gap: 6px; } .wz-card { min-height: 46px; padding: 4px 12px; } .gp { height: 150px; } .wz-side .arab img { max-height: 54px; } }
+@media (prefers-reduced-motion: reduce) { .gp-a::before, .gp.nudge { animation: none; } }

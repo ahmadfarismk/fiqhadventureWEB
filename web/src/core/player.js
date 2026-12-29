@@ -1,111 +1,97 @@
-// Third-person kid avatar + camera. Collision = XZ circle vs world AABBs (world.colliders: THREE.Box3[]).
-// Red line 1: this rig only ever walks/idles/sits. No prayer poses exist in this file, and none may be added.
+// Third-person kid + camera. Everything runs on frame time with exponential smoothing (the same feel at 30, 60 or 144 fps) and long
+// frames are split into small steps, so movement never stutters or tunnels.
+// Red line 1: the player only ever walks, runs, hops, sits or plays the wuduk / lesson gestures in avatar/pose.js. No prayer poses.
 import * as THREE from 'three';
 import { input } from './input.js';
+import { Avatar } from '../avatar/avatar.js';
 
-const RADIUS = 0.35, WALK = 4.2, RUN = 7;
+const RADIUS = 0.3, WALK = 4.2, RUN = 7, GRAVITY = 22, JUMP = 6.5;
+const damp = (r, dt) => 1 - Math.exp(-r * dt), { clamp } = THREE.MathUtils;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createPlayer(scene, camera, world) {
-  const root = new THREE.Group();
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true });
-  const skin = mat(0xd9a07a), baju = mat(0x2c8f5f), seluar = mat(0x24324a), songkok = mat(0x16202f);
-  const part = (geo, m, x, y, z, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-  const body = part(new THREE.BoxGeometry(0.5, 0.55, 0.28), baju, 0, 0.95, 0);
-  const head = part(new THREE.BoxGeometry(0.38, 0.38, 0.36), skin, 0, 1.42, 0);
-  const hat = part(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 12), songkok, 0, 1.66, 0);
-  // eyes so facing is readable
-  part(new THREE.BoxGeometry(0.06, 0.06, 0.02), mat(0x16202f), -0.08, 1.45, 0.19);
-  part(new THREE.BoxGeometry(0.06, 0.06, 0.02), mat(0x16202f), 0.08, 1.45, 0.19);
-  const limb = (m, w, h, x, y) => { const pivot = new THREE.Group(); pivot.position.set(x, y, 0); root.add(pivot); part(new THREE.BoxGeometry(w, h, w), m, 0, -h / 2, 0, pivot); return pivot; };
-  const armL = limb(baju, 0.15, 0.5, -0.33, 1.2), armR = limb(baju, 0.15, 0.5, 0.33, 1.2);
-  const legL = limb(seluar, 0.18, 0.68, -0.12, 0.68), legR = limb(seluar, 0.18, 0.68, 0.12, 0.68);
-  // blob shadow (cheap, always readable)
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.25, depthWrite: false }));
-  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; root.add(blob);
-  scene.add(root);
-
-  const mats = { baju, seluar, songkok, skin };
-  const cam = { yaw: Math.PI, pitch: 0.35, dist: 6.5 };
-  const vel = new THREE.Vector3();
-  let phase = 0, frozen = 0, seated = false;
-  const tmp = new THREE.Vector3();
+  const root = new THREE.Group(); scene.add(root);
+  const avatar = new Avatar('pemain_L'); root.add(avatar.root);
+  const cam = { yaw: Math.PI, pitch: 0.35, dist: 6.5 };            // where the player wants the camera
+  const eye = { yaw: Math.PI, pitch: 0.35, dist: 6.5, fov: 60, x: 0, y: 1.3, z: 0, room: 0, near: 1 }; // where it is
+  const vel = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), aim = new THREE.Vector3(), inn = new THREE.Vector3(), ray = new THREE.Vector3(), grid = world.grid;
+  let frozen = 0, seated = null, vy = 0, air = false, hold = '', emote = '', emoteT = 0, focus = null, auto = null, ride = null, squash = 0, stepAt = 0, room = null;
 
   const player = {
-    root, mats, head, hat,
+    root, avatar, camera: cam, velocity: vel, pace: 1, // pace: slower while dribbling a ball
     get position() { return root.position; },
-    get frozen() { return frozen > 0; },
+    get frozen() { return frozen > 0; }, get seated() { return !!seated; }, get airborne() { return air; },
     freeze() { frozen++; }, unfreeze() { frozen = Math.max(0, frozen - 1); },
-    teleport(x, z, faceYaw) { root.position.set(x, 0, z); if (faceYaw != null) { root.rotation.y = faceYaw; cam.yaw = faceYaw + Math.PI; } },
+    teleport(x, z, faceYaw) { root.position.set(x, 0, z); vel.set(0, 0, 0); vy = 0; if (faceYaw != null) { root.rotation.y = faceYaw; cam.yaw = faceYaw + Math.PI; } player.snap(); },
+    snap() { Object.assign(eye, { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, x: root.position.x, y: root.position.y + 1.3, z: root.position.z, room: world.room?.(root.position.x, root.position.z) ? 1 : 0, near: 1 }); room = world.room?.(root.position.x, root.position.z) ?? room; },
     faceTowards(x, z) { root.rotation.y = Math.atan2(x - root.position.x, z - root.position.z); },
-    setSeated(v) { seated = v; },
-    setColors({ baju: b, seluar: s, songkok: k } = {}) { if (b != null) baju.color.set(b); if (s != null) seluar.color.set(s); if (k != null) songkok.color.set(k); },
-    showHat(v) { hat.visible = v; },
-    camera: cam,
+    setSeated(v) { seated = v ? (typeof v === 'string' ? v : 'sit') : null; },
+    /** on a vehicle: { mul, anim, y }, or null */
+    get ride() { return ride; }, set ride(v) { ride = v; avatar.fig.position.y = v?.y ?? 0; },
+    /** cutscene walk (works while frozen); resolves on arrival or when stopWalk() is called */
+    walkTo(x, z, speed = 3) { player.stopWalk(); return new Promise((res) => { auto = { x, z, speed, res, t: 0 }; }); }, stopWalk() { auto?.res(); auto = null; },
+    /** hold a gesture (talk, read, wuduk_*...) while standing still, until releaseAnim() */
+    holdAnim(a) { hold = a; }, releaseAnim() { hold = ''; },
+    emote(a, sec = 2.4) { emote = a; emoteT = sec; },
+    setLook(look) { avatar.applyLook(look); },
+    setColors({ baju, seluar, songkok } = {}) { const L = { ...avatar.look }; if (baju != null) L.baju = baju; if (seluar != null) L.seluar = L.kain = seluar; if (songkok != null) L.headwear_color = songkok; avatar.applyLook(L); },
+    showHat(v) { if (avatar.look.gender !== 'P') avatar.setHeadwear(v ? 'songkok' : 'none'); },
+    /** cinematic shot: target = {x,y,z} or an Object3D; cameraRelease() ends it */
+    cameraFocus(target, dist = 5, pitch = 0.3, yaw) { focus = { target, dist, pitch }; if (yaw != null) cam.yaw = eye.yaw + wrap(yaw - eye.yaw); }, cameraRelease() { focus = null; }, get shot() { return !!focus; },
     update(dt) {
-      // camera input
-      cam.yaw -= input.look.dx * 0.006; cam.pitch = THREE.MathUtils.clamp(cam.pitch + input.look.dy * 0.004, 0.05, 1.2);
-      cam.dist = THREE.MathUtils.clamp(cam.dist + input.zoom * 0.6, 3, 14);
+      cam.yaw -= input.look.dx * 0.006; cam.pitch = clamp(cam.pitch + input.look.dy * 0.004, 0.05, 1.2); cam.dist = clamp(cam.dist + input.zoom * 0.6, 3, 14);
       input.look.dx = input.look.dy = input.zoom = 0;
 
-      // movement relative to camera
-      const mx = frozen ? 0 : input.move.x, mz = frozen ? 0 : input.move.z;
-      const len = Math.min(1, Math.hypot(mx, mz));
-      const speed = (input.run ? RUN : WALK) * len;
-      if (len > 0.05) {
-        const fwdYaw = cam.yaw + Math.PI; // camera looks along -dir
-        const ang = fwdYaw - Math.atan2(mx, mz);
-        tmp.set(Math.sin(ang), 0, Math.cos(ang));
-        vel.lerp(tmp.multiplyScalar(speed), Math.min(1, dt * 12));
-        const targetYaw = ang;
-        let d = targetYaw - root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
-        root.rotation.y += d * Math.min(1, dt * 12);
-      } else vel.multiplyScalar(Math.max(0, 1 - dt * 14));
+      const mx = frozen ? 0 : input.move.x, mz = frozen ? 0 : input.move.z; let len = Math.min(1, Math.hypot(mx, mz)); if (len < 0.05) len = 0;
+      if (seated === 'sit') { if (len > 0.5 && !frozen) seated = null; else len = 0; }
+      let ang = cam.yaw + Math.PI - Math.atan2(mx, mz), speed = (ride ? WALK * ride.mul : input.run ? RUN : WALK) * len * player.pace;
+      if (auto) { const ax = auto.x - root.position.x, az = auto.z - root.position.z, d = Math.hypot(ax, az); auto.t += dt; if (d < 0.25 || auto.t > 25) player.stopWalk(); else { ang = Math.atan2(ax, az); speed = Math.min(auto.speed, 1 + d * 2); len = 1; } }
+      dir.set(Math.sin(ang) * speed, 0, Math.cos(ang) * speed);
+      const jump = input.jump && !frozen && !seated && !ride; input.jump = false; if (jump && !air) { vy = JUMP; air = true; }
 
-      const p = root.position;
-      p.x += vel.x * dt; resolve(p, world.colliders);
-      p.z += vel.z * dt; resolve(p, world.colliders);
-      const lim = world.half ?? 158; p.x = THREE.MathUtils.clamp(p.x, -lim, lim); p.z = THREE.MathUtils.clamp(p.z, -lim, lim);
-      p.y = world.groundAt ? world.groundAt(p.x, p.z) : 0;
-
-      // walk cycle
-      const v = Math.hypot(vel.x, vel.z);
-      phase += dt * v * 2.4;
-      const sw = seated ? 0 : Math.sin(phase) * Math.min(0.7, v * 0.12);
-      armL.rotation.x = sw; armR.rotation.x = -sw; legL.rotation.x = seated ? -1.4 : -sw; legR.rotation.x = seated ? -1.4 : sw;
-      body.position.y = 0.95 + (seated ? -0.35 : Math.abs(Math.sin(phase)) * 0.04 * Math.min(1, v));
-      head.position.y = body.position.y + 0.47; hat.position.y = head.position.y + 0.24;
-
-      // camera follow
-      const target = tmp.set(p.x, p.y + 1.3, p.z);
-      const off = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist);
-      // pull the camera in front of solid things (trees, walls) between it and the player
-      let dist = cam.dist;
-      if (world.colliders) {
-        const dir = off.clone().normalize(), pt = new THREE.Vector3();
-        for (let s = 0.8; s < cam.dist; s += 0.4) {
-          pt.copy(target).addScaledVector(dir, s);
-          if (world.colliders.some((b) => b.max.y > 2 && b.containsPoint(pt)) && !world.interior?.(pt.x, pt.z)) { dist = Math.max(1.2, s - 0.3); break; }
-        }
+      const p = root.position, n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n, yaw0 = root.rotation.y;
+      for (let i = 0; i < n; i++) {
+        const k = damp(ride ? (len ? 5 : 7) : len ? 12 : 15, h); vel.x += (dir.x - vel.x) * k; vel.z += (dir.z - vel.z) * k;
+        const px = p.x, pz = p.z; p.x += vel.x * h; p.z += vel.z * h; grid.push(p, RADIUS, p.y);
+        const lim = world.half ?? 158; p.x = clamp(p.x, -lim, lim); p.z = clamp(p.z, -lim, lim);
+        if (Math.hypot(p.x - px, p.z - pz) < Math.hypot(vel.x, vel.z) * h * 0.3) { vel.x = (p.x - px) / h; vel.z = (p.z - pz) / h; } // pressed against a wall: stop running on the spot
+        const floor = grid.floor(p.x, p.z, p.y);
+        if (air || p.y > floor + 0.32) { air = true; vy -= GRAVITY * h; p.y += vy * h; if (p.y <= floor && vy <= 0) { p.y = floor; air = false; squash = Math.min(0.16, -vy * 0.022); vy = 0; world.fx?.puff(p.x, p.y, p.z, 7); } }
+        else p.y += (floor - p.y) * damp(18, h); // stairs and kerbs glide
+        if (len) root.rotation.y += wrap(ang - root.rotation.y) * damp(12, h);
       }
-      off.setLength(dist);
-      camera.position.lerp(target.clone().add(off), Math.min(1, dt * 10));
-      camera.lookAt(target);
+
+      // body language
+      const v = Math.hypot(vel.x, vel.z), turn = wrap(root.rotation.y - yaw0) / Math.max(dt, 1e-3);
+      emoteT -= dt; avatar.move(seated || air || ride ? 0 : v, dt);
+      const want = seated ?? (ride ? ride.anim : air && Math.abs(vy) > 1.5 ? 'jump' : v > 0.3 ? 'idle' : emoteT > 0 ? emote : hold || 'idle'); if (want !== avatar.anim) avatar.play(want, want === 'jump' ? 0.12 : 0.2);
+      avatar.lean += (clamp(-turn * v * 0.45, -9, 9) - avatar.lean) * damp(8, dt);
+      squash *= Math.exp(-dt * 11); const sy = 1 - squash + (air ? clamp(vy * 0.008, -0.03, 0.05) : 0); avatar.fig.scale.set(avatar.scale * (2 - sy), avatar.scale * sy, avatar.scale * (2 - sy));
+      avatar.blobY = 0.055 - p.y + grid.floor(p.x, p.z, p.y); avatar.blobK = clamp(1 - p.y * 0.35, 0.5, 1);
+      avatar.update(dt);
+      if (!air && !seated && !ride && v > 5 && (stepAt += v * dt) > 1.7) { stepAt = 0; world.fx?.puff(p.x, p.y, p.z, 2); }
+
+      // camera
+      const f = focus && (focus.target.isObject3D ? focus.target.getWorldPosition(pivot) : pivot.copy(focus.target)); const tx = f ? f.x : p.x, ty = f ? f.y + (focus.target.isObject3D ? 1.2 : 0) : p.y + 1.3, tz = f ? f.z : p.z;
+      const kf = damp(f ? 5 : 14, dt); eye.x += (tx - eye.x) * kf; eye.z += (tz - eye.z) * kf; eye.y += (ty - eye.y) * damp(f ? 5 : 9, dt);
+      const ka = damp(f ? 5 : 24, dt); eye.yaw += (cam.yaw - eye.yaw) * ka; eye.pitch += ((f ? focus.pitch : cam.pitch) - eye.pitch) * ka;
+      const cp = Math.cos(eye.pitch); dir.set(Math.sin(eye.yaw) * cp, Math.sin(eye.pitch), Math.cos(eye.yaw) * cp); pivot.set(eye.x, eye.y, eye.z);
+      let want2 = f ? focus.dist : cam.dist;
+      const R = world.room?.(eye.x, eye.z); if (R) room = R;
+      if (!R) { want2 = Math.max(1.2, Math.min(grid.ray(pivot, dir, want2, 0.15, 2, 0.8) - 0.15, world.wallAhead(pivot, dir, want2))); }
+      eye.dist += (want2 - eye.dist) * damp(want2 < eye.dist ? 18 : 4, dt); // duck in fast, ease back out
+      const c = camera.position.copy(pivot).addScaledVector(dir, eye.dist); if (c.y < 0.35) c.y = 0.35; aim.copy(pivot);
+      eye.room = clamp(eye.room + (R ? dt : -dt) * 4, 0, 1);
+      if (eye.room > 0) { // indoors the camera slides along the walls and ceiling instead of leaving the room
+        const r = room.rect, m = room.t + 0.25, x = clamp(c.x, r.x0 + m, r.x1 - m), z = clamp(c.z, r.z0 + m, r.z1 - m), k = eye.room * eye.room * (3 - 2 * eye.room), short = Math.hypot(c.x - x, c.z - z);
+        const far = Math.hypot(c.x - pivot.x, c.z - pivot.z) || 1, q = f ? 0 : Math.min(1, short / far); inn.set(x, Math.min(room.H - 0.3, c.y + (pivot.y + 0.85 - c.y) * q), z); // back to a wall: over the shoulder
+        let L = inn.distanceTo(pivot); ray.copy(inn).sub(pivot).divideScalar(L || 1); const hit = grid.ray(pivot, ray, L, 0.1, 2.05, 0.8), want3 = hit < L ? Math.max(0.35, (hit - 0.1) / L) : 1; // tall furniture
+        eye.near += (want3 - eye.near) * damp(want3 < eye.near ? 18 : 4, dt); inn.copy(pivot).addScaledVector(ray, L * eye.near);
+        c.lerp(inn, k); if (!f) { const a = Math.min(short * 0.3, 1.5) * k; aim.x -= Math.sin(eye.yaw) * a; aim.z -= Math.cos(eye.yaw) * a; }
+      } else eye.near = 1;
+      camera.lookAt(aim);
+      const fov = 60 + clamp((v - 4.6) / 2.4, 0, ride ? 1.6 : 1) * 5; if (Math.abs(fov - eye.fov) > 0.01) { eye.fov += (fov - eye.fov) * damp(5, dt); camera.fov = eye.fov; camera.updateProjectionMatrix(); }
     },
   };
   return player;
-}
-
-function resolve(p, boxes) {
-  if (!boxes) return;
-  for (const b of boxes) {
-    if (b.max.y < 0.3 || b.min.y > 1.6) continue; // steps/overhead don't block
-    const cx = Math.max(b.min.x, Math.min(p.x, b.max.x)), cz = Math.max(b.min.z, Math.min(p.z, b.max.z));
-    const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
-    if (d2 >= RADIUS * RADIUS) continue;
-    if (d2 > 1e-8) { const d = Math.sqrt(d2), push = (RADIUS - d) / d; p.x += dx * push; p.z += dz * push; }
-    else { // centre inside box: push out the shortest way
-      const opts = [[b.min.x - RADIUS - p.x, 0], [b.max.x + RADIUS - p.x, 0], [0, b.min.z - RADIUS - p.z], [0, b.max.z + RADIUS - p.z]];
-      opts.sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1])); p.x += opts[0][0]; p.z += opts[0][1];
-    }
-  }
 }

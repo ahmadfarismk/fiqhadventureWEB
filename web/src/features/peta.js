@@ -18,7 +18,7 @@ export default {
     const { ui, anchors, player, state, bus } = ctx;
     const { PLACES, RUMAH, ROADS, MAP } = anchors;
     let objective = null;   // { at:[x,z], label }
-    const peta = { setObjective(at, label) { objective = at ? { at, label } : null; }, get objective() { return objective; }, open };
+    const peta = { setObjective(at, label) { objective = at ? { at, label } : null; }, get objective() { return objective; }, pin: null, open };
     ctx.peta = peta;
 
     function draw(cv, { cx, cz, radius, labels }) {
@@ -50,15 +50,16 @@ export default {
         g.fillRect(x - q / 2, y - q * 0.4, q, q * 0.8); g.strokeRect(x - q / 2, y - q * 0.4, q, q * 0.8);
       }
       // objective marker (clamped to the edge when off-map)
-      if (objective) {
-        let [x, y] = px(...objective.at); const e = S * 0.06;
-        const off = x < e || y < e || x > S - e || y > S - e;
+      const target = peta.pin ?? objective;
+      if (target) {
+        let [x, y] = px(...target.at); const e = S * 0.06;
+        
         x = Math.min(S - e, Math.max(e, x)); y = Math.min(S - e, Math.max(e, y));
         const pulse = 1 + 0.2 * Math.sin(performance.now() / 250), r = S * 0.04 * pulse;
         g.fillStyle = '#E0A03C'; g.strokeStyle = '#0E1A33'; g.lineWidth = 3;
         g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke();
-        if (off && !labels) { /* edge diamond is enough */ }
       }
+      for (const f of ctx.net?.peers?.values() ?? []) if (f.x != null) { const [fx, fy] = px(f.x, f.z); g.fillStyle = '#804CA0'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(fx, fy, S * (labels ? 0.014 : 0.035), 0, 7); g.fill(); g.stroke(); }
       // player arrow
       const [x, y] = px(player.position.x, player.position.z), a = player.root.rotation.y, r = S * (labels ? 0.03 : 0.07);
       g.save(); g.translate(x, y); g.rotate(Math.PI - a);
@@ -74,17 +75,22 @@ export default {
     peta.update = (dt) => { acc += dt; if (acc < 0.1) return; acc = 0; if (!document.querySelector('.title-screen')) draw(mini, { cx: player.position.x, cz: player.position.z, radius: 45 }); };
 
     async function open() {
-      if (ui.modalOpen) return;
+      if (ui.modalOpen && !ui.host) return;
       const body = ui.el('div', '');
       const cv = ui.el('canvas', 'rp-bigmap'); cv.width = cv.height = 800; body.appendChild(cv);
       const leg = ui.el('div', 'rp-legend'); body.appendChild(leg);
-      leg.innerHTML = '<span>🔷 anak panah = kamu</span><span>🔶 emas = tempat yang dituju</span><span>🟨 rumah emas = Rumah Saya</span>';
-      if (objective?.label) body.appendChild(ui.el('div', 'rp-note', `📍 ${ui.esc(objective.label)}`));
+      leg.innerHTML = `<span>Anak panah teal = kamu.</span><span>Berlian emas = tempat yang kamu nak pergi.</span><span>Rumah emas = Rumah Saya.</span>${ctx.net?.room ? '<span>Bulatan ungu = kawan.</span>' : ''}<span><b>Tekan satu tempat untuk ditunjukkan jalan.</b></span>`;
+      cv.style.cursor = 'pointer'; cv.onclick = (e) => {
+        const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 2 - 1) * MAP.half, z = ((e.clientY - r.top) / r.height * 2 - 1) * MAP.half; let best = null, bd = 16;
+        for (const p of [...Object.values(PLACES).map((q) => ({ at: q.door ?? q.c, c: q.c, label: q.label })), ...RUMAH.map((q) => ({ at: q.door ?? q.c, c: q.c, label: q.id === state.get('rumah') ? 'Rumah Saya' : 'Rumah' }))]) { const d = Math.hypot(p.c[0] - x, p.c[1] - z); if (d < bd) { bd = d; best = p; } }
+        if (!best) return; ctx.audio.sfx('klik'); const same = peta.pin && peta.pin.at[0] === best.at[0] && peta.pin.at[1] === best.at[1]; peta.pin = same ? null : { at: best.at, label: best.label }; ui.toast(same ? 'Tanda dibuang.' : `${best.label} ditanda. Ikut anak panah emas di jalan.`, 'gold');
+      };
+      if (objective?.label) body.appendChild(ui.el('div', 'rp-note', ui.esc(objective.label)));
       let raf = 0; const loop = () => { draw(cv, { cx: 0, cz: 0, radius: MAP.half, labels: true }); raf = requestAnimationFrame(loop); }; loop();
-      try { await modal(ctx, { title: '🗺️ Peta Kampung', body, buttons: [{ label: 'Tutup', value: true, kind: 'ghost' }], wide: true }); } finally { cancelAnimationFrame(raf); }
+      try { await modal(ctx, { title: 'Peta Kampung', body, buttons: [{ label: 'Tutup', value: true, kind: 'ghost' }], wide: true }); } finally { cancelAnimationFrame(raf); }
     }
-    ctx.telefon?.register({ id: 'peta', label: 'Peta', icon: 'img/app_peta.png', open });
-    addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && !ui.modalOpen && !document.querySelector('.title-screen')) open(); });
+    ctx.telefon?.register({ id: 'peta', label: 'Peta', icon: 'img/app_peta.webp', open });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && ctx.started && !ui.modalOpen && !document.querySelector('.title-screen')) open(); });
   },
   update(dt, ctx) { ctx.peta?.update?.(dt); },
 };

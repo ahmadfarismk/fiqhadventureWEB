@@ -26,7 +26,7 @@ export function makeNpc(ctx, o) {
   const real = ctx.world.npc?.(o);
   if (real) return real;
   const { THREE, scene } = ctx, g = new THREE.Group();
-  const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true });
+  const m = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const part = (geo, c, x, y, z) => { const o2 = new THREE.Mesh(geo, m(c)); o2.position.set(x, y, z); o2.castShadow = true; g.add(o2); };
   const look = o.look || {};
   part(new THREE.BoxGeometry(0.5, 0.55, 0.28), look.baju ?? 0x2c8f5f, 0, 0.95, 0);
@@ -45,7 +45,7 @@ export function makeNpc(ctx, o) {
 function tag(THREE, text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
   x.fillStyle = 'rgba(14,26,51,.85)'; x.beginPath(); x.roundRect(4, 8, 248, 48, 24); x.fill();
-  x.fillStyle = '#fff'; x.font = '800 26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 33);
+  x.fillStyle = '#fff'; let f = 26; do x.font = `800 ${f--}px sans-serif`; while (f > 13 && x.measureText(text).width > 228); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 33);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
   s.scale.set(1.6, 0.4, 1); s.position.y = 2.1; s.renderOrder = 10; return s;
 }
@@ -53,10 +53,10 @@ function tag(THREE, text) {
 /** a coloured disc + floating label, for work stations / signs */
 export function signPost(ctx, { at, text, colour = 0x186A72, h = 1.6 }) {
   const { THREE, scene } = ctx, g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 6), new THREE.MeshStandardMaterial({ color: 0x8A6A43 }));
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 6), new THREE.MeshLambertMaterial({ color: 0x8A6A43 }));
   pole.position.y = h / 2; g.add(pole);
   const s = tag(THREE, text); s.position.y = h + 0.35; s.scale.set(1.7, 0.42, 1); g.add(s);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 20), new THREE.MeshStandardMaterial({ color: colour }));
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 20), new THREE.MeshLambertMaterial({ color: colour }));
   disc.position.y = 0.03; g.add(disc);
   g.position.set(at[0], ctx.world.groundAt ? ctx.world.groundAt(at[0], at[1]) : 0, at[1]); scene.add(g); return g;
 }

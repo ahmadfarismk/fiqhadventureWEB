@@ -2,13 +2,73 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Fiqh Adventure">
+<meta name="theme-color" content="#0E1A33">
 <title>Fiqh Adventure: Dunia UPKK</title>
-<link rel="icon" href="img/app_solat.png">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="app.webmanifest">
+<style>
+@font-face { font-family: Fredoka; src: url(fonts/Fredoka.ttf); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Nunito; src: url(fonts/Nunito.ttf); font-weight: 200 1000; font-display: swap; }
+body { margin: 0; background: #0E1A33; overflow: hidden; font-family: Nunito, 'Segoe UI', system-ui, sans-serif; }
+#load { position: fixed; inset: 0; z-index: 50; color: #fff; overflow: hidden; background: radial-gradient(ellipse at 50% 115%, #186A72 0%, #0E1A33 62%); transition: opacity .7s; }
+#load.out { opacity: 0; pointer-events: none; }
+#load .slide { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 1.2s; will-change: transform, opacity; }
+#load .slide.on { opacity: 1; }
+#load .shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(14,26,51,.55), rgba(14,26,51,0) 24%, rgba(14,26,51,0) 55%, rgba(14,26,51,.88)); }
+#load h1 { position: absolute; top: 4%; left: 4%; margin: 0; font: 700 clamp(26px, 4.6vw, 52px)/1 Fredoka, sans-serif; text-shadow: 0 5px 0 rgba(14,26,51,.6); }
+#load h1 span { display: table; margin-top: 8px; padding: 4px 16px; background: #E0A03C; color: #0E1A33; font-size: clamp(14px, 1.8vw, 20px); transform: skewX(-12deg); text-shadow: none; }
+#load .cap { position: absolute; left: 4%; bottom: 84px; max-width: min(560px, 80vw); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+#load .cap b { display: block; font: 700 clamp(18px, 2.4vw, 26px) Fredoka, sans-serif; color: #ffd88a; }
+#load .bar { position: absolute; left: 4%; right: 4%; bottom: 40px; height: 12px; background: rgba(255,255,255,.16); transform: skewX(-20deg); overflow: hidden; }
+#load .bar i { display: block; height: 100%; width: 6%; background: linear-gradient(#f2bd63, #E0A03C); transition: width .3s; }
+#load .msg { position: absolute; left: 4%; bottom: 14px; font-size: 13px; opacity: .85; }
+#rotate { display: none; position: fixed; inset: 0; z-index: 60; background: #0E1A33; color: #fff; text-align: center; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font: 700 22px Nunito, sans-serif; }
+#rotate i { width: 56px; height: 96px; border: 5px solid #E0A03C; border-radius: 12px; animation: turn 1.8s ease-in-out infinite; }
+@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+</style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="ui"></div>
+<div id="rotate"><i></i><div>Pusingkan telefon kamu<br>untuk bermain</div></div>
+<div id="load">
+  <div class="slide"></div><div class="slide"></div><div class="shade"></div>
+  <h1>Fiqh Adventure<span>Dunia UPKK</span></h1>
+  <div class="cap"><b></b><div></div></div><div class="bar"><i></i></div><div class="msg">Memuatkan kampung...</div>
+</div>
+<noscript>Sila hidupkan JavaScript untuk bermain.</noscript>
+<script>
+// Loading pictures (public/loading/bgN.webp). Tips are gameplay only (red line 7: no rulings here). main.js calls fqLoad.set() and .done().
+window.fqLoad = (function () {
+  const S = [
+    ['Jalan Kampung', 'Jalan dengan WASD atau anak panah. Tahan Shift untuk berlari, Space untuk melompat.', 'Gerak dengan joystick di kiri. Tekan Lari untuk berlari dan Lompat untuk melompat.'],
+    ['Masjid Kampung Ilmu', 'Ikut kompas di atas skrin. Ia tunjuk jalan ke tempat seterusnya.'],
+    ['Sekolah KAFA', 'Masuk kelas untuk belajar dan kumpul Kad Ilmu.'],
+    ['Pasar Kampung', 'Tekan P untuk buka Telefon. App Kerja memberi kamu tugas dan syiling.', 'Tekan butang Telefon. App Kerja memberi kamu tugas dan syiling.'],
+    ['Tasik dan Jeti', 'Tekan M untuk buka Peta dan lihat di mana kamu berada.', 'Buka Peta dalam Telefon untuk lihat di mana kamu berada.'],
+    ['Padang', 'Pergi dekat orang atau barang, kemudian tekan E untuk bercakap atau gunakannya.', 'Pergi dekat orang atau barang, kemudian tekan butang yang muncul.'],
+    ['Kampung Waktu Malam', 'Main Bersama: kawan boleh masuk ke bilik yang sama dan jalan-jalan di kampung dengan kamu.'],
+  ];
+  const touch = matchMedia('(pointer: coarse)').matches, box = document.getElementById('load'), L = box.querySelectorAll('.slide'), q = (s) => box.querySelector(s);
+  let i = new Date().getMinutes() % S.length, top = 0, timer;
+  function next() {
+    const n = i = (i + 1) % S.length, im = new Image(); im.onload = () => {
+      const el = L[top = 1 - top]; el.style.backgroundImage = 'url(' + im.src + ')'; L[1 - top].classList.remove('on'); el.classList.add('on');
+      el.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1.12)' }], { duration: 9000, fill: 'forwards' });
+      q('.cap b').textContent = S[n][0]; q('.cap div').textContent = (touch && S[n][2]) || S[n][1]; timer = setTimeout(next, 6000);
+    }; im.src = 'loading/bg' + (n + 1) + '.webp';
+  }
+  next();
+  const fail = () => { if (box.isConnected) q('.msg').textContent = 'Maaf, permainan tidak dapat dibuka pada browser ini. Cuba kemas kini browser atau guna peranti lain.'; };
+  addEventListener('error', (e) => { if (!e.target || e.target === window || e.target.tagName === 'SCRIPT') fail(); }, true);
+  return { set(p, m) { q('.bar i').style.width = p * 100 + '%'; if (m) q('.msg').textContent = m; }, fail, done() { clearTimeout(timer); box.classList.add('out'); setTimeout(() => box.remove(), 750); } };
+}());
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
