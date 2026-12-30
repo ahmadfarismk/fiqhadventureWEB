@@ -9,3 +9,17 @@
 
 .sl-saf { position: absolute; inset: 0; z-index: 4; cursor: pointer; pointer-events: auto !important; } .sl-hint { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(14,26,51,.9); color: #fff; padding: 12px 18px; border-radius: 8px; border-bottom: 3px solid var(--lamp); font-weight: 700; display: grid; gap: 10px; text-align: center; width: max-content; max-width: 94vw; cursor: default; } .sl-hint .ib-row { justify-content: center; }
 .sl-rukun { min-height: 0; }
+/* getting ready, the saf and the kiblat: quiet cards over the live world */
+.sl-saf.jalan { pointer-events: none !important; cursor: default; } .sl-saf.jalan .sl-hint { pointer-events: auto; } .sl-hint { justify-items: center; } .sl-hint .btn { min-height: 56px; }
+html body:has(.sl-saf.jalan):not(:has(.modal-back)) .joy-zone { visibility: visible; opacity: 1; pointer-events: auto !important; }
+.sl-saf.jalan .sl-hint { left: 14px; top: 10px; bottom: auto; transform: none; max-width: 34vw; }
+.sl-isi { width: 220px; height: 8px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; } .sl-isi i { display: block; height: 100%; width: 0; background: var(--lamp); }
+.sl-tajuk { font-size: var(--f13); color: var(--lamp); } .sl-kerja { display: grid; gap: 8px; justify-items: center; } .sl-pilih { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; position: relative; } .sl-pilih .btn { max-width: 340px; white-space: normal; } .sl-pilih .btn.ya { background: var(--sah); color: #fff; } .sl-pilih .btn:disabled:not(.ya) { background: var(--batal); color: #fff; } .sl-pilih .btn.ya:disabled { opacity: 1; }
+.sl-baris { display: grid; gap: 2px; max-width: 620px; } .sl-baris:empty { display: none; } .sl-baris b { color: #a8e6c4; } .sl-baris span { font-weight: 600; }
+.sl-pilih .fk, .sl-rukun .fk { position: absolute; background: rgba(14,26,51,.55); }
+.sl-senarai { display: grid; gap: 8px; text-align: left; } .sl-senarai div { background: #fff; border-left: 6px solid var(--sah); border-radius: 8px; padding: 8px 12px; font-weight: 700; }
+.sl-jalan { display: flex; gap: 10px; align-items: center; justify-content: center; } .sl-jalan span { background: #fff; border-radius: 10px; padding: 10px 14px; font-weight: 800; display: flex; gap: 8px; align-items: center; } .sl-jalan span b { background: var(--primary); color: #fff; border-radius: 50%; min-width: 28px; height: 28px; display: grid; place-items: center; font-size: var(--f13); } .sl-jalan i { font-style: normal; font-weight: 800; } .sl-jalan .kosong { background: rgba(255,255,255,.55); outline: 3px dashed var(--batal); min-width: 90px; } .sl-jalan .isi { background: #e3f3ea; outline: 3px solid var(--sah); }
+.sl-rukun .ib-opts { position: relative; }
+@media (max-height: 520px) { .sl-saf.sedia .sl-hint { left: auto; right: 14px; bottom: auto; top: 50%; transform: translateY(-50%); width: 54vw; } .sl-hint { padding: 6px 14px; gap: 5px; } .sl-saf:not(.sedia, .jalan) .sl-hint { bottom: 6px; } .sl-pilih .btn { max-width: 300px; } .sl-jalan span { padding: 5px 10px; } }
+#ui:has(.sl-saf) { z-index: 3; } /* the card wins over the joystick's touch area */
+@media (max-height: 520px) { .sl-rukun .ib-opts { display: grid; grid-template-columns: repeat(3, 1fr); } .sl-rukun .lead { margin: 0; } }

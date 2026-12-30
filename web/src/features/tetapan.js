@@ -7,33 +7,36 @@ const CREDIT = '<p class="lead">Fiqh Adventure: Dunia UPKK</p><p>Permainan pendi
 export default {
   id: 'tetapan', order: 30,
   init(ctx) {
-    const { ui, state, bus } = ctx;
+    const { ui, state, bus } = ctx, { ikon } = ui;
     const st = () => state.get('settings');
     const set = (k, v) => state.update('settings', (s) => { s[k] = v; });
 
     async function open() {
       const body = ui.el('div', 'rp-list');
+      /** on / off switch: the knob's side and the word both tell the state */
+      const suis = (on, f, id) => { const b = ui.button(on ? 'Hidup' : 'Mati', f, { kind: on ? 'sah' : 'ghost' }); b.classList.add('suis'); b.dataset.id = id; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); return b; };
       const toggle = (key, label, icon, def = true) => {
         const on = st()[key] ?? def, r = ui.el('div', 'rp-row');
-        r.innerHTML = `<div class="rp-ico">${icon}</div><div class="rp-grow"><div class="rp-name">${label}</div></div>`;
-        r.appendChild(ui.button(on ? 'Hidup' : 'Mati', () => { set(key, !on); bus.emit('tetapan:' + key, !on); render(); }, { kind: on ? 'sah' : 'ghost' }));
+        r.innerHTML = `<div class="rp-ico">${ikon(icon)}</div><div class="rp-grow"><div class="rp-name">${label}</div></div>`;
+        r.appendChild(suis(on, () => { set(key, !on); bus.emit('tetapan:' + key, !on); render(key); }, key));
         return r;
       };
       const act = (icon, label, sub, btn, value) => {
-        const r = ui.el('div', 'rp-row'); r.innerHTML = `<div class="rp-ico">${icon}</div><div class="rp-grow"><div class="rp-name">${label}</div><div class="rp-sub">${sub}</div></div>`;
+        const r = ui.el('div', 'rp-row'); r.innerHTML = `<div class="rp-ico">${ikon(icon)}</div><div class="rp-grow"><div class="rp-name">${label}</div><div class="rp-sub">${sub}</div></div>`;
         r.appendChild(ui.button(btn, () => closeOf(r, value), { kind: 'ghost' })); return r;
       };
-      function render() {
+      function render(focus) {
         body.innerHTML = '';
-        const k = ctx.fullscreen.kind(); if (k === 'ok') { const on = ctx.fullscreen.on, r = ui.el('div', 'rp-row', '<div class="rp-ico">⛶</div><div class="rp-grow"><div class="rp-name">Skrin penuh</div><div class="rp-sub">Sorok bar browser</div></div>'); r.appendChild(ui.button(on ? 'Hidup' : 'Mati', async () => { await ctx.fullscreen.set(!on); setTimeout(render, 300); }, { kind: on ? 'sah' : 'ghost' })); body.appendChild(r); }
-        else if (k === 'iphone') body.appendChild(act('⛶', 'Skrin penuh', 'iPhone: guna Tambah ke Skrin Utama', 'Cara', 'skrin'));
+        const k = ctx.fullscreen.kind(); if (k === 'ok') { const on = ctx.fullscreen.on, r = ui.el('div', 'rp-row', `<div class="rp-ico">${ikon('penuh')}</div><div class="rp-grow"><div class="rp-name">Skrin penuh</div><div class="rp-sub">Sorok bar browser</div></div>`); r.appendChild(suis(on, async () => { await ctx.fullscreen.set(!on); setTimeout(() => render('penuh'), 300); }, 'penuh')); body.appendChild(r); }
+        else if (k === 'iphone') body.appendChild(act('penuh', 'Skrin penuh', 'iPhone: guna Tambah ke Skrin Utama', 'Cara', 'skrin'));
         body.append(
-          toggle('suara', 'Suara watak', '🔊'), toggle('muzik', 'Muzik & bunyi', '🎵'), toggle('panduan', 'Panduan (penanda & objektif)', '🧭'),
-          act('🧒', 'Tukar watak', (state.get('watak')?.changed || 0) >= 1 ? 'Sudah ditukar sekali' : 'Boleh ditukar sekali sahaja', 'Tukar', 'watak'),
-          act('🔁', 'Ulang panduan permulaan', 'Mak tunjuk langkah pertama semula', 'Ulang', 'panduan'),
-          act('ℹ️', 'Tentang permainan', 'Kredit', 'Lihat', 'kredit'),
-          act('🗑️', 'Mula semula', 'Padam semua dan main dari awal', 'Padam…', 'reset'),
+          toggle('suara', 'Suara watak', 'suara'), toggle('muzik', 'Muzik & bunyi', 'muzik'), toggle('panduan', 'Panduan (penanda & objektif)', 'kompas'),
+          act('budak', 'Tukar watak', (state.get('watak')?.changed || 0) >= 1 ? 'Sudah ditukar sekali' : 'Boleh ditukar sekali sahaja', 'Tukar', 'watak'),
+          act('ulang', 'Ulang panduan permulaan', 'Mak tunjuk langkah pertama semula', 'Ulang', 'panduan'),
+          act('maklumat', 'Tentang permainan', 'Kredit', 'Lihat', 'kredit'),
+          act('buang', 'Mula semula', 'Padam semua dan main dari awal', 'Padam…', 'reset'),
         );
+        if (focus) body.querySelector(`[data-id="${focus}"]`)?.focus(); // the list was drawn again
       }
       render();
       const r = await modal(ctx, { title: 'Setting', body, buttons: [{ label: 'Tutup', value: null, kind: 'ghost' }], wide: true });
@@ -41,7 +44,7 @@ export default {
       else if (r === 'watak') await ctx.kedai?.tukarJantina();
       else if (r === 'panduan') { state.set('firstDone', {}); ctx.guide?.restart?.(); }
       else if (r === 'kredit') {
-await kredit();
+        await kredit();
         await open();
       } else if (r === 'reset') {
         const i = await ui.choice('Mula semula?', 'Semua (Syiling, pakaian, rumah, kelas) akan dipadam dan permainan bermula semula.', [{ text: 'Tidak, batalkan' }, { text: 'Ya, padam semua' }], { closable: true });
@@ -49,7 +52,7 @@ await kredit();
         else await open();
       }
     }
-    ctx.telefon?.register({ id: 'tetapan', label: 'Setting', emoji: '⚙️', warna: '#cfd6e2', open });
+    ctx.telefon?.register({ id: 'tetapan', label: 'Setting', open });
     const kredit = () => modal(ctx, { title: 'Kredit', body: CREDIT, buttons: [{ label: 'Tutup', value: true, kind: 'ghost' }] });
     ctx.tetapan = { open, kredit };
   },

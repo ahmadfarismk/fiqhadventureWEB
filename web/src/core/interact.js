@@ -4,7 +4,7 @@
 import { bus } from './bus.js';
 
 const prompts = new Map(), zones = new Map();
-let current = null, el, busy = false;
+let current = null, shown, el, busy = false;
 
 export const interact = {
   add(p) { prompts.set(p.id, { radius: 2.2, key: 'E', ...p }); return () => prompts.delete(p.id); },
@@ -29,10 +29,11 @@ export const interact = {
     let best = null, bd = Infinity;
     if (!busy && !blocked) for (const p of prompts.values()) {
       const d = Math.hypot(pos.x - p.at[0], pos.z - p.at[1]);
-      if (d <= p.radius && ((p.priority || 0) > (best?.priority || 0) || ((p.priority || 0) === (best?.priority || 0) && d < bd)) && (!p.enabled || p.enabled())) { best = p; bd = d; }
+      const a = p.priority || 0, b = best ? best.priority || 0 : -Infinity;
+      if (d <= p.radius && (a > b || (a === b && d < bd)) && (!p.enabled || p.enabled())) { best = p; bd = d; }
     }
-    if (best !== current) {
-      current = best;
+    if (best !== current || (best && best.label !== shown)) {
+      current = best; shown = best?.label;
       if (best) { el.innerHTML = `<span class="key">${best.key}</span>${best.label}`; el.classList.remove('hidden'); } else hide();
     }
   },

@@ -1,4 +1,7 @@
 // Pictures of the job's garments (inline SVG, 100 x 100) and how a customer looks wearing them. Data: WARDROBE in data/roleplay/jobs.js.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paint, tube } from '../world/vehicles.js';
 const SKIN = '#D9A07A';
 const shade = (hex, k) => '#' + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('');
 
@@ -21,6 +24,16 @@ export function garmentIcon(id, col) {
     seluar_pendek: () => L(37, 52, 37, 92, SKIN, 11) + L(63, 52, 63, 92, SKIN, 11) + P('29,6 71,6 74,54 54,54 50,30 46,54 26,54'),
   }[id];
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${art ? art() : P('25,25 75,25 75,75 25,75')}</svg>`;
+}
+
+/** the same garment as a real thing on a hanger, about 0.5 m wide, hung at the origin: the picture's shapes cut out of thick cloth */
+export function garmentMesh(id, col) {
+  const parts = [], K = 0.0062, re = /<polygon points="([^"]+)" fill="([^"]+)"/g; let m, n = 0;
+  for (const svg = garmentIcon(id, col); (m = re.exec(svg));) {
+    if (m[2] === SKIN) continue; const s = new THREE.Shape(m[1].split(' ').map((q) => { const [x, y] = q.split(',').map(Number); return new THREE.Vector2((x - 50) * K, -y * K); })), d = 0.05 + n * 0.012;
+    parts.push(paint(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.012, bevelSegments: 1 }).translate(0, -0.03, -d / 2), m[2])); n++;
+  }
+  parts.push(tube([0, -0.05, 0], [0, 0.05, 0], 0.007, 0xd3dae2, 6), tube([-0.13, -0.075, 0], [0, -0.04, 0], 0.011, 0x8a6a43, 6), tube([0.13, -0.075, 0], [0, -0.04, 0], 0.011, 0x8a6a43, 6)); return mergeGeometries(parts);
 }
 
 const css = (n) => (typeof n === 'number' ? '#' + n.toString(16).padStart(6, '0') : n);

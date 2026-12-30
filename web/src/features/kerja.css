@@ -1,0 +1,21 @@
+/* Job HUDs. The clothes-shop card sits at the top, so the customer and the rail stay in view; it takes the place of the other top chips. */
+.slot-topCenter:has(.bj-kad) > :not(.bj-kad) { display: none; } body:has(.bj-kad) .toasts { top: 172px; }
+.bj-kad { background: var(--cream); color: var(--text); border-radius: 16px; padding: 10px 14px; width: min(470px, 52vw); box-shadow: 0 5px 0 rgba(0,0,0,.25); display: grid; gap: 6px; }
+.bj-kad .r { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .bj-kad .t { font: 600 var(--f16) var(--head); color: var(--primary); }
+.bj-kad .rp-chips { margin: 0; } .bj-kad .rp-note { margin: 0; padding: 7px 12px; } .bj-kad .btn { min-height: 44px; padding: 6px 14px; }
+@media (max-height: 520px) { .bj-kad { padding: 6px 10px; gap: 4px; } .bj-kad .r { grid-area: 1 / 1; align-items: flex-start; } .bj-kad .rp-note { grid-area: 1 / 1; align-self: end; margin-right: 104px; padding: 0; background: none; line-height: 1.15; } .bj-kad .rp-chips { gap: 3px 5px; } .bj-kad .rp-chip { padding: 1px 7px; } body:has(.bj-kad) .toasts { top: auto; bottom: 12px; } }
+@media (pointer: coarse) { .rp-hud .btn, .bj-kad .btn { min-height: 56px; } }
+/* the job bar sits on the bottom edge, below the child's feet */
+.slot-bottomCenter:has(.rp-hud) { bottom: max(10px, env(safe-area-inset-bottom)); } body:has(.rp-hud) .prompt { bottom: 134px; }
+@media (max-height: 520px) { .rp-hud { padding: 6px 12px; gap: 3px; } .rp-hud .rp-sweep-btn { min-height: 56px; min-width: 120px; } body:has(.rp-hud) .prompt { bottom: 118px; } }
+/* touch: between the joystick (its touch area lies above the UI) and the run button */
+@media (pointer: coarse) and (max-height: 520px) { .slot-bottomCenter:has(.rp-hud) { left: calc(50% - 50px); } .rp-hud { min-width: 0; } body:has(.rp-hud) .joy-zone { width: calc(50vw - 220px); } }
+/* the prompt sits just above the job bar, not on it */
+@media (pointer: coarse) and (max-height: 520px) { body:has(.rp-hud) .prompt { bottom: 130px; } }
+/* smallest phones: the bar is about 200 px wide, so the count takes its own line and Sapu / Berhenti get the full width */
+@media (pointer: coarse) and (max-height: 520px) and (min-width: 600px) and (max-width: 720px) { #ui .rp-hud { padding-inline: 8px; } #ui .rp-hud .rp-hud-row:last-child { flex-wrap: wrap; row-gap: 2px; } #ui .rp-hud .rp-hud-row:last-child > .s { flex-basis: 100%; } #ui .rp-hud .rp-hud-row:last-child > .btn { flex: 1; } body:has(.rp-hud) .prompt { bottom: 154px; } }
+/* the hidden coin chip's row still takes taps: the order card (Berhenti) lies above it */
+#ui:has(.bj-kad) .slot-topCenter { z-index: 1; }
+/* phones held sideways: the order card sits at the top between the clock and the minimap, notches included */
+@media (max-height: 520px) and (min-width: 600px) { #ui#ui .slot-topCenter:has(.bj-kad) { top: max(14px, env(safe-area-inset-top)); left: calc(50% + 44px + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2); transform: translateX(-50%); align-items: center; } #ui#ui .bj-kad { width: min(520px, calc(100vw - 360px - env(safe-area-inset-left) - env(safe-area-inset-right))); } }
+

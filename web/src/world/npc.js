@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Batch, rng, clamp } from './util.js';
 import { Avatar, blobs } from '../avatar/avatar.js';
+import { createPather } from '../features/kompas.js';
 
 const SKINS = [0xf1c9a0, 0xe0ac7e, 0xc98e5e, 0xa66a42, 0x8a5434];
 const BAJU = [0x2f8f63, 0x2c6bd6, 0xd6455a, 0xf2c200, 0x8a4fd3, 0xf4f0e6, 0x3a8fc4, 0xf08a24, 0x1f8a8a];
@@ -12,6 +13,9 @@ const TUDUNG = [0xf4f0e6, 0xd6455a, 0x2c6bd6, 0x8a4fd3, 0x2f8f63, 0xe85d8a, 0xf2
 const npcMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const _v = new THREE.Vector3();
 
+// a tag closer than 6 m to the camera shrinks with the distance, so it never fills the screen (this frame's matrix only)
+const from = new THREE.Vector3(), eye = new THREE.Vector3();
+function kecilkan(r, sc, cam) { if (!this.material.sizeAttenuation) return; const k = from.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) / 6; if (k < 1) for (let i = 0, e = this.matrixWorld.elements; i < 11; i++) if (i % 4 < 3) e[i] *= Math.max(k, 0.25); }
 export function label(text, { bg = 'rgba(20,32,48,0.78)', fg = '#fff', size = 40, wrap = 0 } = {}) {
   const c = document.createElement('canvas'), g = c.getContext('2d');
   const font = `bold ${size}px "Trebuchet MS","Segoe UI",sans-serif`; g.font = font;
@@ -23,7 +27,7 @@ export function label(text, { bg = 'rgba(20,32,48,0.78)', fg = '#fff', size = 40
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, c.width / 2, pad * 0.4 + lh * (i + 0.5)));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  const k = 0.0072 * (size / 40); s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 5; return s;
+  const k = 0.0072 * (size / 40); s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 5; s.onBeforeRender = kecilkan; return s;
 }
 
 // feature modules give plain colours; known villagers use their look-sheet preset
@@ -46,7 +50,7 @@ export function createNpcSystem(W, scene) {
     const look = o.look || {}, female = !!(o.female ?? (look.tudung != null)), kid = !!o.kid;
     const a = new Avatar(toLook(o, look, kid, female)), f = a, root = a.root; scene.add(root);
     const [x, z] = o.at; root.position.set(x, 0, z); root.rotation.y = o.face || 0;
-    const n = { id: o.id, root, avatar: a, f, kid, female, name: o.name, role: o.role, phase: Math.random() * 6, swing: 0, walk: null, sitting: false, waveT: 0, lookT: null, speed: o.speed ?? 1.5, bubble: null, bubbleT: 0, ambient: !!o.ambient, t: Math.random() * 10 };
+    const n = { id: o.id, root, avatar: a, f, kid, female, name: o.name, role: o.role, phase: Math.random() * 6, swing: 0, v: 0, route: null, walk: null, sitting: false, waveT: 0, lookT: null, speed: o.speed ?? 1.5, bubble: null, bubbleT: 0, ambient: !!o.ambient, t: Math.random() * 10 };
     if (o.name) { n.label = label(o.name, { size: 36 }); n.label.position.set(0, f.height + 0.45, 0); root.add(n.label); }
     n.setFace = (yaw) => { root.rotation.y = yaw; n.lookT = null; };
     n.lookAt = (tx, tz) => { n.lookT = Math.atan2(tx - root.position.x, tz - root.position.z); };
@@ -133,9 +137,13 @@ export function createNpcSystem(W, scene) {
   for (const kind of ['cat', 'hen']) {
     const b = new Batch({ chunk: false }), head = new Batch({ chunk: false }), tail = new Batch({ chunk: false }), W1 = 0xffffff;
     if (kind === 'cat') {
-      b.box(W1, 0, 0.14, 0, 0.18, 0.2, 0.46, 0, 0.03); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(W1, sx * 0.06, 0, sz * 0.16, 0.06, 0.15, 0.06, 0, 0);
-      head.box(W1, 0, 0, 0, 0.17, 0.15, 0.15, 0, 0.02); for (const k of [-1, 1]) { head.box(W1, k * 0.06, 0.15, 0, 0.05, 0.07, 0.04, 0, 0); head.box(0x1c1c24, k * 0.04, 0.07, 0.08, 0.03, 0.03, 0.01, 0, 0); }
-      tail.box(W1, 0, 0, -0.02, 0.05, 0.05, 0.3, 0, 0);
+      const S = 0xc4c4c4; // a darker stripe of the cat's own colour
+      b.ball(W1, 0, 0.235, 0.09, 0.095, 0.1, 0.13, 2, 0.02); b.ball(W1, 0, 0.23, -0.1, 0.105, 0.115, 0.15, 2, 0.02); for (const z of [-0.14, -0.03, 0.08]) b.ball(S, 0, 0.262, z, 0.088, 0.086, 0.022, 1, 0);
+      for (const sx of [-1, 1]) { for (const z of [0.15, -0.16]) { b.cyl(W1, sx * 0.058, 0.02, z, 0.036, 0.03, 0.2, 7, 0, 0); b.ball(0xffffff, sx * 0.058, 0.025, z + 0.014, 0.036, 0.025, 0.048, 1, 0); } b.ball(W1, sx * 0.07, 0.17, -0.13, 0.045, 0.075, 0.075, 1, 0); }
+      b.ball(W1, 0, 0.3, 0.19, 0.06, 0.08, 0.07, 1, 0);
+      head.ball(W1, 0, 0.085, 0.01, 0.108, 0.094, 0.094, 2, 0); for (const k of [-1, 1]) { head.pyr(W1, k * 0.066, 0.145, 0, 0.075, 0.095, 0.045, 0, 0); head.pyr(0xf2a0a8, k * 0.066, 0.15, 0.014, 0.044, 0.062, 0.032, 0, 0); head.ball(0x1c1c24, k * 0.043, 0.098, 0.089, 0.017, 0.022, 0.012, 1, 0); head.ball(0xffffff, k * 0.024, 0.055, 0.092, 0.03, 0.024, 0.022, 1, 0); }
+      head.ball(0xf08a96, 0, 0.074, 0.112, 0.013, 0.009, 0.009, 1, 0); head.ball(S, 0, 0.168, 0.015, 0.03, 0.014, 0.05, 1, 0);
+      const P = [[0, 0.04, 0.02], [0, 0.07, -0.1], [0, 0.17, -0.17], [0, 0.28, -0.15]]; for (let k = 0; k < 3; k++) { tail.link(k === 2 ? S : W1, P[k], P[k + 1], 0.03 - k * 0.003, 0.028 - k * 0.003, 6, 0); tail.ball(k === 2 ? S : W1, ...P[k + 1], 0.028 - k * 0.003, undefined, undefined, 1, 0); }
     } else {
       b.ball(W1, 0, 0.2, 0, 0.14, 0.14, 0.2, 1, 0.03); for (const k of [-1, 1]) b.box(0xf2a31a, k * 0.03, 0, 0, 0.02, 0.1, 0.02, 0, 0);
       head.ball(W1, 0, 0, 0, 0.06, 0.07, 0.06, 0, 0); head.box(0xf2a31a, 0, -0.01, 0.07, 0.04, 0.025, 0.05, 0, 0); head.box(0xd33b3b, 0, 0.07, 0, 0.02, 0.05, 0.05, 0, 0); tail.box(W1, 0, 0.06, 0, 0.05, 0.16, 0.12, 0, 0);
@@ -155,7 +163,24 @@ export function createNpcSystem(W, scene) {
   [[-52, 46], [-34, 30], [-24, 12], [-60, -16], [88, 98]].forEach(([x, z]) => { for (let k = 0; k < 3; k++) critter('hen', x + (R() - 0.5) * 3, z + (R() - 0.5) * 3); });
 
   // ------------------------------------------------ per-frame
-  const tmp = new THREE.Vector3();
+  const tmp = new THREE.Vector3(), q = new THREE.Vector3(), turn = (d) => Math.atan2(Math.sin(d), Math.cos(d)), HERE = [0, 0]; let find = null;
+  /** can one walk straight from a to b? */
+  const clear = (ax, az, bx, bz, l) => { const k = Math.ceil(l / 0.45); for (let i = 1; i < k; i++) { const x = ax + (bx - ax) * i / k, z = az + (bz - az) * i / k; q.set(x, 0, z); W.grid.push(q, 0.26); if (Math.abs(q.x - x) + Math.abs(q.z - z) > 0.2) return false; } return true; };
+  /** the next point to head for: the goal itself, or the next corner of a way round what stands between. Games set a new n.walk every frame, so the route is kept on n */
+  function way(n, w, l, dt) {
+    const p = n.root.position; let o = n.route; if (o) o.t -= dt;
+    if (!o || o.t < 0 || Math.hypot(o.x - w.x, o.z - w.z) > 1) {
+      o = n.route = { x: w.x, z: w.z, t: o && w.speed > 2.4 ? 0.6 : 2.5, pts: null, i: 1 };
+      if (l > 1.2 && (w.blocked || !clear(p.x, p.z, w.x, w.z, l))) { w.blocked = false; find ??= createPather(W.grid); o.pts = find(p.x, p.z, w.x, w.z); o.t = 1e9; }
+    }
+    if (o.pts) { while (o.i < o.pts.length - 1 && Math.hypot(o.pts[o.i][0] - p.x, o.pts[o.i][1] - p.z) < 0.45) o.i++; if (o.i < o.pts.length - 1) return o.pts[o.i]; }
+    HERE[0] = w.x; HERE[1] = w.z; return HERE;
+  }
+  /** keep an arm's length from the others and from the player: pass on one side instead of walking through */
+  function apart(n, p, fx, fz, ctx, dt) {
+    const shy = (o, r) => { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz); if (d >= r || Math.abs(o.y) > 1.2) return; const k = Math.min(r - d, dt * 2.2), ahead = -(dx * fx + dz * fz) / (d || 1); if (d > 0.01) { p.x += dx / d * k; p.z += dz / d * k; } if (ahead > 0.5) { p.x -= fz * k * 0.9; p.z += fx * k * 0.9; } };
+    for (const o of all) if (o !== n && !o.hidden) shy(o.root.position, 0.62); if (ctx?.player) shy(ctx.player.position, 0.7);
+  }
   api.update = (dt, ctx, camera) => {
     const cp = camera.position;
     for (const n of all) {
@@ -164,20 +189,21 @@ export function createNpcSystem(W, scene) {
       n.t += dt;
       let moving = false; if (n.pauseT > 0) n.pauseT -= dt; // stops for a moment to greet someone
       if (n.walk && !(n.pauseT > 0)) {
-        const w = n.walk, px = r.position.x, pz = r.position.z, ddx = w.x - px, ddz = w.z - pz, dist = Math.hypot(ddx, ddz);
-        if (dist < 0.12) { n.walk = null; w.resolve(true); }
+        const w = n.walk, px = r.position.x, pz = r.position.z, whole = Math.hypot(w.x - px, w.z - pz), to = way(n, w, whole, dt), ddx = to[0] - px, ddz = to[1] - pz, dist = Math.hypot(ddx, ddz) || 1e-6;
+        if (whole < 0.12) { n.walk = null; w.resolve(true); }
         else {
-          const step = Math.min(dist, w.speed * dt); tmp.set(px + (ddx / dist) * step, 0, pz + (ddz / dist) * step);
-          W.grid.push(tmp, 0.28);
-          const moved = Math.hypot(tmp.x - px, tmp.z - pz);
-          r.position.x = tmp.x; r.position.z = tmp.z; moving = true;
-          let d = Math.atan2(ddx, ddz) - r.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); r.rotation.y += d * Math.min(1, dt * 9);
-          if (moved < step * 0.25) { w.stuck += dt; if (w.stuck > 1.6) { n.walk = null; w.resolve(dist < 1.5); } } else w.stuck = 0;
+          // turn first, then get going; slow down before the end
+          const yaw = Math.atan2(ddx, ddz), d = turn(yaw - r.rotation.y), quick = w.speed > 2.4; r.rotation.y += clamp(d * Math.min(1, dt * (quick ? 11 : 6.5)), -dt * 10, dt * 10);
+          const want = w.speed * (quick ? 1 : clamp(1.45 - Math.abs(d), 0.08, 1)) * clamp(whole / 0.7, 0.3, 1); n.v += clamp(want - n.v, -dt * 9, dt * (quick ? 12 : 4.5));
+          const step = Math.min(dist, n.v * dt); tmp.set(px + (ddx / dist) * step, 0, pz + (ddz / dist) * step); apart(n, tmp, ddx / dist, ddz / dist, ctx, dt); W.grid.push(tmp, 0.28);
+          const moved = Math.hypot(tmp.x - px, tmp.z - pz); r.position.x = tmp.x; r.position.z = tmp.z; moving = true;
+          if (moved < step * 0.25) { w.stuck += dt; if (w.stuck > 0.5 && !n.route?.pts) n.route = null, w.blocked = true; if (w.stuck > 1.6) { n.walk = null; w.resolve(whole < 1.5); } } else w.stuck = 0;
         }
-      } else if (n.lookT != null) { let d = n.lookT - r.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); r.rotation.y += d * Math.min(1, dt * 7); }
+      } else if (n.lookT != null) { r.rotation.y += turn(n.lookT - r.rotation.y) * Math.min(1, dt * 7); }
+      if (!moving) n.v = Math.max(0, n.v - dt * 7);
       n.swing += ((moving ? 1 : 0) - n.swing) * Math.min(1, dt * 8); if (n.waveT > 0) n.waveT -= dt;
       const want = n.sitting ? 'sit' : n.waveT > 0 ? 'wave' : n.bubble ? 'talk' : n.pose ?? 'idle'; if (want !== n.avatar.anim) n.avatar.play(want);
-      n.avatar.move((n.walk?.speed ?? n.speed) * n.swing, dt);
+      n.avatar.move(n.v * n.swing, dt);
       n.lag = (n.lag ?? 0) + dt; n.skip = ((n.skip ?? 0) + 1) % (dx * dx + dz * dz > 45 * 45 ? 3 : 1); if (!n.skip) { n.avatar.update(n.lag); n.lag = 0; } // far villagers animate every third frame
       if (n.bubble) { n.bubbleT -= dt; if (n.bubbleT <= 0) { r.remove(n.bubble); n.bubble.material.map.dispose(); n.bubble.material.dispose(); n.bubble = null; n._sayRes?.(); } }
       if (n.label) n.label.visible = api.showLabels && dx * dx + dz * dz < 38 * 38;
@@ -196,7 +222,7 @@ export function createNpcSystem(W, scene) {
       } else {
         const ddx = c.tx - c.g.position.x, ddz = c.tz - c.g.position.z, dist = Math.hypot(ddx, ddz), spd = c.kind === 'cat' ? 0.9 : 0.7;
         if (dist < 0.1 || c.t <= 0) { c.state = 'idle'; c.t = 2 + R() * 6; }
-        else { tmp.set(c.g.position.x + ddx / dist * spd * dt, 0, c.g.position.z + ddz / dist * spd * dt); W.grid.push(tmp, 0.15); c.g.position.x = tmp.x; c.g.position.z = tmp.z; let d = Math.atan2(ddx, ddz) - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * Math.min(1, dt * 8); c.g.position.y = Math.abs(Math.sin(c.ph)) * 0.02; c.hm.rotation.x = 0; if (c.kind === 'cat') c.tm.rotation.y = Math.sin(c.ph) * 0.3; }
+        else { tmp.set(c.g.position.x + ddx / dist * spd * dt, 0, c.g.position.z + ddz / dist * spd * dt); W.grid.push(tmp, 0.15); c.g.position.x = tmp.x; c.g.position.z = tmp.z; c.g.rotation.y += turn(Math.atan2(ddx, ddz) - c.g.rotation.y) * Math.min(1, dt * 8); c.g.position.y = Math.abs(Math.sin(c.ph)) * 0.02; c.hm.rotation.x = 0; if (c.kind === 'cat') c.tm.rotation.y = Math.sin(c.ph) * 0.3; }
       }
       c.sync();
     }

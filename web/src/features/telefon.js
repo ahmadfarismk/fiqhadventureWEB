@@ -2,7 +2,8 @@
 // While an app runs, every ui.panel it opens is shown on the phone's screen (ui.host). Leaving an app with a null value goes back to the
 // home screen; any other value (go there, ride, start a drill) puts the phone away. Key P or the dock button.
 import './telefon.css';
-const LEBAR = new Set(['kadilmu', 'pakaian', 'latihan', 'kamus']);   // these turn the phone on its side
+import { ikon, appIkon } from '../ui/ikon.js';
+const LEBAR = new Set(['kadilmu', 'pakaian', 'latihan', 'kamus', 'peta']);   // these turn the phone on its side
 const KELUAR = new Set(['latihan', 'mainan', 'kerja', 'kenderaan']);  // a choice here means: put the phone away first
 const DOK = ['kamera', 'mesej', 'galeri', 'peta'];
 const UTAMA = ['harian', 'mainan', 'kerja', 'kadilmu', 'latihan', 'kamus', 'solat', 'pakaian', 'kenderaan', 'tetapan'];
@@ -18,12 +19,12 @@ export default {
       bar.innerHTML = `<b>${clock.label()}</b><span class="tf-sig" aria-label="Isyarat">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span><span class="tf-bat" aria-label="Bateri ${batt}%"><i style="width:${batt}%"></i></span>`;
       const t = home?.querySelector('.tf-jam'); if (t) t.textContent = clock.label();
     };
-    const icon = (a) => { const b = el('button', 'tf-app', `${a.icon ? `<img src="${a.icon}" alt="">` : `<div class="tf-emoji" style="background:${a.warna ?? '#fff'}">${a.emoji || '📱'}</div>`}<span>${ui.esc(a.label)}</span>`), n = a.badge?.() || 0; if (n) b.appendChild(el('em', '', String(Math.min(n, 9)))); b.onclick = () => run(a, b); return b; };
+    const icon = (a) => { const b = el('button', 'tf-app', `${appIkon(a.id) || (a.icon ? `<img src="${a.icon}" alt="">` : `<div class="tf-emoji" style="background:${a.warna ?? '#fff'}">${a.emoji || ikon('telefon')}</div>`)}<span>${ui.esc(a.label)}</span>`), n = a.badge?.() || 0; if (n) b.appendChild(el('em', '', String(Math.min(n, 9)))); b.onclick = () => run(a, b); return b; };
     function drawHome() {
-      home.innerHTML = ''; const nx = clock.next(), goal = document.querySelector('.objective:not(.hidden)')?.textContent, foto = ctx.kamera?.dinding(); home.style.backgroundImage = foto ? `linear-gradient(rgba(14,26,51,.15), rgba(14,26,51,.45)), url(${foto})` : '';
+      home.innerHTML = ''; const nx = clock.next(), goal = document.querySelector('.objective:not(.hidden)')?.textContent.trim(), foto = ctx.kamera?.dinding(); home.style.backgroundImage = foto ? `linear-gradient(rgba(14,26,51,.15), rgba(14,26,51,.45)), url(${foto})` : '';
       home.appendChild(el('div', 'tf-masa', `<div class="tf-jam">${clock.label()}</div><div>${clock.hari} · Hari ${clock.day}</div>`));
       const w = el('div', 'tf-wid'), chip = (html, id) => { const b = el('button', '', html); b.onclick = () => find(id) && run(find(id), b); w.appendChild(b); };
-      chip(`<small>Seterusnya</small><b>${nx.label}</b>`, 'solat'); chip(`<small>Syiling</small><b><i class="coin"></i> ${state.get('wang')}</b>`, 'kerja'); if (goal) { chip(`<small>Sekarang</small><b>${ui.esc(goal)}</b>`, 'harian'); w.lastChild.classList.add('penuh'); } home.appendChild(w);
+      chip(`${ikon('waktu')}<small>Seterusnya</small><b>${nx.label}</b>`, 'solat'); chip(`${ikon('kerja')}<small>Syiling</small><b><i class="coin"></i> ${state.get('wang')}</b>`, 'kerja'); if (goal) { chip(`${ikon('bendera')}<small>Sekarang</small><b>${ui.esc(goal)}</b>`, 'harian'); w.lastChild.classList.add('penuh'); } home.appendChild(w);
       const g = el('div', 'tf-grid'), d = el('div', 'tf-dok'), rest = [...UTAMA.map(find).filter(Boolean), ...apps.filter((a) => !UTAMA.includes(a.id) && !DOK.includes(a.id))]; rest.forEach((a, i) => { const b = icon(a); b.style.setProperty('--i', i); g.appendChild(b); }); for (const id of DOK) if (find(id)) d.appendChild(icon(find(id))); home.append(g, d);
     }
     async function run(a, from) {
@@ -53,7 +54,7 @@ export default {
       tanda() { const n = apps.reduce((m, a) => m + (a.pokok ? a.badge?.() || 0 : 0), 0); dot.textContent = n || ''; dot.classList.toggle('hidden', !n); if (n) { b.classList.remove('getar'); void b.offsetWidth; b.classList.add('getar'); } },
     };
     bus.on('clock:minute', tick);
-    const b = el('button', 'dock-btn rp-dock', '<div class="rp-dock-ico">📱</div><span>Telefon</span>'), dot = el('em', 'tf-dot hidden'); b.appendChild(dot); b.onclick = () => { audio.sfx('klik'); t.open(); }; ui.slot('bottomRight').appendChild(b);
+    const b = el('button', 'dock-btn rp-dock', `<span class="ap rp-dock-ico" style="--ap:#24324A">${ikon('telefon')}</span><span>Telefon</span>`), dot = el('em', 'tf-dot hidden'); b.appendChild(dot); b.dataset.kunci = 'P'; b.onclick = () => { b.blur(); audio.sfx('klik'); t.open(); }; ui.slot('bottomRight').appendChild(b);
     addEventListener('keydown', (e) => {
       if (isOpen && e.code === 'Escape') { e.stopImmediatePropagation(); if (!e.repeat) goHome(); return; }
       if (e.code !== 'KeyP' || e.repeat || !ctx.started) return; if (!isOpen) t.open(); else if (!running) hide();

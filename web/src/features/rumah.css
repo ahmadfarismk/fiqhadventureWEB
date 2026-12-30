@@ -1,0 +1,6 @@
+/* Moving furniture: a bar with the three things you can do, above the joystick and the jump button. */
+.rm-bar { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(14,26,51,.88); color: #fff; border-radius: 18px; padding: 10px 12px; display: grid; gap: 8px; justify-items: center; pointer-events: auto; z-index: 6; }
+.rm-bar .t { font: 700 var(--f13)/1.2 var(--font); text-align: center; } .rm-bar .b { display: flex; gap: 8px; } .rm-bar .btn { min-height: 56px; min-width: 96px; white-space: nowrap; } .rm-bar .btn .key { margin-right: 6px; } .rm-bar .btn.tak { opacity: .55; }
+@media (pointer: coarse) { .rm-bar { left: calc(50% - 50px); padding: 8px 10px; } .rm-bar .btn { min-width: 88px; padding-inline: 8px; } .rm-bar .key { display: none; } }
+/* the joystick's touch area lies above the UI: end it where the bar starts, or Letak cannot be tapped */
+body:has(.rm-bar) .joy-zone { width: calc(50vw - 210px); }

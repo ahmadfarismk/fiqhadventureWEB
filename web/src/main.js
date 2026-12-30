@@ -27,7 +27,7 @@ const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.
 addEventListener('resize', resize); const quality = createQuality(renderer, resize);
 
 const breathe = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); }); // lets the loading bar move
-fqLoad.set(0.25, 'Membina kampung...'); await breathe();
+fqLoad.set(0.25, 'Membina kampung...', 0.55, 6); await breathe();
 ui.mount(document.getElementById('ui'));
 interact.mount(document.getElementById('ui'));
 bindCanvas(canvas);
@@ -39,14 +39,14 @@ const [sx, sz] = anchors.POINTS.spawn; player.teleport(sx, sz, Math.PI / 2);
 const ctx = { THREE, scene, camera, renderer, world, player, bus, state, clock, ui, interact, audio, input, anchors };
 window.__ctx = ctx; ctx.quality = quality; spots.init(ctx);
 
-fqLoad.set(0.6, 'Menjemput penduduk kampung...'); await breathe(); audio.setPlace(() => world.placeAt(player.position.x, player.position.z));
+fqLoad.set(0.6, 'Menjemput penduduk kampung...', 0.7); await breathe(); audio.setPlace(() => world.placeAt(player.position.x, player.position.z));
 const mods = Object.values(import.meta.glob('./features/*.js', { eager: true }))
   .map((m) => m.default).filter(Boolean).sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
-for (const m of mods) { try { m.init?.(ctx); } catch (e) { console.error('[feature init]', m.id, e); } }
+for (const [i, m] of mods.entries()) { try { m.init?.(ctx); } catch (e) { console.error('[feature init]', m.id, e); } if (i % 8 === 7) { const p = 0.6 + 0.2 * i / mods.length; fqLoad.set(p, '', p + 0.06, 2); await breathe(); } }
 
-fqLoad.set(0.8, 'Menyediakan grafik...'); await breathe();
+fqLoad.set(0.8, 'Menyediakan grafik...', 0.97); await breathe();
+world.update(0, 11, ctx); ctx.peta?.lukis(); // the map's picture, in late-morning light
 world.update(0, 17.4, ctx); renderer.compile(scene, camera); renderer.render(scene, camera); // build shaders behind the loading screen, not on the first step
-ctx.menuReady(); fqLoad.done();
 
 let last = performance.now(), started = false, pace = 1 / 60;
 bus.on('game:start', () => { started = ctx.started = true; });
@@ -65,3 +65,4 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+fqLoad.done(() => ctx.menuReady()); // the village is already moving behind the picture when it opens

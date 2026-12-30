@@ -1,212 +1,118 @@
-// Kelas: Sekolah KAFA lessons (port of KelasConfig / KelasSilibus / KelasClient / KelasService).
-// The ustaz tells one point at a time (read), then asks (quiz / gate / sort / order). A wrong answer only says "Cuba lagi"
-// (grey-blue, soft sound, nothing lost; red line 6). Cards are earned deterministically (red line 2). All wording is the book's.
+// Kelas: Sekolah KAFA lessons. A lesson is a chain of small games in the room (belajar/*): guess, do, then remember, planned from the book's
+// data by belajar/rancang.js. A wrong try only gives a hint (grey-blue, nothing lost; red line 6). Cards and points are earned at fixed
+// places (red line 2). All religious wording is the book's own.
 import './kelas.css';
 import './papan.css';
-import { gesturePad } from '../ui/gesture.js';
-import { spots } from '../core/spots.js';
-import { react, dragTo } from '../ui/learn.js';
-import { LESSONS, HEADING } from '../data/ibadah/kelas.js';
-import { COVER, PEL } from '../data/ibadah/gambar.js';
+import { LESSONS } from '../data/ibadah/kelas.js';
+import { COVER } from '../data/ibadah/gambar.js';
 import { CARDS } from '../data/ibadah/kad.js';
 import { D } from '../data/ibadah/dialog.js';
+import { plan, partSecs, oldPart, points, full, revive, byId, shuffle, nama } from '../belajar/rancang.js';
+import { record, due, TUMBUH } from '../belajar/ingatan.js';
+import { gelanggang, cariTempat, tickKelas, ABORT } from '../belajar/gelanggang.js';
+import { susun, bina, gulungan, tenang, senarai } from '../belajar/susun.js';
+import { batu, bakul, lari, adik, balang, cabaran, gate } from '../belajar/lompat.js';
+import { taman, tamanNampak, tumbuh, ikon } from '../belajar/taman.js';
 
 export const MATA_PELAJARAN = 5; // my own fixed number (Roblox gave cards, no points for a lesson); once per lesson
-const ABORT = Symbol('abort');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const lessonById = Object.fromEntries(LESSONS.map((l) => [l.id, l]));
-const cardById = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+export const lessonById = byId;
+const cardById = Object.fromEntries(CARDS.map((c) => [c.id, c])), MAIN = { susun, bina, gulungan, tenang, batu, bakul, lari, adik, balang, cabaran, gate };
 const VENUE = { kelas: 'Di kelas', ceramah: 'Ceramah', jeti: 'Cerita musafir', pustaka: 'Perpustakaan' };
 
-/** the cards a lesson can award (read: on open, others: on finishing the segment) */
+/** the cards a lesson can award (notes: when they open, tasks: when they are done) */
 export const lessonCards = (l) => [...new Set(l.segments.flatMap((s) => s.awards || []))];
+const bintang = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n), stars = (ok, n) => (!n || ok / n >= 0.9 ? 3 : ok / n >= 0.6 ? 2 : 1);
 
-/** a lesson's picture for a section: the section's own, else the lesson cover (sensitive steps never get one) */
-const pictureFor = (lesson, key) => PEL[lesson.id]?.[String(key).toLowerCase()] || COVER[lesson.id] || null;
+/** where to go on: [part, item]. Saves from the old board had another number of parts. */
+function mula(state, l) { const r = state.get('kelas')?.[l.id], { parts } = plan(l); if (!r?.bahagian && !r?.item) return [0, 0]; if (r.v !== 2) return [oldPart(l, r.bahagian || 0), 0]; const p = Math.min(r.bahagian || 0, parts.length - 1), n = parts[p][1] - parts[p][0]; return [p, r.item < n ? r.item || 0 : 0]; }
+const lessonStars = (state, l) => { const b = state.get('kelas')?.[l.id]?.b; return b?.length ? Math.min(3, Math.max(1, Math.round(b.reduce((t, x) => t + (x || 0), 0) / plan(l).parts.length))) : 0; };
+const teacherOf = (ctx, who) => ctx.world.getNpc?.({ 'Ustazah Aminah': 'aminah', 'Ustaz Hakim': 'hakim', 'Kak Sofia': 'sofia' }[who] ?? '');
+const isiPoin = (l, id) => { const p = points(l).find((q) => q.id === id); if (p) return nama(l, p) + ': ' + full(p); const q = revive(l, id); return q ? `${q.text} ${q.options.find((o) => o.correct).label}` : null; };
 
-/** Nota Ustaz: one short point per step (a list is told one item at a time, like a real ustaz). */
-function buildSteps(seg, lesson) {
-  const steps = [];
-  for (const key of seg.shows || []) {
-    const v = lesson[key]; const heading = HEADING[key] || key;
-    if (typeof v === 'string') steps.push({ heading, key, text: v });
-    else if (v && !Array.isArray(v) && v.terjemahan) steps.push({ heading, key, text: 'Dalilnya:', dalil: v });
-    else if (Array.isArray(v)) {
-      v.forEach((item, i) => {
-        const s = { heading, key, progress: v.length > 1 ? `${i + 1} / ${v.length}` : null };
-        if (typeof item === 'string') s.text = item;
-        else if (item?.label) {
-          s.text = item.label; s.gated = item.gated; s.sensitive = item.sensitive; s.arab = item.arab;
-          const extra = [item.rakaat ? `${item.rakaat} rakaat` : null, item.tanda, item.nota].filter(Boolean);
-          s.extra = extra.length ? extra.join(' · ') : null;
-        }
-        if (s.text) steps.push(s);
-      });
-    }
-  }
-  return steps;
-}
-
-/** the lesson as a list of items: slides, a short check every 4 slides, then the quiz / gate / sort / order parts */
-const CHECK_EVERY = 4, LONG = 25, PART = 16, plans = {}, texts = {};
-const spoken = (l) => (texts[l.id] ??= l.segments.filter((s) => s.kind === 'read').flatMap((s) => buildSteps(s, l)).filter(sayable).map((s) => s.text));
-const sayable = (s) => !s.sensitive && !s.dalil && s.text.length > 8;
-function plan(l) {
-  if (plans[l.id]) return plans[l.id]; const items = []; let since = 0;
-  l.segments.forEach((seg, si) => {
-    const n0 = items.length, aw = seg.awards || [];
-    if (seg.kind === 'read') { const steps = buildSteps(seg, l), next = l.segments[si + 1]; steps.forEach((s, k) => { items.push({ type: 'slide', s, awards: k ? [] : aw }); if (++since >= CHECK_EVERY && (k < steps.length - 1 || next?.kind === 'read')) { items.push({ type: 'check', recent: steps.slice(Math.max(0, k - 2), k + 1) }); since = 0; } }); }
-    else { since = 0; if (seg.kind === 'quiz') seg.questions.forEach((q, i) => items.push({ type: 'quiz', q, tag: `${seg.prompt || 'Jom uji'} · Soalan ${i + 1} / ${seg.questions.length}`, awards: i === seg.questions.length - 1 ? aw : [] })); else items.push({ type: seg.kind, seg, awards: aw }); }
-    for (let i = n0; i < items.length; i++) items[i].si = si;
-  });
-  // long lessons are cut into parts where a new section starts, as evenly as possible
-  const cuts = []; let slides = 0; items.forEach((it, i) => { if (i && it.si !== items[i - 1].si) cuts.push([i, slides]); if (it.type === 'slide') slides++; }); const bounds = [0];
-  if (slides > LONG) { const n = Math.ceil(slides / PART); for (let k = 1; k < n; k++) { const t = slides * k / n, c = cuts.filter((q) => q[0] > bounds.at(-1)).sort((x, y) => Math.abs(x[1] - t) - Math.abs(y[1] - t))[0]; if (c) bounds.push(c[0]); } }
-  bounds.push(items.length); return (plans[l.id] = { items, parts: bounds.slice(1).map((hi, i) => [bounds[i], hi]) });
-}
-const secs = (items, lo, hi) => items.slice(lo, hi).reduce((t, i) => t + (i.type === 'slide' ? 12 : ['check', 'quiz'].includes(i.type) ? 10 : 15), 0), mins = (s) => Math.max(1, Math.round(s / 60));
-const part = (state, l) => Math.min(state.get('kelas')?.[l.id]?.bahagian || 0, plan(l).parts.length - 1);
-
-/** Run one lesson on the board. Leaving early keeps every finished part. Returns true when finished. */
-export async function runLesson(ctx, lesson, { speaker, staged = false } = {}) {
-  const { ui, state, bus, clock, audio, player, world } = ctx, { esc, el } = ui, { items, parts } = plan(lesson), p0 = part(state, lesson);
-  const who = speaker || (lesson.speaker === 'Pustakawan' ? 'Kak Sofia' : lesson.speaker) || (state.get('watak')?.jantina === 'perempuan' ? 'Ustazah Aminah' : 'Ustaz Hakim'), guru = who.startsWith('Ustazah') ? 'Ustazah' : 'Ustaz';
-  const teacher = world.getNpc?.(who === 'Ustazah Aminah' ? 'aminah' : who === 'Ustaz Hakim' ? 'hakim' : who === 'Kak Sofia' ? 'sofia' : ''), page = lesson.pages || lesson.page, earned = p0 ? [...(state.get('kelas')[lesson.id].earned || [])] : [];
-  let quietT = 0; const gesture = (g, sec = 2.5) => { if (!teacher) return; teacher.pose = g; clearTimeout(quietT); quietT = setTimeout(() => { teacher.pose = null; }, sec * 1000); };
-  if (!p0) { gesture('talk', 6); await ui.dialog([{ who, text: lesson.ustazLine, voice: 'kelas_' + lesson.id }]); }
-
-  const ov = el('div', 'kb-ov', `<div class="kb"><div class="kb-head"><span class="kb-who">${esc(who)}</span><span class="kb-tag"></span><span class="kb-prog"></span></div><div class="kb-bar"><i></i></div><div class="kb-body"></div></div>`), $ = (s) => ov.querySelector(s), body = $('.kb-body');
-  let quit; const aborted = new Promise((r) => { quit = () => r(ABORT); }), race = (p) => Promise.race([p, aborted]).then((v) => { if (v === ABORT) throw ABORT; return v; });
-  const x = el('button', 'panel-x', '✕'); x.setAttribute('aria-label', 'Tutup'); x.onclick = () => { audio.sfx('klik'); quit(); }; $('.kb-head').appendChild(x); const key = (e) => { if (e.code === 'Escape') quit(); else if (['Enter', 'ArrowRight'].includes(e.code) && !e.target.closest?.('button')) $('.kb-next')?.click(); }; addEventListener('keydown', key);
-  document.getElementById('ui').appendChild(ov); requestAnimationFrame(() => ov.classList.add('in')); ui.block(true); const hud = ui.hudShown; ui.hud(false); let flip = false;
-  const tag = (t) => { $('.kb-tag').textContent = t; }, row = (...b) => { const r = el('div', 'ib-row'); r.append(...b); body.appendChild(r); return r; }, turn = () => { body.classList.remove('turn'); void body.offsetWidth; body.classList.add('turn'); };
-  const click = (label, kind = 'primary', cls = '') => { const b = ui.button(label, null, { kind }); if (cls) b.classList.add(cls); return b; }, tapped = (b) => new Promise((r) => { b.addEventListener('click', () => r()); });
-  function award(id) {
-    if (!ctx.kad?.unlock(id, { silent: true })) return; earned.push(id); audio.sfx('kad'); const c = cardById[id], f = el('div', 'kb-fly', c?.img ? `<img src="${c.img}" alt="">` : esc(c?.title ?? 'Kad')); ov.appendChild(f); setTimeout(() => f.remove(), 1700);
-  }
-
-  async function slide(s, i, lo) {
-    tag(s.heading); gesture(s.dalil || s.arab ? 'point' : 'talk'); if (staged) { flip = !flip; stage(ctx, flip ? 5.4 : 5.8); }
-    const pic = !s.dalil && !s.arab && !s.sensitive && pictureFor(lesson, s.key), w = el('div', 'kb-slide' + (pic ? ' two' : '')); body.innerHTML = ''; body.appendChild(w);
-    if (pic) { const im = new Image(); im.alt = ''; im.src = pic; im.onerror = () => { im.remove(); w.classList.remove('two'); }; w.appendChild(im); }  // some pictures were removed on purpose
-    const t = el('div', 'kb-text'); w.appendChild(t);
-    if (s.dalil) { t.innerHTML = `<p>${esc(s.text)}</p>`; if (s.dalil.arab) t.appendChild(ui.arab(s.dalil.arab)); t.insertAdjacentHTML('beforeend', `<h2>${esc(s.dalil.terjemahan)}</h2><small>${esc(s.dalil.rujukan || '')}</small>`); }
-    else { if (s.arab) t.appendChild(ui.arab(s.arab)); t.insertAdjacentHTML('beforeend', `<h2>${esc(s.text)}${s.gated ? ' · belum dibuka' : ''}</h2>${s.progress ? `<small>${esc(s.progress)}</small>` : ''}${s.extra ? `<small>${esc(s.extra)}</small>` : ''}`); }
-    const next = click('Seterusnya', 'gold', 'kb-next'), back = click('Kembali', 'ghost'); back.style.visibility = i > lo ? '' : 'hidden'; row(back, next); turn(); return race(Promise.race([tapped(next).then(() => 1), tapped(back).then(() => -1)]));
-  }
-  /** one question; a wrong tap only says "cuba lagi", after two the book page is shown */
-  async function ask(text, options) {
-    body.innerHTML = `<h2>${esc(text)}</h2>`; const list = el('div', 'ib-opts'), hint = el('div', 'ib-hint'); hint.setAttribute('aria-live', 'polite'); body.append(list, hint); let done = false, wrong = 0; turn();
-    await race(new Promise((res) => shuffle(options).forEach((o, n) => {
-      const b = el('button', 'ib-opt', `<span class="n">${'ABCD'[n]}</span><span>${esc(o.label)}</span>`); list.appendChild(b);
-      b.onclick = () => { if (done) return; const ok = !!o.correct; audio.sfx(ok ? 'betul' : 'salah'); hint.className = 'ib-hint' + (ok ? ' sah' : ''); hint.textContent = react(ctx, ok); gesture(ok ? 'talk' : 'think', 1.8); b.classList.remove('batal'); void b.offsetWidth; b.classList.add(ok ? 'sah' : 'batal'); if (ok) { done = true; setTimeout(res, 900); } else if (++wrong === 2 && page) body.appendChild(el('div', 'kb-page', `Lihat m/s ${esc(page)}`)); };
-    })));
-  }
-  async function check(it) {
-    const ok = it.recent.filter(sayable); if (!ok.length) return; tag(`Semakan ${guru}`); const right = shuffle(ok)[0].text, mine = new Set(spoken(lesson)), decoys = [];
-    for (const l of shuffle(LESSONS)) { if (l === lesson) continue; const t = shuffle(spoken(l)).find((q) => q.length < 90 && !mine.has(q) && !decoys.includes(q)); if (t) decoys.push(t); if (decoys.length === 2) break; }
-    await ask(`Mana satu yang ${guru} baru sebut?`, [{ label: right, correct: true }, ...decoys.map((label) => ({ label }))]);
-  }
-  async function gate(seg) {
-    tag(seg.isSijilMukallaf ? 'Sijil Mukallaf' : 'Pengesahan'); body.innerHTML = `<h2>${esc(seg.question)}</h2>`;
-    await race(new Promise((res) => { const pad = gesturePad({ onRep: () => { pad.off(); audio.sfx('betul'); setTimeout(() => { pad.dispose(); res(); }, 500); } }); body.appendChild(pad.el); pad.set({ mode: 'hold', time: 1.2, text: `Tahan: ${seg.options[0].label}` }); }));
-  }
-  async function sort(seg) {
-    const cards = shuffle(seg.cards);
-    for (let i = 0; i < cards.length; i++) {
-      const c = cards[i]; tag(`${seg.prompt} · ${i + 1} / ${cards.length}`); body.innerHTML = '<p>Seret kad ke tempat yang betul, atau tekan tempat itu.</p>'; const card = el('div', 'ib-bigcard drag', esc(c.label)), bins = el('div', 'ib-bins'), hint = el('div', 'ib-hint'); body.append(card, bins, hint); turn();
-      await race(new Promise((res) => {
-        let done = false; const put = (b) => { if (done) return; const ok = b.bin === c.bin; audio.sfx(ok ? 'betul' : 'salah'); b.classList.remove('batal'); void b.offsetWidth; b.classList.add(ok ? 'sah' : 'batal'); hint.className = 'ib-hint' + (ok ? ' sah' : ''); hint.textContent = ok ? 'Betul!' : 'Cuba lagi'; if (ok) { done = true; card.classList.add('off'); setTimeout(res, 550); } };
-        for (const bin of seg.bins) { const b = el('button', 'ib-opt drop', `<span>${esc(bin.label)}</span>`); b.bin = bin.id; b.onclick = () => put(b); bins.appendChild(b); } dragTo(card, () => [...bins.children], put);
-      }));
-    }
-  }
-  async function order(seg) {
-    tag(seg.prompt); body.innerHTML = '<p>Tekan ikut susunan yang betul.</p>'; const list = el('div', 'ib-opts'), hint = el('div', 'ib-hint'); body.append(list, hint); let k = 0; turn();
-    await race(new Promise((res) => shuffle(seg.items).forEach((item) => {
-      const b = el('button', 'ib-opt', `<span class="n">?</span><span>${esc(item)}</span>`); list.appendChild(b);
-      b.onclick = () => { if (b.classList.contains('sah')) return; const ok = item === seg.items[k]; audio.sfx(ok ? 'betul' : 'salah'); hint.textContent = ok ? '' : 'Belum lagi, cuba yang lain'; b.classList.remove('batal'); void b.offsetWidth; b.classList.add(ok ? 'sah' : 'batal'); if (ok) { b.firstChild.textContent = ++k; if (k === seg.items.length) setTimeout(res, 700); } };
-    })));
-  }
-  async function rest(n) {
-    tag('Rehat'); $('.kb-prog').textContent = ''; audio.sfx('kad'); body.innerHTML = `<h2>Bahagian ${n} daripada ${parts.length} selesai!</h2><div class="kb-dots">${parts.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><p>Minum air, regangkan badan. Permainan kamu sudah disimpan.</p>`;
-    const go = click('Teruskan', 'gold', 'kb-next'), out = click('Simpan &amp; keluar', 'ghost'); out.addEventListener('click', quit); row(out, go); turn(); await race(tapped(go));
+/** Run one lesson. Leaving early keeps everything up to the last finished game. Returns true when the lesson is finished. */
+export async function runLesson(ctx, lesson, { speaker } = {}) {
+  const { ui, state, bus, clock, audio, player } = ctx, { esc, el } = ui, { items, parts } = plan(lesson), [p0, i0] = mula(state, lesson), rec = () => state.get('kelas')?.[lesson.id];
+  const who = speaker || (lesson.speaker === 'Pustakawan' ? 'Kak Sofia' : lesson.speaker) || (state.get('watak')?.jantina === 'perempuan' ? 'Ustazah Aminah' : 'Ustaz Hakim'), teacher = teacherOf(ctx, who), earned = p0 || i0 ? [...(rec().earned || [])] : [], tally = new Map(), silap = new Set();
+  if (!p0 && !i0) { if (teacher) teacher.pose = 'talk'; await ui.dialog([{ who, text: lesson.ustazLine, voice: 'kelas_' + lesson.id }]); if (teacher) teacher.pose = null; }
+  const A = gelanggang(ctx, { who, teacher, tempat: cariTempat(ctx) });
+  ctx.kelas.arena = A;
+  const L = { lesson, page: lesson.pages || lesson.page, silap, rekod(id, ok, mode) { const met = state.get('ingat')?.[lesson.id]?.[id]; if (mode === 'ingat') { record(state, clock.day, lesson.id, id, ok); if (!/^(sort|order)/.test(id)) { tally.set(id, ok); if (ok) silap.delete(id); else silap.add(id); } } else if (!met) record(state, clock.day, lesson.id, id, false); } };
+  const award = (id, quiet) => { if (!ctx.kad?.unlock(id, { silent: true })) return; earned.push(id); if (quiet) return; audio.sfx('kad'); const c = cardById[id], f = el('div', 'kb-fly', c?.img ? `<img src="${c.img}" alt="">` : esc(c?.title ?? 'Kad')); A.ov.appendChild(f); setTimeout(() => f.remove(), 1700); };
+  const simpan = (p, i) => state.update('kelas', (k) => { Object.assign((k[lesson.id] ??= {}), { bahagian: p, item: i, v: 2, earned: [...earned] }); });
+  const ingat = () => { const n = tally.size, ok = [...tally.values()].filter(Boolean).length, miss = [...tally].filter(([, v]) => !v).map(([id]) => isiPoin(lesson, id)).filter(Boolean); return { n, ok, html: `<div class="ib-stars" aria-label="${stars(ok, n)} daripada 3 bintang">${bintang(stars(ok, n))}</div>${n ? `<h2>Kamu ingat ${ok} daripada ${n}</h2>` : ''}${miss.length ? `<p class="bl-ask">Baca sekali lagi, nanti kita ulang:</p>${senarai(miss)}` : n ? '<p>Semua kamu ingat. Hebat!</p>' : ''}` }; };
+  const markah = (p) => { const { ok, n } = ingat(); state.update('kelas', (k) => { const r = (k[lesson.id] ??= {}); (r.b ??= [])[p] = Math.max(r.b[p] || 0, stars(ok, n)); }); };
+  async function rest(p) {
+    A.clear(); A.tag('Rehat'); A.prog('', 1); audio.sfx('kad'); A.say(`<div class="ib-sum"><p>Bahagian ${p + 1} daripada ${parts.length} selesai</p>${ingat().html}</div>`);
+    const out = ui.button('Simpan &amp; keluar', A.quit, { kind: 'ghost' }); const go = A.button('Teruskan'); A.body.querySelector('.ib-row').prepend(out); await go; tally.clear(); silap.clear();
   }
   async function finish() {
-    const first = !state.get('kelas')?.[lesson.id]?.done; state.update('kelas', (k) => { const r = (k[lesson.id] ??= {}); r.done = true; r.kali = (r.kali || 0) + 1; r.hari = clock.day; delete r.bahagian; delete r.earned; });
-    if (first) state.addMata(MATA_PELAJARAN, 'kelas'); bus.emit('kelas:selesai', { lessonId: lesson.id, first }); audio.sfx('kad'); tag('Pelajaran selesai!'); $('.kb-prog').textContent = ''; $('.kb-bar i').style.width = '100%';
-    body.innerHTML = `<div class="ib-sum"><h2>${esc(lesson.title)}</h2><div class="ib-badge">${first ? `+${MATA_PELAJARAN} mata` : 'Ulang kaji, bagus!'}</div>${earned.length ? `<p>Kad Ilmu baharu</p><div class="ib-cardsrow">${earned.map((id) => { const c = cardById[id]; return `<div class="ib-mini">${c?.img ? `<img src="${c.img}" alt="">` : ''}<div>${esc(c?.title ?? id)}</div></div>`; }).join('')}</div>` : '<p>Semua kad pelajaran ini sudah ada dalam Kad Ilmu kamu.</p>'}</div>`;
-    const ok = click('Teruskan', 'sah', 'kb-next'); row(ok); turn(); await tapped(ok);
+    const first = !rec()?.done; state.update('kelas', (k) => { const r = (k[lesson.id] ??= {}); r.done = true; r.kali = (r.kali || 0) + 1; r.hari = clock.day; for (const q of ['bahagian', 'item', 'earned', 'v']) delete r[q]; });
+    if (first) state.addMata(MATA_PELAJARAN, 'kelas'); bus.emit('kelas:selesai', { lessonId: lesson.id, first }); taman(ctx); audio.sfx('kad'); A.clear(); A.tag('Pelajaran selesai!'); A.prog('', 1); const g = tumbuh(state, lesson);
+    A.say(`<div class="ib-sum"><p>${esc(lesson.title)}</p>${ingat().html}<div class="bl-hasil"><span class="ib-badge">${first ? `+${MATA_PELAJARAN} mata` : 'Ulang kaji, bagus!'}</span>${g >= 0 ? `<span>${ikon(g)} ${TUMBUH[g]} di taman kelas</span>` : ''}</div>${earned.length ? `<p>Kad Ilmu baharu</p><div class="ib-cardsrow">${earned.map((id) => { const c = cardById[id]; return `<div class="ib-mini">${c?.img ? `<img src="${c.img}" alt="">` : ''}<div>${esc(c?.title ?? id)}</div></div>`; }).join('')}</div>` : ''}</div>`);
+    if (!A.rata) ctx.world.fx.confetti(player.position); A.sorak(); A.emote('sorak', 2); await A.button('Tamat', 'sah').catch(() => {});
   }
-
   try {
+    await A.masuk(); for (const it of items.slice(0, parts[p0][0] + i0)) (it.awards || []).forEach((id) => award(id, true)); // cards of games that an old save counts as done
     for (let p = p0; p < parts.length; p++) {
       const [lo, hi] = parts[p];
-      for (let i = lo; i < hi; i++) {
-        const it = items[i]; $('.kb-prog').textContent = `${parts.length > 1 ? `Bahagian ${p + 1}/${parts.length} · ` : ''}${i - lo + 1} / ${hi - lo}`; $('.kb-bar i').style.width = (i - lo) / (hi - lo) * 100 + '%';
-        if (it.type === 'slide') { it.awards.forEach(award); if (await slide(it.s, i, lo) < 0) { i--; while (i > lo && items[i].type !== 'slide') i--; i--; } continue; }
-        if (it.type === 'check') await check(it); else if (it.type === 'quiz') { tag(it.tag); await ask(it.q.text, it.q.options); } else await { gate, sort, order }[it.type](it.seg);
-        (it.awards || []).forEach(award);
+      for (let i = lo + (p === p0 ? i0 : 0); i < hi; i++) {
+        const it = items[i], read = lesson.segments[it.si].kind === 'read' && it.m !== 'cabaran'; A.prog(`${parts.length > 1 ? `Bahagian ${p + 1}/${parts.length} · ` : ''}${i - lo + 1}/${hi - lo}`, (i - lo) / (hi - lo)); if (read) (it.awards || []).forEach((id) => award(id));
+        await MAIN[it.m](A, L, it, items[i - 1]?.m); if (!read) (it.awards || []).forEach((id) => award(id)); A.clear(); if (i + 1 < hi) simpan(p, i + 1 - lo); await A.walk(...A.HOME); A.face(0, -2);
       }
-      if (p < parts.length - 1) { state.update('kelas', (k) => { Object.assign((k[lesson.id] ??= {}), { bahagian: p + 1, earned: [...earned] }); }); await rest(p + 1); }
+      markah(p); if (p < parts.length - 1) { simpan(p + 1, 0); await rest(p); }
     }
     await finish(); return true;
-  } catch (e) { if (e !== ABORT) throw e; return false; } finally { removeEventListener('keydown', key); clearTimeout(quietT); if (teacher) teacher.pose = null; audio.stopVoice(); ui.block(false); ui.hud(hud); ov.classList.remove('in'); setTimeout(() => ov.remove(), 250); }
+  } catch (e) { if (e !== ABORT) throw e; return false; } finally { A.keluar(); taman(ctx); }
 }
-const stage = (ctx, d) => { const [bx, bz] = ctx.anchors.POINTS.kelasPapan; ctx.player.cameraFocus({ x: bx, y: 1.9, z: bz - 1.4 }, (d + 1.4) * Math.min(1.25, Math.max(1, 1.6 / (innerWidth / innerHeight))), 0.07, 0); };
 
-/** the picker: choose any lesson, run it, come back for another */
+/** Ulang Kaji: about two minutes with the points that are due today, from every finished lesson. No reward, only the garden. */
+async function ulangKaji(ctx) {
+  const { ui, state, clock } = ctx, qs = []; for (const d of due(state, clock.day)) { const q = byId[d.lesson] && revive(byId[d.lesson], d.id); if (q) qs.push(q); if (qs.length === 8) break; }
+  if (!qs.length) { ui.toast('Belum ada yang perlu diulang hari ini. Datang lagi esok!', 'info', 3200); return; }
+  const who = state.get('watak')?.jantina === 'perempuan' ? 'Ustazah Aminah' : 'Ustaz Hakim', A = gelanggang(ctx, { who, teacher: teacherOf(ctx, who), tempat: cariTempat(ctx) }); ctx.kelas.arena = A; let ok = 0, n = 0; const miss = [];
+  try {
+    await A.masuk(); const games = shuffle([lari, balang, adik]), size = Math.ceil(qs.length / 3); for (let k = 0; k * size < qs.length; k++) { const part = qs.slice(k * size, (k + 1) * size), of = Object.fromEntries(part.map((q) => [q.id, q])); A.prog(`Ulang Kaji ${k + 1}/${Math.ceil(qs.length / size)}`, k * size / qs.length);
+      await games[k](A, { lesson: byId[part[0].lesson], page: null, silap: new Set(), rekod(id, good) { const q = of[id]; record(state, clock.day, q.lesson, id, good); n++; if (good) ok++; else miss.push(isiPoin(byId[q.lesson], id)); } }, { mode: 'ingat', qs: part.map((q) => ({ ...q, text: q.quiz ? `${byId[q.lesson].title}: ${q.text}` : q.text })) }); A.clear(); await A.walk(...A.HOME); }
+    A.tag('Ulang Kaji selesai'); A.prog('', 1); A.say(`<div class="ib-sum"><h2>Kamu ingat ${ok} daripada ${n}</h2>${miss.length ? `<p class="bl-ask">Baca sekali lagi:</p>${senarai(miss.filter(Boolean))}` : '<p>Pokok kamu di taman kelas makin subur!</p>'}</div>`); ctx.audio.sfx('kad'); A.sorak(); await A.button('Tamat', 'sah');
+  } catch (e) { if (e !== ABORT) throw e; } finally { A.keluar(); taman(ctx); }
+}
+
+/** the picker: one clear next step on top, then every lesson with its stars and its plant */
 async function pickLesson(ctx) {
-  const { ui, state } = ctx, { esc } = ui, body = ui.el('div', 'ib-flow'); body.appendChild(ui.el('p', 'lead', 'Pilih pelajaran. Setiap pelajaran memberi Kad Ilmu.'));
+  const { ui, state, clock } = ctx, { esc } = ui, body = ui.el('div', 'ib-flow'), done = (l) => !!state.get('kelas')?.[l.id]?.done, half = (l) => mula(state, l).some(Boolean), n = due(state, clock.day).length;
+  const next = LESSONS.find(half) ?? LESSONS.find((l) => !done(l)), pick = (v) => { ctx.audio.sfx('klik'); body.parentElement.closePanel(v); }, big = ui.el('div', 'bl-utama');
+  if (next) { const b = ui.el('button', 'bl-besar', `${COVER[next.id] ? `<img src="${COVER[next.id]}" alt="">` : ''}<span><small>${half(next) ? 'Sambung pelajaran' : 'Pelajaran seterusnya'}</small><b>${esc(next.title)}</b><small>≈${Math.round(partSecs(next, mula(state, next)[0]) / 60)} minit</small></span>`); b.onclick = () => pick(next.id); big.appendChild(b); }
+  const u = ui.el('button', 'bl-besar ulang', `${ikon(n ? 1 : 3)}<span><small>Ulang Kaji · 2 minit</small><b>${n ? `${n} perkara perlu diulang` : 'Semua masih segar'}</b><small>Ingat semula, pokok kamu tumbuh</small></span>`); u.disabled = !n; u.onclick = () => pick('ulang'); big.appendChild(u); body.appendChild(big);
   for (const v of Object.keys(VENUE)) {
     const list = LESSONS.filter((l) => l.venue === v); if (!list.length) continue; const grid = ui.el('div', 'ib-grid'); body.append(ui.el('div', 'ib-sec', VENUE[v]), grid);
     for (const l of list) {
-      const done = !!state.get('kelas')?.[l.id]?.done, cards = lessonCards(l), have = cards.filter((c) => ctx.kad?.has(c)).length, { items, parts } = plan(l), at = part(state, l);
-      const time = parts.length > 1 ? `${parts.length} bahagian · ≈${mins(secs(items, ...parts[0]))} min setiap bahagian` : `≈${mins(secs(items, 0, items.length))} min`;
-      const b = ui.el('button', 'ib-card' + (done ? ' done' : ''), `<div class="pic">${COVER[l.id] ? `<img src="${COVER[l.id]}" alt="" loading="lazy">` : ''}</div><div class="t">${esc(l.title)}</div><div class="s">m/s ${esc(l.pages || l.page)} · ${have}/${cards.length} kad${done ? ' · <span class="ok">selesai</span>' : ''}<br>${time}${at ? `<br><b>Sambung bahagian ${at + 1}</b>` : ''}</div>`);
-      b.onclick = () => { ctx.audio.sfx('klik'); body.parentElement.closePanel(l.id); }; grid.appendChild(b);
+      const cards = lessonCards(l), have = cards.filter((c) => ctx.kad?.has(c)).length, { parts } = plan(l), [at, i] = mula(state, l), s = lessonStars(state, l), g = tumbuh(state, l);
+      const b = ui.el('button', 'ib-card' + (done(l) ? ' done' : ''), `<div class="pic">${COVER[l.id] ? `<img src="${COVER[l.id]}" alt="" loading="lazy">` : ''}</div><div class="t">${esc(l.title)}</div><div class="s">m/s ${esc(l.pages || l.page)} · ${have}/${cards.length} kad${done(l) ? ' · <span class="ok">selesai</span>' : ''}<br>${parts.length > 1 ? `${parts.length} bahagian · ` : ''}≈${Math.round(partSecs(l, 0) / 60)} min${parts.length > 1 ? ' setiap satu' : ''}<span class="bl-kad"><span class="bl-bintang" aria-label="${s} daripada 3 bintang">${bintang(s)}</span>${ikon(g)}<span>${g < 0 ? 'Belum ditanam' : TUMBUH[g]}</span></span>${at || i ? `<b>Sambung bahagian ${at + 1}</b>` : ''}</div>`);
+      b.onclick = () => pick(l.id); grid.appendChild(b);
     }
   }
   return ui.panel({ title: 'Papan Pelajaran', body, wide: true, buttons: [{ label: 'Tutup', value: null, kind: 'ghost' }] });
 }
 
 let running = false;
-/** sit at a desk in front of the whiteboard; the teacher stands beside it */
-export async function openBoard(ctx) {
-  if (running) return; running = true; const { ui, player, clock } = ctx, from = [player.position.x, player.position.z], yaw = player.root.rotation.y; clock.pause('kelas'); player.freeze(); ctx.kenderaan?.dismount?.();
-  try {
-    await ui.dialog([{ ...D.hakim_hello, voice: 'hakim_hello' }]); await ui.fade(true, 250);
-    const seats = [6.7, 9.2, 11.7].flatMap((z) => [59.3, 68.7, 56.6, 71.4].flatMap((x) => [[x + (x < 64 ? 0.95 : -0.95), z + 0.85], [x + (x < 64 ? -0.95 : 0.95), z + 0.85]])), go = (i) => { player.teleport(...seats[i], Math.PI); player.setSeated(true); stage(ctx, 5.8); }, k = spots.free(seats, 0); go(k); spots.hold(seats, k, () => running, go);
-    ui.hud(false); ctx.world.labels(false); await ui.fade(false, 250);
-    for (let id; (id = await pickLesson(ctx));) await runLesson(ctx, lessonById[id], { staged: true });
-    await ui.fade(true, 250); player.setSeated(false); player.cameraRelease(); spots.settle(spots.around(from), yaw); ui.hud(true); await ui.fade(false, 250);
-  } finally { ui.hud(true); ctx.world.labels(true); player.setSeated(false); player.cameraRelease(); clock.resume('kelas'); player.unfreeze(); running = false; }
+/** one lesson activity at a time; the clock stands still and the child is safe from everything else */
+async function dalam(ctx, fn) { if (running) return; running = true; ctx.clock.pause('kelas'); ctx.player.freeze(); try { return await fn(); } finally { ctx.clock.resume('kelas'); ctx.player.unfreeze(); running = false; } }
+/** the teacher greets, the child picks lessons until it is enough */
+export const openBoard = (ctx) => dalam(ctx, async () => {
+  const { ui } = ctx; ctx.kenderaan?.dismount?.(); await ui.dialog([{ ...D.hakim_hello, voice: 'hakim_hello' }]);
+  for (let id; (id = await pickLesson(ctx));) await (id === 'ulang' ? ulangKaji(ctx) : runLesson(ctx, byId[id]));
   await ui.dialog([{ ...D.hakim_bye, voice: 'hakim_bye' }]);
-}
+});
 
 export default {
   id: 'kelas', order: 55,
   init(ctx) {
-    const { ui, interact, anchors, bus } = ctx;
-    const [bx, bz] = anchors.POINTS.kelasPapan;
-    const npcs = { done: false };
-    function spawn() {
-      if (npcs.done || !ctx.world.npc) return;
-      try {
-        ctx.world.npc({ id: 'hakim', at: [bx - 4, bz], face: 0, name: 'Ustaz Hakim', role: 'ustaz', look: { baju: 0xf4efe4, seluar: 0x24324a, kopiah: 0x16202f } });
-        ctx.world.npc({ id: 'aminah', at: [bx + 4, bz], face: 0, name: 'Ustazah Aminah', role: 'ustazah', look: { baju: 0x186a72, seluar: 0x186a72, tudung: 0xf4efe4 } });
-        npcs.done = true;
-      } catch (e) { console.warn('[kelas] npc', e); }
-    }
-    spawn(); bus.on('game:start', spawn);
-    let acc = 0; ctx.__kelasUpdate = (dt) => { if (!npcs.done && (acc += dt) > 1) { acc = 0; spawn(); } };
-
-    interact.add({
-      id: 'kelas_papan', at: anchors.POINTS.kelasPapan, radius: 3.2, label: 'Masuk kelas',
-      onUse: () => openBoard(ctx),
-    });
-    ctx.kelas = { openBoard: () => openBoard(ctx), get running() { return running; }, runLesson: async (id, o) => { if (running) return; running = true; ctx.clock.pause('kelas'); ctx.player.freeze(); try { return await runLesson(ctx, lessonById[id], o); } finally { ctx.clock.resume('kelas'); ctx.player.unfreeze(); running = false; } }, lessons: LESSONS };
+    const { interact, anchors, bus, world } = ctx, [bx, bz] = anchors.POINTS.kelasPapan; let there = false;
+    const spawn = () => { if (there || !world.npc) return; there = true; world.npc({ id: 'hakim', at: [bx - 4, bz], face: 0, name: 'Ustaz Hakim', role: 'ustaz', look: { baju: 0xf4efe4, seluar: 0x24324a, kopiah: 0x16202f } }); world.npc({ id: 'aminah', at: [bx + 4, bz], face: 0, name: 'Ustazah Aminah', role: 'ustazah', look: { baju: 0x186a72, seluar: 0x186a72, tudung: 0xf4efe4 } }); };
+    spawn(); bus.on('game:start', () => { spawn(); taman(ctx); }); taman(ctx);
+    interact.add({ id: 'kelas_papan', at: [bx, bz], radius: 3.2, label: 'Masuk kelas', onUse: () => openBoard(ctx) });
+    interact.add({ id: 'kelas_ulang', at: [66.2, 13.2], radius: 1.8, label: 'Ulang Kaji (2 minit)', enabled: () => due(ctx.state, ctx.clock.day).length > 0, onUse: () => dalam(ctx, () => ulangKaji(ctx)) });
+    ctx.kelas = { openBoard: () => openBoard(ctx), get running() { return running; }, runLesson: (id, o) => dalam(ctx, () => runLesson(ctx, byId[id], o)), lessons: LESSONS };
   },
-  update(dt, ctx) { ctx.__kelasUpdate?.(dt); },
+  update(dt, ctx) { tickKelas(dt); tamanNampak(ctx.player.position); },
 };

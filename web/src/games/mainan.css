@@ -21,15 +21,21 @@
 .mg-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .mg-level { background: #fff; border: 3px solid #e2dccd; border-bottom-width: 7px; border-radius: 16px; padding: 14px 6px; display: grid; gap: 6px; justify-items: center; cursor: pointer; font: 700 var(--f16) var(--font); color: var(--text); } .mg-level:hover, .mg-level:focus-visible { border-color: var(--primary); transform: translateY(-2px); } .mg-level small { font-size: var(--f13); opacity: .8; }
 .mg-level.lv0 { border-bottom-color: var(--sah); } .mg-level.lv1 { border-bottom-color: var(--lamp); } .mg-level.lv2 { border-bottom-color: var(--primary); }
 .mg-stars { color: #c98a1c; font-size: var(--f22); letter-spacing: 2px; } .mg-stars.big { font-size: 48px; } .mg-end { text-align: center; }
-/* congkak */
-.ck-wrap { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: rgba(14,26,51,.45); pointer-events: auto; }
-.ck { display: grid; grid-template-columns: 1.1fr repeat(7, 1fr) 1.1fr; grid-template-rows: 1fr 1fr; gap: clamp(4px, 1vw, 12px); width: min(900px, 94vw); padding: clamp(10px, 2vw, 24px); background: linear-gradient(#a86f3c, #7d4c24); border-radius: 90px; border: 6px solid #5a3417; box-shadow: 0 10px 0 rgba(0,0,0,.3), inset 0 4px 0 rgba(255,255,255,.18); }
-.ck button, .ck .rumah { position: relative; border: none; border-radius: 50%; aspect-ratio: 1; background: radial-gradient(circle at 50% 35%, #4d2b12, #6f4220); box-shadow: inset 0 6px 10px rgba(0,0,0,.5); padding: 0; } .ck .rumah { grid-row: 1 / 3; aspect-ratio: auto; border-radius: 60px; }
-.ck button.boleh { cursor: pointer; outline: 4px solid #ffd25e; outline-offset: -2px; } .ck button.boleh:hover { transform: scale(1.06); } .ck .kini { box-shadow: inset 0 6px 10px rgba(0,0,0,.5), 0 0 0 5px #fff; }
-.ck em { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); font: 800 var(--f16) var(--font); background: var(--cream); color: var(--text); border-radius: 999px; min-width: 30px; padding: 1px 6px; } .ck s { position: absolute; width: 22%; max-width: 15px; aspect-ratio: 1; border-radius: 50%; box-shadow: inset -2px -2px 0 rgba(0,0,0,.25); }
-.ck .rumah s { width: 18%; } .ck-say { background: var(--navy); color: #fff; font-weight: 800; border-radius: 14px; padding: 8px 18px; }
+/* congkak: the board is real (3D); these are the touch areas and the counts laid over its holes */
+.ck { position: absolute; inset: 0; pointer-events: none; transition: opacity .25s; } .ck button, .ck .rumah { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; border-radius: 50%; padding: 0; } .ck button { pointer-events: auto; cursor: default; }
+.ck button.boleh { cursor: pointer; box-shadow: inset 0 0 0 4px #ffd25e; animation: ckk 1.4s ease-in-out infinite; } .ck button.boleh:hover, .ck button.boleh:focus-visible { box-shadow: inset 0 0 0 6px #ffd25e, 0 0 0 4px rgba(255,210,94,.35); } .ck .kini { box-shadow: inset 0 0 0 4px #fff; } .ck .kesan { box-shadow: inset 0 0 0 5px #8fd6ff; } @keyframes ckk { 50% { box-shadow: inset 0 0 0 2px #ffd25e; } }
+.ck em { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); font: 800 var(--f16)/1.3 var(--font); background: var(--cream); color: var(--text); border-radius: 999px; min-width: 30px; padding: 1px 6px; text-align: center; } .ck button:nth-child(n+9) em { bottom: auto; top: -13px; }
+.ck-say { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--navy); color: #fff; font-weight: 800; border-radius: 14px; padding: 8px 18px; white-space: nowrap; }
 /* fishing */
 .pc { position: absolute; right: max(5vw, 20px); top: 18%; width: 64px; height: 58%; background: linear-gradient(#5cc0dd, #1d5f86); border: 5px solid var(--navy); border-radius: 18px; overflow: hidden; } .pc .zon { position: absolute; left: 4px; right: 4px; background: rgba(120,220,140,.85); border: 3px solid #fff; border-radius: 12px; } .pc .ikan { position: absolute; left: 50%; font-size: 30px; line-height: 1; transform: translate(-50%, 50%) scaleX(-1); }
 .pc-bar { position: absolute; right: calc(max(5vw, 20px) + 76px); top: 18%; width: 20px; height: 58%; border: 4px solid var(--navy); border-radius: 12px; background: #e2dccd; overflow: hidden; } .pc-bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--lamp); }
 .mg-mini { color: #c98a1c; letter-spacing: 1px; }
 .mg-tip:empty { display: none; }
+@media (pointer: coarse) { .mg-top .btn { min-height: 56px; } }
+/* one line when it fits: centred with left 50% it wrapped at half the screen and covered the ball */
+.mg-tip { width: max-content; }
+/* the match shows Lari and Lompat too: SEPAK and HANTAR sit just above them */
+@media (pointer: coarse) and (max-height: 520px) { .mg-btn.a { bottom: 108px; } .mg-btn.b { bottom: 94px; } }
+/* notched phones */
+.mg-btn.a { right: calc(24px + env(safe-area-inset-right)); } .mg-btn.b { right: calc(126px + env(safe-area-inset-right)); }
+@media (max-height: 520px) { .mg-btn.b { right: calc(110px + env(safe-area-inset-right)); } }

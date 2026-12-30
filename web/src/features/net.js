@@ -52,9 +52,9 @@ export default {
       if (joining || c) return 'batal'; joining = true; let why = '';
       try {
         for (;;) {
-          let mineC; const p = profile(), body = el('div', '', '<p class="lead">Sedang masuk bilik...</p>'); body.style.minHeight = '56px';
+          let mineC; const p = profile(), body = el('div', 'nt-tunggu', `<span class="anak"><i></i></span><div><p class="lead">Sedang masuk bilik...</p></div>`); body.querySelector('.anak i').style.backgroundImage = `url(loading/jalan_${ctx.kedai.jantina() === 'perempuan' ? 'p' : 'l'}.webp)`;
           mineC = createClient({ url, mode, code, profile: { ...p, look: ctx.kedai.wireLook() }, names: NAMES, clock, emit: (e, d) => bus.emit(e, d), onJoined: () => { c = mineC; state.roomEnter(); start(); }, onEnd: ended });
-          const t = setInterval(() => { if (mineC.waited > SLOW) body.innerHTML = `<p class="lead">Server sedang bangun. Ini boleh ambil masa seminit.<br>Tunggu ya... ${Math.floor(mineC.waited)} saat</p>`; }, 500);
+          const t = setInterval(() => { if (mineC.waited > SLOW) body.lastChild.innerHTML = `<p class="lead">Server sedang bangun. Ini boleh ambil masa seminit.<br>Tunggu ya... ${Math.floor(mineC.waited)} saat</p>`; }, 500);
           const pr = ui.panel({ title: 'Main Bersama', body, closable: false, buttons: [{ label: 'Batal', value: 'batal', kind: 'ghost' }] }); pr.then((v) => v === 'batal' && mineC.cancel()); why = await mineC.ready; clearInterval(t); close(body, 'siap'); await pr;
           if (!why) { lastCode = mineC.code; if (!ctx.started) { ctx.startGame(); await wait(50); spots.settle(starts(), Math.PI / 2); } break; }
           if (why === 'batal') break; if (why === 'tiada_bilik') { ui.toast(WHY[why], 'batal', 4000); break; }
@@ -70,8 +70,8 @@ export default {
     // ---- the session: a room button (pictures + how many) and Sembang, top left
     const draw = () => { if (row && c) row.querySelector('.nt-n').textContent = c.joined ? `${c.peers.size + 1} orang` : 'Sambung...'; };
     function start() {
-      friends = createFriends(ctx, c, PHRASES); friends.spawnAll(); row = el('div', 'hud-row nt-row'); const room = el('button', 'btn btn-primary nt-room', `${c.code.map((i) => pic(i, 26)).join('')}<span class="nt-n"></span>`); room.setAttribute('aria-label', 'Pemain dalam bilik'); room.onclick = () => { audio.sfx('klik'); open(); };
-      row.append(room, ui.button('Sembang', chat, { kind: 'sah' })); ui.slot('topLeft').appendChild(row); draw();
+      friends = createFriends(ctx, c, PHRASES); friends.spawnAll(); row = el('div', 'hud-row nt-row'); const room = el('button', 'hd nt-room', `${c.code.map((i) => pic(i, 26)).join('')}<span class="nt-n"></span>`); room.setAttribute('aria-label', 'Pemain dalam bilik'); room.onclick = () => { room.blur(); audio.sfx('klik'); open(); };
+      row.append(room, ui.button('Sembang', (e) => { e.currentTarget.blur(); chat(); }, { icon: 'mesej' })); ui.slot('topLeft').appendChild(row); draw();
     }
     function ended(why) { c = null; friends?.dispose(); friends = null; row?.remove(); row = null; document.querySelector('.nt-chat')?.remove(); state.roomExit(); clock.roomStop(); bus.emit('net:left', { lost: !!why }); after(!!why); }
     const calm = async () => { while (ui.modalOpen || interact.busy || player.frozen) await wait(500); };
@@ -95,17 +95,18 @@ export default {
     async function players() {
       const me = c, body = el('div', '', `<p class="lead">Bilik anda (beritahu kawan 4 gambar ini):</p>${codeRow(c.code, 48)}`), list = el('div', 'rp-list'); body.appendChild(list);
       const fill = () => {
-        if (c !== me) return close(body, true); list.innerHTML = `<div class="rp-row"><div class="rp-grow rp-name">${esc(me.myName)} (anda)</div></div>`;
-        for (const [id, p] of me.peers) { const r = el('div', 'rp-row', `<div class="rp-grow rp-name">${esc(p.name)}</div>`), b = ui.button(friends.muted.has(id) ? 'Dengar' : 'Senyapkan', () => { friends.muted.delete(id) || friends.muted.add(id); fill(); }, { kind: 'ghost' }); r.appendChild(b); list.appendChild(r); }
-        if (!me.peers.size) list.appendChild(el('p', 'small', 'Belum ada kawan lain dalam bilik.'));
+        if (c !== me) return close(body, true); list.innerHTML = `<div class="rp-row"><div class="rp-ico"><img src="${ui.potretAnak()}" alt=""></div><div class="rp-grow rp-name">${esc(me.myName)} (anda)</div></div>`;
+        for (const [id, p] of me.peers) { const r = el('div', 'rp-row', `<div class="rp-ico">${ui.ikon('budak')}</div><div class="rp-grow rp-name">${esc(p.name)}</div>`), b = ui.button(friends.muted.has(id) ? 'Dengar' : 'Senyapkan', () => { friends.muted.delete(id) || friends.muted.add(id); fill(); }, { kind: 'ghost' }); r.appendChild(b); list.appendChild(r); }
+        if (!me.peers.size) list.appendChild(ui.kosong('kawan', 'Belum ada kawan lain dalam bilik.'));
       };
       const offs = ['net:peers', 'net:left'].map((e) => bus.on(e, fill) ?? (() => bus.off(e, fill))); fill(); const v = await ui.panel({ title: 'Pemain', body, buttons: [{ label: 'Keluar Bilik', value: 'keluar', kind: 'ghost' }, { label: 'Tutup', value: true, kind: 'sah' }] }); offs.forEach((f) => f()); if (v === 'keluar' && c === me) c.leave();
     }
     function chat() {
       const old = document.querySelector('.nt-chat'); if (old) return old.remove(); if (!c) return; const back = el('div', 'nt-chat'), box = el('div', 'nt-box'), g = el('div', 'nt-says'), foot = el('div', 'ib-row'); back.onclick = (e) => { if (e.target === back) back.remove(); };
       for (const p of PHRASES) { const b = ui.button(esc(p.text), () => { friends?.chat(p.id); back.remove(); }); b.classList.add('nt-say'); g.appendChild(b); }
-      for (const [e, t] of [['wave', 'Lambai'], ['clap', 'Tepuk']]) foot.appendChild(ui.button(t, () => { friends?.emote(e); back.remove(); }, { kind: 'gold' })); foot.appendChild(ui.button('Tutup', () => back.remove(), { kind: 'ghost' })); box.append(g, foot); back.appendChild(box); document.getElementById('ui').appendChild(back);
-      const t = setInterval(() => { if (!back.isConnected) return clearInterval(t); g.classList.toggle('wait', !friends || friends.chatWait() > 0 || !c?.joined); }, 150);
+      for (const [e, t] of [['wave', 'Lambai'], ['clap', 'Tepuk']]) foot.appendChild(ui.button(t, () => { friends?.emote(e); back.remove(); }, { kind: 'gold' })); foot.appendChild(ui.button('Tutup', () => back.remove(), { kind: 'ghost' })); box.append(g, foot); back.appendChild(box); document.getElementById('ui').appendChild(back); g.firstChild.focus({ preventScroll: true });
+      const tutup = (e) => { if (e.code === 'Escape') { e.stopImmediatePropagation(); back.remove(); } }; addEventListener('keydown', tutup, true); // Escape closes this box, it does not open Pause
+      const t = setInterval(() => { if (!back.isConnected) { removeEventListener('keydown', tutup, true); return clearInterval(t); } g.classList.toggle('wait', !friends || friends.chatWait() > 0 || !c?.joined); }, 150);
     }
     ctx.net = {
       get room() { return c; }, get id() { return c?.id; }, get peers() { return c?.peers; }, get isHost() { return !!c && c.host === c.id; }, older, broadcast: (e, d) => c?.broadcast(e, d), standing: (x, z, r) => friends?.standing(x, z, r) ?? [], leave: () => c?.leave(),

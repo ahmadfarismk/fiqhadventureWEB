@@ -6,6 +6,7 @@ import { buildVehicle, SEAT } from '../world/vehicles.js';
 
 const SEND = 0.1, BEAT = 1, REST = 6, BUBBLE = 4, CHAT_EVERY = 2.1, DELAY = 0.15, DELAY_MAX = 0.8, JUMP = 8;
 const now = () => performance.now() / 1000, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), r2 = (v) => Math.round(v * 100) / 100;
+const ALIAS = { sapuan: 'sweep', bakul: 'carry', hulur: 'carry', kutip: 'carry', tuang: 'carry', ambil: 'carry', belai: 'carry', letak: 'carry', santai: 'sit' }; // new work poses -> a pose every version knows
 const KNOWN = new Set(['idle', 'walk', 'run', 'sit', 'talk', 'wave', 'point', 'clap', 'think', 'sweep', 'carry', 'read', 'write', 'wuduk_niat', 'wuduk_muka', 'wuduk_tangan_kanan', 'wuduk_tangan_kiri', 'wuduk_kepala', 'wuduk_kaki_kanan', 'wuduk_kaki_kiri']);
 
 export function createFriends(ctx, net, phrases) {
@@ -51,7 +52,7 @@ export function createFriends(ctx, net, phrases) {
   }
   function send(dt) {
     acc = Math.min(acc + dt, SEND * 2); since += dt; if (acc < SEND) return; acc -= SEND; const p = player.position, v = Math.hypot(player.velocity.x, player.velocity.z), av = player.avatar, car = ctx.kenderaan?.riding || '';
-    let a = car ? (SEAT[car].anim === 'ride' ? 'sit' : 'idle') : av.arms || (v > 0.3 ? (v > 5 ? 'run' : 'walk') : av.anim); if (!KNOWN.has(a)) a = 'idle';
+    let a = car ? (car === 'skuter' ? 'idle' : 'sit') : av.arms || (v > 0.3 ? (v > 5 ? 'run' : 'walk') : av.anim); a = ALIAS[a] ?? a; if (!KNOWN.has(a)) a = 'idle';
     const s = { x: r2(p.x), y: r2(p.y), z: r2(p.z), r: r2(wrap(player.root.rotation.y)), a, v: car }; if (Math.hypot(s.x - last.x, s.z - last.z, s.y - last.y) <= 0.02 && Math.abs(wrap(s.r - last.r)) <= 0.02 && s.a === last.a && s.v === last.v && since < BEAT) return;
     last = s; since = 0; net.broadcast('pos', { ...s, v: car || undefined, t: Math.round(performance.now()) });
   }

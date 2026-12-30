@@ -8,9 +8,9 @@ const HALF = 46, MAP = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; //
 const RISE = 6.6, SET = 18.6;   // period 12 h => continuous over midnight
 const C = (h) => new THREE.Color(h);
 const PAL = {
-  day:   { top: C(0x2c8df0), hor: C(0xb8e8ff), fog: C(0xbfe6f5), hs: C(0xd6ecff), hg: C(0x7ba05a), hi: 2.5, sun: C(0xfff0d0) },
-  twi:   { top: C(0x4b5fb8), hor: C(0xffa56a), fog: C(0xf0b59c), hs: C(0xffdcc4), hg: C(0x7e6658), hi: 1.9, sun: C(0xffa860) },
-  night: { top: C(0x0a1544), hor: C(0x2f4a8c), fog: C(0x1f2d5c), hs: C(0x90a6ee), hg: C(0x37436a), hi: 1.7, sun: C(0xaec4ff) },
+  day:   { top: C(0x2c8df0), hor: C(0xb8e8ff), fog: C(0xbfe6f5), hs: C(0xd8ebff), hg: C(0x9aa86e), hi: 2.35, sun: C(0xffedc8) },
+  twi:   { top: C(0x4b5fb8), hor: C(0xffa56a), fog: C(0xf0b59c), hs: C(0xffe0cc), hg: C(0xb08a78), hi: 2.35, sun: C(0xffb070) },
+  night: { top: C(0x0a1544), hor: C(0x2f4a8c), fog: C(0x1f2d5c), hs: C(0x90a6ee), hg: C(0x46527c), hi: 1.85, sun: C(0xaec4ff) },
 };
 const tmpA = C(0), tmpB = C(0);
 const mix = (out, a, b, t) => out.copy(a).lerp(b, t);
@@ -20,7 +20,7 @@ export function createSky(scene) {
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true;
   sun.shadow.mapSize.set(MAP, MAP); sun.shadow.autoUpdate = false;
   const sc = sun.shadow.camera; sc.left = -HALF; sc.right = HALF; sc.top = HALF; sc.bottom = -HALF; sc.near = 1; sc.far = 240;
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2.2; sun.shadow.intensity = 0.82; // soft edges, never black
   const room = new THREE.DirectionalLight(0xfff0d6, 0); room.position.set(0.45, 0.8, 0.7); // shapes the walls indoors, off outside
   scene.add(sun, sun.target, room);
   scene.fog = new THREE.Fog(0xb9e0ee, 80, 330);
@@ -61,7 +61,7 @@ export function createSky(scene) {
 
   // ---- clouds (low-poly puffs)
   const cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false });
-  const all = [], puff = new THREE.IcosahedronGeometry(1, 3); puff.deleteAttribute('uv');
+  const all = [], puff = new THREE.IcosahedronGeometry(1, 2); puff.deleteAttribute('uv');
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * 6.283 + R() * 0.2, rad = 170 + R() * 230, cx = Math.cos(a) * rad, cy = 74 + R() * 50, cz = Math.sin(a) * rad, n = 4 + Math.floor(R() * 3), s = 9 + R() * 9;
     for (let k = 0; k < n; k++) {
@@ -103,7 +103,7 @@ export function createSky(scene) {
       cloudMat.color.copy(tmpB); cloudMat.emissive.copy(tmpB).multiplyScalar(0.42);
       clouds.rotation.y += dt * 0.0045;
       // directional light: sun by day, moon by night
-      const day = s >= 0; dir.copy(day ? sd : md); dir.y = Math.max(dir.y, 0.3); dir.normalize();
+      const day = s >= 0; dir.copy(day ? sd : md); dir.y = Math.max(dir.y, 0.46); dir.normalize();
       sun.intensity = day ? 3.1 * Math.pow(smooth(0, 0.3, s), 0.75) : 0.95 * smooth(0, -0.3, s);
       if (day) sun.color.copy(cur.sun); else sun.color.copy(P.night.sun);
       // shadow box: centred ahead of a coarse grid cell so walking about reuses the same map, texel-snapped so edges never crawl

@@ -5,16 +5,18 @@
 //   marker([x,z]) / clearMarker(), interior(x,z) -> place key | null, places: {key: {c, door, size}} }
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createWorldCtx, buildSigns, radialTexture } from './util.js';
+import { Batch, compose, pack, createWorldCtx, buildSigns, radialTexture } from './util.js';
 import { createSky } from './sky.js';
 import { buildTerrain } from './terrain.js';
 import { buildMasjidComplex } from './masjid.js';
 import { buildBuildings } from './buildings.js';
 import { buildNature } from './nature.js';
 import { createNpcSystem } from './npc.js';
+import { fanGeo } from './detail.js';
 import { lit, time, walker, ghost, ghostDepth, fades } from './mats.js';
 import { buildGround } from './grass.js';
 import { createFx } from './fx.js';
+import { SPOT } from '../data/roleplay/warga.js';
 import { placeModels } from './models.js';
 
 const C = (h) => new THREE.Color(h);
@@ -30,12 +32,18 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
   buildMasjidComplex(W);
   buildBuildings(W);
   placeModels(W, scene, () => { sky.shadowDirty = true; });
+  for (const s of Object.values(SPOT)) for (const [x, z] of s.path ?? [s.at]) W.reserve(x, z, 1.6, 1.6); W.reserve(-14, 64, 17, 17); // where villagers stand, walk and play tag: no trees
   const nature = buildNature(W, scene);
   const ground = buildGround(W, scene), fx = createFx(scene);
 
   // ---------------- materials + meshes
-  const solidMat = lit();
-  scene.add(W.B.build(solidMat));
+  const solidMat = lit(), rooms = []; // the furnishing of a closed room is a mesh of its own, drawn only when the player is near enough to see it
+  for (const S of W.shells) if (!S.open) {
+    const r = S.rect, t = S.t - 0.03, own = [], box = new THREE.Box3(); box.min.set(r.x0 + t, -1, r.z0 + t); box.max.set(r.x1 - t, S.H + 0.01, r.z1 - t);
+    for (const b of [W.B, S.B, S.R]) for (const [k, list] of b.cells) { const keep = []; for (const g of list) { if (!g.boundingBox) g.computeBoundingBox(); (box.containsBox(g.boundingBox) ? own : keep).push(g); } if (keep.length) b.cells.set(k, keep); else b.cells.delete(k); }
+    if (own.length) { const m = new THREE.Mesh(mergeGeometries(own), solidMat); m.receiveShadow = true; m.visible = false; scene.add(m); rooms.push({ m, r }); }
+  }
+  const lods = W.B.build(solidMat); scene.add(lods); const thin = [...lods.children];
   const winMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   scene.add(W.G.build(winMat, { cast: false, receive: false }));
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -43,10 +51,17 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
   const wtMat = lit({ transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
   scene.add(W.WT.build(wtMat, { cast: false, receive: false }));
 
+  // ceiling fans, turned in the shader
+  const fanMat = lit(); fanMat.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fa = uTime * 4.2 + instanceMatrix[3].x, fc = cos(fa), fs = sin(fa); transformed.xz = vec2(position.x * fc - position.z * fs, position.x * fs + position.z * fc);'); };
+  const fans = new THREE.InstancedMesh(fanGeo(new Batch({ chunk: false })), fanMat, W.fans.length); W.fans.forEach(([x, y, z, r], i) => fans.setMatrixAt(i, compose(x, y, z, r, 1, r))); fans.frustumCulled = false; scene.add(fans);
+
   // every enterable building in one wall+roof mesh and one glass mesh; see mats.js ghost()
-  const tag = (b, sid, out) => { if (!b.cells.size) return; const g = b.merged(); g.setAttribute('sid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(sid), 1)); out.push(g); };
-  const sg = [], gg = []; for (const S of W.shells) { tag(S.B, S.id, sg); tag(S.R, S.id + 0.5, sg); tag(S.G, S.id, gg); }
-  const shellMesh = new THREE.Mesh(mergeGeometries(sg), ghost(lit())); shellMesh.castShadow = shellMesh.receiveShadow = true; shellMesh.customDepthMaterial = ghostDepth(); scene.add(shellMesh);
+  const tag = (b, sid, out) => { for (const l of b.cells.values()) for (const g of l) { g.setAttribute('sid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(sid), 1)); out.push(g); } };
+  const gg = [], shellMat = ghost(lit()), shellDepth = ghostDepth(); for (const S of W.shells) tag(S.G, S.id, gg);
+  for (const [a, b] of [[-1e9, -50], [-50, 40], [40, 1e9]]) { // west, middle, east: what is out of view is not drawn
+    const sg = []; for (const S of W.shells) { const x = (S.rect.x0 + S.rect.x1) / 2; if (x < a || x >= b) continue; tag(S.B, S.id, sg); tag(S.R, S.id + 0.5, sg); }
+    const m = pack(sg, shellMat); thin.push(m); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = shellDepth; scene.add(m);
+  }
   const glassMat = ghost(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); scene.add(new THREE.Mesh(mergeGeometries(gg), glassMat));
   const signs = buildSigns(W.signs); ghost(signs.material); scene.add(signs);
 
@@ -68,7 +83,7 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
   const npcs = createNpcSystem(W, scene);
   const insideKey = (x, z, m = 0.3) => { for (const S of W.shells) { const r = S.rect; if (x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m) return S; } return null; };
 
-  const NIGHT = C(0x5a6ca8), winDay = C(0x78a9c4), winNight = C(0xffd278), lampDay = C(0xa59c88), lampNight = C(0xfff2c0);
+  const NIGHT = C(0x5a6ca8), winDay = C(0x78a9c4), winNight = C(0xffd278), lampDay = C(0xe6dcc4), lampNight = C(0xfff2c0);
   const world = {
     colliders: W.colliders, grid: W.grid, half: 158, groundAt: terrain.groundAt, roadRects: W.roadRects,
     sky, ground, fx, places: {}, shells: W.shells,
@@ -98,7 +113,9 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
         const open = S.open && S.fade > 0.9; if (open !== !!S.wasOpen) { S.wasOpen = open; sky.shadowDirty = true; }
         if (S.open) fades.value[S.id] = S.fade; else indoor = Math.max(indoor, S.fade);
       }
-      sky.indoor = indoor;
+      for (const m of thin) m.userData.thin(camera.position);
+      for (const { m, r } of rooms) m.visible = Math.max(r.x0 - pp.x, pp.x - r.x1, r.z0 - pp.z, pp.z - r.z1) < 22;
+      sky.indoor = indoor; fans.visible = indoor > 0;
       nature.update(camera, pp);
       npcs.update(dt, ctx, camera);
     },
