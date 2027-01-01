@@ -66,6 +66,28 @@ server.listen(0, async () => {
   await wait(400);
   assert(a.msgs.find((m) => m.t === 'peer_leave' && m.id === bid), 'leave relayed');
 
+  // Games with friends: numbers and known ids only, sent to the named players or to everyone.
+  const s1 = await open(port); s1.send(JSON.stringify({ t: 'join', code: joined.code, n: 3, a: 4, look })); await wait(150);
+  const sid = s1.msgs.find((m) => m.t === 'joined').id;
+  const mains = (w) => w.msgs.filter((m) => m.e === 'main'), errs = (w) => w.msgs.filter((m) => m.t === 'error').length;
+  const main = async (w, d) => { w.send(JSON.stringify({ t: 'ev', e: 'main', d })); await wait(130); };
+  await main(s1, { g: 'congkak', k: 'ajak', s: 5, to: [joined.id, 'pzzz', sid], n: 3, v: [1, -2.5], text: 'hello' });
+  assert.deepStrictEqual(mains(a)[0].d, { g: 'congkak', k: 'ajak', s: 5, to: [joined.id], n: 3, v: [1, -2.5] }, 'main relayed clean, strangers and self dropped');
+  assert.strictEqual(mains(c2).length, 0, 'only the named player gets it');
+  await main(s1, { g: 'lumba', k: 'skor', s: 0 }); assert(mains(a).length === 2 && mains(c2).length === 1, 'no "to": everyone');
+  await main(s1, { g: 'lumba', k: 'ajak', s: 1, to: ['pzzz'] }); assert(mains(a).length === 2 && mains(c2).length === 1 && !errs(s1), 'only non-members: nobody, and no error');
+  const good = { g: 'penalti', k: 'gerak', s: 1 };
+  const bad = [{ g: 'catur' }, { k: 'hello there' }, { s: 1000000 }, { s: 1.5 }, { n: 10000 }, { n: 'x' }, { v: [1, 2, 3, 4, 5, 6, 7] }, { v: [2001] }, { v: ['a'] }, { to: 'p1' }, { to: ['free text'] }, { to: Array(11).fill('p1') }];
+  for (const x of bad) await main(s1, { ...good, ...x });
+  assert.strictEqual(errs(s1), bad.length, 'bad main refused'); assert.strictEqual(mains(a).length, 2);
+  s1.send(JSON.stringify({ t: 'ev', e: 'main', d: { ...good, junk: 'x'.repeat(2000) } }));  // over MAX_BYTES closes the socket
+  await wait(100); assert.strictEqual(s1.readyState, 3, 'oversized refused'); assert.strictEqual(mains(a).length, 2);
+  const b3 = await open(port); b3.send(JSON.stringify({ t: 'join', code: joined.code, n: 3, a: 4, look })); await wait(150);
+  b3.send(JSON.stringify({ t: 'ev', e: 'pos', d: { x: 1, y: 0, z: 2, r: 0, a: 'idle', b: 7 } })); await wait(100); assert.strictEqual(last(a, 'pos').d.b, 7);
+  await wait(80); b3.send(JSON.stringify({ t: 'ev', e: 'pos', d: { x: 1, y: 0, z: 2, r: 0, a: 'idle', b: 8 } })); await wait(100); assert(!('b' in last(a, 'pos').d), 'bad status dropped');
+  b3.close(); await wait(100);
+
+
   // The server restarted and forgot the room: the first child back opens it again, same pictures and time.
   const gone = [0, 1, 2, 3].every((v, i) => v === joined.code[i]) ? [4, 5, 6, 7] : [0, 1, 2, 3];
   const r1 = await open(port), r2 = await open(port);

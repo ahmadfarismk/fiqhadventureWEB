@@ -48,6 +48,10 @@ const COLOR_KEYS = new Set(['skin', 'baju', 'seluar', 'kain', 'kopiah', 'tudung'
 // kepala/atas/bawah/set = worn shop item ids; the game dresses the friend from them (features/roleplay/kedai.gd look_for)
 const ID_KEYS = new Set(['kepala', 'atas', 'bawah', 'set', 'hair_style', 'rambut', 'tudung_style', 'aksesori']);
 
+// Games with friends (web/src/games/bersama.js): which game, which step, a session number and a few numbers.
+const MAIN_G = new Set(['lumba', 'congkak', 'penalti']);
+const MAIN_K = new Set(['ajak', 'sertai', 'tolak', 'batal', 'mula', 'gerak', 'skor', 'habis', 'keluar']);
+
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const isNum = (v, lim) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim;
 const isId = (v) => typeof v === 'string' && /^[a-z0-9_]{1,24}$/.test(v);
@@ -67,6 +71,7 @@ const EVENTS = {
   kelas_slide: { rate: 200, host: true, clean: (d) => isId(d.lesson) && isInt(d.slide, 0, 99) ? { lesson: d.lesson, slide: d.slide } : null },
   kelas_answered: { rate: 200, clean: (d) => isInt(d.slide, 0, 99) ? { slide: d.slide } : null },
   wuduk_anim: { rate: 100, clean: (d) => ANIMS.has(d.a) && d.a.startsWith('wuduk_') ? { a: d.a } : null },
+  main: { rate: 100, burst: 10, clean: cleanMain },
   clock: { rate: 1000, host: true, clean: (d) => isNum(d.hour, 48) && isInt(d.day, 1, 9999) ? { hour: d.hour, day: d.day } : null },
 };
 
@@ -92,6 +97,21 @@ function cleanPos(d) {
   const out = { x: d.x, y: d.y, z: d.z, r: Math.round(Math.atan2(Math.sin(d.r), Math.cos(d.r)) * 100) / 100, a: d.a };
   if (VEHICLES.has(d.v)) out.v = d.v;
   if (isInt(d.t, 0, 1e12)) out.t = d.t;  // sender's own clock in ms: lets friends replay the walk evenly
+  if (isInt(d.b, 0, 7)) out.b = d.b;  // what the child is busy with, as a number
+  return out;
+}
+
+// `to` must be ids of others in the room. One that just left is dropped, not refused: games take "tidak_sah" to mean
+// a relay too old for this event, so only a badly formed message may answer that.
+function cleanMain(d, ws) {
+  if (!MAIN_G.has(d.g) || !MAIN_K.has(d.k) || !isInt(d.s, 0, 999999)) return null;
+  const out = { g: d.g, k: d.k, s: d.s };
+  if (d.to !== undefined) {
+    if (!Array.isArray(d.to) || d.to.length > MAX_ROOM || !d.to.every(isId)) return null;
+    out.to = [...new Set(d.to)].filter((id) => id !== ws.id && ws.room.members.has(id));
+  }
+  if (d.n !== undefined) { if (!isInt(d.n, 0, 9999)) return null; out.n = d.n; }
+  if (d.v !== undefined) { if (!Array.isArray(d.v) || d.v.length > 6 || !d.v.every((v) => isNum(v, 2000))) return null; out.v = d.v; }
   return out;
 }
 
@@ -124,10 +144,10 @@ function randomCode() {
   return null;
 }
 
-function broadcast(room, obj, except, skippable) {
+function broadcast(room, obj, except, skippable, only) {
   const text = JSON.stringify(obj);
   for (const m of room.members.values()) {
-    if (m.id === except || m.readyState !== 1 || (skippable && m.bufferedAmount > MAX_BACKLOG)) continue;
+    if (m.id === except || (only && !only.includes(m.id)) || m.readyState !== 1 || (skippable && m.bufferedAmount > MAX_BACKLOG)) continue;
     bundle(m);
     m.send(text);
   }
@@ -260,14 +280,14 @@ function handle(ws, m) {
         if (m.e === 'chat') send(ws, { t: 'error', code: 'pelan' }); // chat: tell the kid to slow down
         return; // everything else: drop silently
       }
-      const d = spec.clean(m.d);
+      const d = spec.clean(m.d, ws);
       if (!d) return send(ws, { t: 'error', code: 'tidak_sah' });
       ws.last[m.e] = due;
       if (m.e === 'clock') room.clock = d;
       else if (m.e === 'pos') ws.pos = d;
       else if (m.e === 'look') ws.profile.look = d;
       else if (m.e === 'sapu_leaf') swept(room, d.ids);
-      return broadcast(room, { t: 'ev', from: ws.id, e: m.e, d }, ws.id, m.e === 'pos');
+      return broadcast(room, { t: 'ev', from: ws.id, e: m.e, d }, ws.id, m.e === 'pos', m.e === 'main' ? d.to : undefined);
     }
     default: return send(ws, { t: 'error', code: 'tidak_sah' });
   }
