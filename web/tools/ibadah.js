@@ -52,7 +52,7 @@ export async function solat(where = 'masjid', { salah = 0, berhenti = '', foto =
   const pick = async (sel, good) => { const l = $$(sel).filter((b) => !b.disabled), w = l.find((b) => !good(text(b))); if (salah && w && !w.closest('[data-s]')) { w.parentElement.dataset.s = 1; w.click(); await wait(300); await foto('salah'); await until(() => !$('.fk'), 3); } l.find((b) => good(text(b)))?.click(); };
   for (let k = 0; k < 900 && !end; k++) {
     await wait(120); const t = $('.sl-tajuk'), p = panel();
-    if ($('.sl-veil')) { await wait(1500); await once('tirai'); continue; }
+    if ($('.sl-solat')) { await wait(1500); await once('tirai'); continue; }
     if ($('.dialog')) { await once('dialog'); await talk(4000); continue; }
     if (p) {
       const h = text(p); if ($('.sl-jalan')) { await once('rukun'); const n = +text($('.sl-jalan .kosong b')); if ($('.sl-jalan .isi')) continue; log.push('r' + n); await pick('.sl-rukun .ib-opt', (q) => q === F.rukun[n - 1]); await until(() => !$('.sl-jalan') || +text($('.sl-jalan .kosong b, .sl-jalan .isi b')) !== n || $('.sl-jalan .kosong:not(.isi)') === null, 2); await wait(800); continue; }

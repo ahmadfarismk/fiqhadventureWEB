@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, compose, pack, createWorldCtx, buildSigns, radialTexture } from './util.js';
 import { createSky } from './sky.js';
-import { buildTerrain } from './terrain.js';
+import { buildTerrain, SAWAH, PELATARAN } from './terrain.js';
 import { buildMasjidComplex } from './masjid.js';
 import { buildBuildings } from './buildings.js';
 import { buildNature } from './nature.js';
@@ -28,11 +28,12 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
   // keep-out zones for scattering (footprints are reserved by each builder as well)
   for (const [k, p] of Object.entries(anchors.PLACES)) if (k !== 'tasik' && k !== 'padang') W.reserve(p.c[0], p.c[1], p.size[0], p.size[1], 2.5);
   for (const r of anchors.RUMAH) W.reserve(r.c[0], r.c[1] + 4, 20, 20, 0.5);
-  W.reserve(0, -76, 44, 40, 1);
+  W.reserve(0, -80.5, 46, 54, 1);
   buildMasjidComplex(W);
   buildBuildings(W);
   placeModels(W, scene, () => { sky.shadowDirty = true; });
   for (const s of Object.values(SPOT)) for (const [x, z] of s.path ?? [s.at]) W.reserve(x, z, 1.6, 1.6); W.reserve(-14, 64, 17, 17); // where villagers stand, walk and play tag: no trees
+  for (const [x0, z0, x1, z1] of SAWAH) W.reserve((x0 + x1) / 2 - 1.5, (z0 + z1) / 2, x1 - x0 + 3, z1 - z0, 1); for (const [x, z, r] of PELATARAN) W.reserve(x, z, r * 2, r * 2);
   const nature = buildNature(W, scene);
   const ground = buildGround(W, scene), fx = createFx(scene);
 
@@ -85,7 +86,7 @@ export function buildWorld({ scene, renderer, camera, anchors }) {
 
   const NIGHT = C(0x5a6ca8), winDay = C(0x78a9c4), winNight = C(0xffd278), lampDay = C(0xe6dcc4), lampNight = C(0xfff2c0);
   const world = {
-    colliders: W.colliders, grid: W.grid, half: 158, groundAt: terrain.groundAt, roadRects: W.roadRects,
+    colliders: W.colliders, grid: W.grid, half: 148, groundAt: W.deckAt ?? terrain.groundAt, roadRects: W.roadRects,
     sky, ground, fx, places: {}, shells: W.shells,
     npc: (o) => npcs.npc(o), marker: (at, o) => npcs.marker(at, o), clearMarker: () => npcs.clearMarker(),
     getNpc: (id) => npcs.get(id), npcs: () => npcs.all(), labels(v) { npcs.showLabels = v; }, ambient: npcs.ambient, ball: npcs.ball, set ballFree(v) { npcs.ballFree = v; },

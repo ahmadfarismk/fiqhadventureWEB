@@ -35,6 +35,7 @@ export const clock = {
   pause(reason) { pauses.add(reason); },
   resume(reason) { pauses.delete(reason); },
   pausedFor(reason) { return pauses.has(reason); },
+  quiet: null, // () => true while no prayer may open yet (the story's first steps): that azan passes with no countdown and nothing missed
   setSpeed(s) { speed = s; },
   /** jump to a time; open prayer windows are dropped (sleeping, the prologue, joining a room) */
   set(h, d = day) { if (d !== day) fired.clear(); hour = h; day = d; lastMin = Math.floor(h * 60); azanAt = {}; bus.emit('clock:minute', hour); },
@@ -72,7 +73,7 @@ export const clock = {
     const m = Math.floor(hour * 60);
     if (m !== lastMin) {
       lastMin = m; bus.emit('clock:minute', hour);
-      for (const w of WAKTU) if (hour >= w.clock && hour < w.clock + 1.5) fire(`${day}:${w.id}:azan`, () => { azanAt[w.id] = 0; bus.emit('waktu:azan', w); });
+      for (const w of WAKTU) if (hour >= w.clock && hour < w.clock + 1.5) fire(`${day}:${w.id}:azan`, () => { if (clock.quiet?.()) return; azanAt[w.id] = 0; bus.emit('waktu:azan', w); });
       keep();
     }
   },

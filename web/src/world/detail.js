@@ -73,7 +73,7 @@ export function siding(B, rect, y0, y1, col, { step = 0.4, gaps = [], sides = ['
 }
 /** round timber or white column with foot and head */
 export function column(W, B, x, z, h, r, col, trim, { y0 = 0, solid = true } = {}) {
-  B.cyl(col, x, y0, z, r * 0.88, r, h, 10); B.box(trim, x, y0, z, r * 2.7, 0.16, r * 2.7); B.cyl(trim, x, y0 + 0.16, z, r * 1.12, r * 1.3, 0.12, 10); B.cyl(trim, x, y0 + h - 0.24, z, r * 1.3, r * 0.95, 0.14, 10); B.box(trim, x, y0 + h - 0.1, z, r * 2.7, 0.1, r * 2.7);
+  B.cyl(col, x, y0, z, r * 0.88, r, h - 0.02, 10); B.box(trim, x, y0, z, r * 2.7, 0.16, r * 2.7); B.cyl(trim, x, y0 + 0.16, z, r * 1.12, r * 1.3, 0.12, 10); B.cyl(trim, x, y0 + h - 0.24, z, r * 1.3, r * 0.95, 0.14, 10); B.box(trim, x, y0 + h - 0.1, z, r * 2.7, 0.1, r * 2.7);
   if (solid) W.collide(x, 0, z, r * 2, y0 + h, r * 2);
 }
 /** flower pot: k picks the plant */

@@ -52,11 +52,19 @@ export default {
 
     function next() {
       cleanup(); if (ctx.net?.room) return;
-      const s = st(), b = bab[s.bab - 1], objs = b.objectives; let i = s.step; while (i < objs.length && s.done[`${b.id}_${objs[i].id}`]) i++;
+      const s = st(), b = bab[s.bab - 1], objs = b.objectives; let i = s.step; while (i < objs.length && (s.done[`${b.id}_${objs[i].id}`] || sebahagian(objs[i]))) i++;
       s.step = i; save(); if (i >= objs.length) return babSelesai();
-      cur = objs[i]; const p = at(cur.at); ui.objective(cur.text); point(p, cur.text); bus.emit('cerita:objektif', { bab: b.id, id: cur.id });
+      cur = objs[i]; const p = at(cur.at); tunjuk(); bus.emit('cerita:objektif', { bab: b.id, id: cur.id });
       ({ zone, talk, tidur, kuiz })[cur.type]?.(p);
     }
+
+    /** the objective chip, marker and map pin of the step in hand (also used to put them back after a prayer notice) */
+    function tunjuk() { if (!cur) return; ui.objective(cur.type === 'tidur' && !isNight(clock.hour) ? 'Main dan solat di kampung. Rehat di katil, atau tidur selepas 21:30' : cur.text); point(at(cur.at), cur.text); }
+    /** an objective marked `bahagian` needs only one finished part of its lesson */
+    const sebahagian = (o) => !!o.bahagian && o.match.lessonId.some((id) => { const r = state.get('kelas')?.[id]; return r?.done || r?.b?.some(Boolean); });
+    bus.on('state:kelas', () => { if (!ctx.net?.room && cur && !busy && sebahagian(cur)) complete(); });
+    // no prayer opens until the story has taught wuduk (chapter 1, first step)
+    clock.quiet = () => { const s = state.get('cerita'); return !ctx.net?.room && (!s || (!s.epilog && s.bab <= 1 && !s.done?.['1_wuduk'])); };
 
     async function complete(scene = true) {
       if (!cur || busy) return; const o = cur, s = st(); cur = null; busy = true;
@@ -97,7 +105,7 @@ export default {
       } });
     }
     function tidur(p) {
-      const o = cur, id = 'cerita-tidur'; handles.push(id); if (!isNight(clock.hour)) ui.objective('Main dan solat di kampung. Selepas 21:30, pulang dan tidur');
+      const o = cur, id = 'cerita-tidur'; handles.push(id);
       interact.add({ id, priority: 1, at: p, radius: 3, label: 'Tidur', onUse: async () => { const night = isNight(clock.hour); if (night) await say(o.lines); await ctx.rumah.tidur(); if (night) complete(false); } });
     }
     bus.on('rumah:tidur', () => { if (cur?.type === 'tidur' && !busy) setTimeout(() => complete(false), 1200); }); // slept from the house panel instead
@@ -128,7 +136,7 @@ export default {
           player.cameraFocus({ x: d[0] + 2, y: 2, z: d[1] - 3 }, 15, 0.3, Math.PI * 1.1); player.snap(); await ui.fade(false, 1100); await wait(1.6);
           player.cameraFocus(player.root, 5.5, 0.24, Math.PI * 1.12);
           for (const [x, z] of [[0, -8.5], [0, -1.6]]) if (!skip) await Promise.all([player.walkTo(d[0] + x, d[1] + z, 2.4), mak.walkTo(d[0] + x + 1.3, d[1] + z + (z < -5 ? 1.2 : 0), 2.4)]);
-          mak.lookAt(player.position.x, player.position.z); player.faceTowards(mak.root.position.x, mak.root.position.z); player.cameraFocus(player.root, 3.6, 0.16, Math.PI * 0.86); mak.pose = 'talk';
+          mak.lookAt(player.position.x, player.position.z); player.faceTowards(mak.root.position.x, mak.root.position.z); player.cameraFocus({ x: d[0] + 0.6, y: 0.9, z: d[1] - 1.6 }, 3, 0.4, Math.PI * 0.86); mak.pose = 'talk';
         }
         if (!skip) { audio.hold('azan', ''); audio.sfx('azan_chime'); await line('prolog'); audio.release('azan'); } // sound only: nobody prays on screen
         mak.pose = null;
@@ -146,6 +154,6 @@ export default {
     // shared room: the story steps aside, and goes on when the child is alone again
     bus.on('net:joined', () => { cur = null; cleanup(); ui.objective(''); unpoint(); }); bus.on('net:alone', () => { if (started && !running()) begin(); });
     bus.on('game:start', () => { started = true; begin(); });
-    ctx.cerita = { get running() { return !ctx.net?.room && !st().epilog && !(Object.keys(st().selesai).length >= bab.length); }, skip: () => complete(false), get cur() { return cur; } };
+    ctx.cerita = { get running() { return !ctx.net?.room && !st().epilog && !(Object.keys(st().selesai).length >= bab.length); }, skip: () => complete(false), get cur() { return cur; }, tunjuk };
   },
 };

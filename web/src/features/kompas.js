@@ -48,7 +48,7 @@ export default {
         mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
         // on screen: above the place when it is in view, else on the edge, pointing to it
         v.set(x, 3.2, z).project(camera); const behind = v.z > 1, W = innerWidth / 2, H = innerHeight / 2; let sx = v.x * W, sy = -v.y * H; if (behind) { sx = -sx; sy = Math.abs(sy) + H; } const R = [W - 70, H - (H < 260 ? 118 : 150)], out = Math.max(Math.abs(sx) / R[0], Math.abs(sy) / R[1]); if (out > 1) { sx /= out; sy /= out; }
-        if (was !== 'on') { was = 'on'; tip.style.display = ''; } tip.style.transform = `translate(${(W + sx).toFixed(1)}px,${(H + sy).toFixed(1)}px)`; arrow.style.transform = `rotate(${out > 1 || behind ? Math.atan2(sy, sx) + Math.PI / 2 : Math.PI}rad)`; const t = `${Math.round(d)} m`; if (dist.textContent !== t) dist.textContent = t;
+        if (was !== 'on') { was = 'on'; tip.style.display = ''; } tip.style.transform = `translate(${(W + sx).toFixed(1)}px,${(H + sy).toFixed(1)}px)`; tip.classList.toggle('atas', !(out > 1 || behind)); arrow.style.transform = `rotate(${out > 1 || behind ? Math.atan2(sy, sx) + Math.PI / 2 : Math.PI}rad)`; const t = `${Math.round(d)} m`; if (dist.textContent !== t) dist.textContent = t;
       },
     };
   },

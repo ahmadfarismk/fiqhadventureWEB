@@ -11,7 +11,7 @@ const name = (e) => (e.className && typeof e.className === 'string' ? '.' + e.cl
 const box = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round).join(',');
 const scroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowY + s.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p; } return null; };
 // boxes that must never sit on each other
-const BLOK = '.joy-base,.t-run,.t-jump,.prompt,.objective,.slot-topLeft,.slot-topRight,.slot-bottomRight,.rp-mini,.toast,.dialog,.panel,.rp-hud,.bj-kad,.rm-bar,.kz-papan,.kz-lab,.kz-bawah,.wz-top,.wz-hint,.wz-niat,.wz-mark span,.sl-hint,.sl-veil-card,.mg-score,.mg-tip,.mg-btn,.mg-power,.pc,.pc-bar,.ck em,.ck-say,.mg-top .btn,.letterbox .btn,.kp b';
+const BLOK = '.joy-base,.t-run,.t-jump,.prompt,.objective,.slot-topLeft,.slot-topRight,.slot-bottomRight,.rp-mini,.toast,.dialog,.panel,.rp-hud,.bj-kad,.rm-bar,.kz-papan,.kz-lab,.kz-bawah,.wz-top,.wz-hint,.wz-niat,.wz-mark span,.sl-hint,.sl-solat,.mg-score,.mg-tip,.mg-btn,.mg-power,.pc,.pc-bar,.ck em,.ck-say,.mg-top .btn,.letterbox .btn,.kp b';
 
 export function cek() {
   const W = innerWidth, H = innerHeight, out = { size: `${W}x${H}`, kecil: [], tertutup: [], luar: [], teks: [], potong: [], tindih: [], takuk: [] };

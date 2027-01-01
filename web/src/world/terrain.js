@@ -12,6 +12,9 @@ export function roadRects(ROADS) {
     return { i, w, horiz, x0: Math.min(x1, x2) - (horiz ? 0 : w / 2), x1: Math.max(x1, x2) + (horiz ? 0 : w / 2), z0: Math.min(z1, z2) - (horiz ? w / 2 : 0), z1: Math.max(z1, z2) + (horiz ? w / 2 : 0), cx: (x1 + x2) / 2, cz: (z1 + z2) / 2 };
   });
 }
+/** paddy fields [x0, z0, x1, z1] and the paved rounds under the fountain and the clock tower [x, z, r]: no grass blades or trees there */
+export const SAWAH = [[72, -106, 114, -72], [-80, -114, -40, -82], [68, 48, 106, 82], [-130, -52, -92, -16]], PELATARAN = [[-22, -32, 7], [24, -18, 6]];
+export const berturap = (x, z) => SAWAH.some(([a, b, c, d]) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < d + 0.4) || PELATARAN.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r);
 const inRect = (r, x, z, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
 
 export function buildTerrain(W, scene) {
@@ -25,11 +28,11 @@ export function buildTerrain(W, scene) {
   // ---------------- distant hills (no shadows, fogged)
   const F = new Batch(), R = rng(99);
   for (let i = 0; i < 46; i++) {
-    const a = (i / 46) * Math.PI * 2 + R() * 0.08, rad = 215 + R() * 60, s = 34 + R() * 34, h = 16 + R() * 30;
+    const a = (i / 46) * Math.PI * 2 + R() * 0.08, rad = 250 + R() * 60, s = 34 + R() * 34, h = 16 + R() * 30;
     F.ball(i % 5 === 0 ? 0x6fae7c : 0x5f9f45, Math.cos(a) * rad, h * 0.1, Math.sin(a) * rad, s, h, s, 2, 0.07);
   }
   for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2 + R() * 0.3, rad = 330 + R() * 50, s = 70 + R() * 50, h = 50 + R() * 50;
+    const a = (i / 18) * Math.PI * 2 + R() * 0.3, rad = 365 + R() * 50, s = 70 + R() * 50, h = 50 + R() * 50;
     F.ball(0x7f9fc4, Math.cos(a) * rad, 0, Math.sin(a) * rad, s, h, s, 1, 0.05);
   }
   const far = F.build(lit(), { cast: false, receive: false }); grp.add(far);
@@ -96,6 +99,18 @@ export function buildTerrain(W, scene) {
     for (const r of ring) slab(0xb7a98c, r, 0.03, 0);
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const e = i % (n - 1) === 0 || j % (m - 1) === 0, x = x0 + (i + 0.5) * w + (i ? 0 : 0.05), z = z0 + (j + 0.5) * d; B.box(e ? 0xcfb98f : (i + j) % 2 ? 0xe9dfc8 : 0xddd0b4, x, 0, z, w - 0.09 - (i ? 0 : 0.1), 0.045, d - 0.09, 0, 0.02); }
     W.keep.push({ path: true, x0: x0 - 0.4, x1: x1 + 0.6, z0: z0 - 0.6, z1: z1 + 0.6 }); }
+
+  // ---------------- paddy fields fill the empty meadows; paving under the two landmarks. One mesh for all of it.
+  { const H = new Batch({ chunk: false }), R3 = rng(17), BUND = 0x8a9a4c, blade = [0x9fce3f, 0x86bd38, 0xc6d654].map((c) => new THREE.Color(c).toArray());
+    SAWAH.forEach(([x0, z0, x1, z1], f) => {
+      const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      H.box(0x6f9c86, cx, 0, cz, w, 0.035, d, 0, 0.03);
+      for (const z of [z0, cz, z1]) H.box(BUND, cx, 0, z, w + 0.7, 0.14, 0.7, 0, 0.06); for (const x of [x0, x0 + w / 2, x1]) H.box(BUND, x, 0, cz, 0.7, 0.13, d, 0, 0.06);
+      for (let z = z0 + 1.2; z < z1 - 0.8; z += 1.5) if (Math.abs(z - cz) > 0.7) for (let x = x0 + 1; x < x1 - 0.8; x += 1.2) if (Math.abs(x - cx) > 0.7) { const u = x + (R3() - 0.5) * 0.3, h = 0.3 + R3() * 0.2, c = blade[(f + (R3() * 1.3 | 0)) % 3], pos = []; for (let k = 0; k < 3; k++) { const a = k * 2.1 + R3(), ca = Math.cos(a), sa = Math.sin(a); pos.push(u - sa * 0.07, 0.03, z + ca * 0.07, u + sa * 0.07, 0.03, z - ca * 0.07, u + ca * 0.22, h, z + sa * 0.22); } H.raw(pos, [c, c, c], u, z); }
+      if (f % 2 === 0) { const x = x0 - 2.6, z = cz; for (const a of [-1.2, 1.2]) for (const b of [-1, 1]) H.box(0x7a5232, x + a, 0, z + b, 0.14, 2.2, 0.14); H.box(0xa87440, x, 0.55, z, 2.8, 0.12, 2.4); H.hip(0xb5623f, x, 2.2, z, 3.4, 1.1, 3); W.collide(x, 0, z, 2.8, 0.7, 2.4); }
+    });
+    for (const [x, z, r] of PELATARAN) { H.cyl(0xcfb98f, x, 0, z, r, r, 0.03, 32); H.cyl(0xe9dfc8, x, 0, z, r - 0.5, r - 0.5, 0.042, 32); H.cyl(0xddd0b4, x, 0, z, r * 0.55, r * 0.55, 0.05, 32); for (const [a, ry] of [[0, -Math.PI / 2], [Math.PI / 2, Math.PI], [Math.PI, Math.PI / 2], [-Math.PI / 2, 0]]) bench(W, x + Math.cos(a) * (r - 1.1), z + Math.sin(a) * (r - 1.1), ry); }
+    grp.add(H.build(lit({ side: THREE.DoubleSide }), { cast: false, receive: true })); }
 
   // ---------------- tasik
   buildTasik(W, grp, PLACES.tasik);

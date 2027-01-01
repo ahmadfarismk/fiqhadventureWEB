@@ -33,7 +33,7 @@ export default {
 
     async function open() {
       const d = ensure(), body = ui.el('div', 'rp-list');
-      body.appendChild(ui.el('p', 'lead', `Tugasan hari ini (${d.date}). Setiap tugasan <i class="coin"></i> ${REWARD}, semua siap bonus <i class="coin"></i> ${BONUS_ALL}.`));
+      body.appendChild(ui.el('p', 'lead', `Tugasan hari ini (${new Date(d.date + 'T00:00').toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })}). Setiap tugasan <i class="coin"></i> ${REWARD}, semua siap bonus <i class="coin"></i> ${BONUS_ALL}.`));
       for (const o of list()) {
         const n = Math.min(d.done[o.id] || 0, o.need), ok = !!d.paid[o.id];
         const r = ui.el('div', 'rp-row' + (ok ? ' sah' : ''));

@@ -23,7 +23,7 @@ export default {
   id: 'net', order: 90,
   init(ctx) {
     const url = relay(); if (!url) return;
-    const { ui, state, bus, clock, player, audio, interact, anchors } = ctx, { el, esc } = ui; let c = null, friends = null, row = null, busy = false, joining = false, lastCode = [];
+    const { ui, state, bus, clock, player, audio, interact, anchors } = ctx, { el, esc } = ui; let c = null, friends = null, row = null, busy = false, joining = false, lastCode = [], lastAt = null;
     if (!url.includes('localhost')) fetch(url.replace(/^ws/, 'http') + '/health').catch(() => {});   // a free host sleeps when idle; wake it while the child plays
 
     const fitting = () => { const girl = ctx.kedai.jantina() === 'perempuan'; return NAMES.nama.map((_, i) => i).filter((i) => NAMES.perempuan.includes(i) === girl); };
@@ -34,7 +34,7 @@ export default {
 
     async function pickName() {
       const p = profile(), body = el('div', 'nt-names'), shown = el('p', 'lead'), draw = () => { shown.innerHTML = `Nama anda: <b>${esc(nameOf(p))}</b>`; body.querySelectorAll('button').forEach((b) => b.classList.toggle('sah', p[b.k] === b.i)); }; body.appendChild(shown);
-      for (const [k, title, list, idx] of [['n', 'Nama pertama', NAMES.nama, fitting()], ['a', 'Haiwan', NAMES.haiwan, NAMES.haiwan.map((_, i) => i)]]) { const g = el('div', 'nt-grid'); for (const i of idx) { const b = el('button', 'ib-opt', esc(list[i])); b.k = k; b.i = i; b.onclick = () => { audio.sfx('klik'); p[k] = i; draw(); }; g.appendChild(b); } body.append(el('div', 'ib-sec', title), g); }
+      for (const [k, title, list, idx] of [['n', 'Nama pertama', NAMES.nama, fitting()], ['a', 'Haiwan', NAMES.haiwan, NAMES.haiwan.map((_, i) => i)]]) { const g = el('div', 'nt-grid'); for (const i of idx) { const b = el('button', 'ib-opt', esc(list[i])); b.k = k; b.i = i; b.onclick = () => { audio.sfx('klik'); p[k] = i; draw(); }; g.appendChild(b); } const col = el('div'); col.append(el('div', 'ib-sec', title), g); body.appendChild(col); }
       draw(); await ui.panel({ title: 'Pilih Nama', body, wide: true, buttons: [{ label: 'Siap', value: true, kind: 'sah' }] }); state.set('net_profil', p);
     }
     async function pickCode(code = []) {
@@ -48,16 +48,18 @@ export default {
     async function joinByCode() { let code = []; for (;;) { code = await pickCode(code); if (!code) return false; if (await connect('join', code) !== 'tiada_bilik') return true; } }
 
     /** connect behind a waiting screen, then start the session (and the game, from the start menu). '' = in the room */
-    async function connect(mode, code) {
+    async function connect(mode, code, again) {
       if (joining || c) return 'batal'; joining = true; let why = '';
       try {
         for (;;) {
           let mineC; const p = profile(), body = el('div', 'nt-tunggu', `<span class="anak"><i></i></span><div><p class="lead">Sedang masuk bilik...</p></div>`); body.querySelector('.anak i').style.backgroundImage = `url(loading/jalan_${ctx.kedai.jantina() === 'perempuan' ? 'p' : 'l'}.webp)`;
-          mineC = createClient({ url, mode, code, profile: { ...p, look: ctx.kedai.wireLook() }, names: NAMES, clock, emit: (e, d) => bus.emit(e, d), onJoined: () => { c = mineC; state.roomEnter(); start(); }, onEnd: ended });
+          mineC = createClient({ url, mode, code, profile: { ...p, look: ctx.kedai.wireLook() }, names: NAMES, clock, again, emit: (e, d) => bus.emit(e, d), onJoined: () => { c = mineC; state.roomEnter(); start(); }, onEnd: ended });
           const t = setInterval(() => { if (mineC.waited > SLOW) body.lastChild.innerHTML = `<p class="lead">Server sedang bangun. Ini boleh ambil masa seminit.<br>Tunggu ya... ${Math.floor(mineC.waited)} saat</p>`; }, 500);
           const pr = ui.panel({ title: 'Main Bersama', body, closable: false, buttons: [{ label: 'Batal', value: 'batal', kind: 'ghost' }] }); pr.then((v) => v === 'batal' && mineC.cancel()); why = await mineC.ready; clearInterval(t); close(body, 'siap'); await pr;
           if (!why) { lastCode = mineC.code; if (!ctx.started) { ctx.startGame(); await wait(50); spots.settle(starts(), Math.PI / 2); } break; }
-          if (why === 'batal') break; if (why === 'tiada_bilik') { ui.toast(WHY[why], 'batal', 4000); break; }
+          if (why === 'batal') break;
+          if (why === 'tiada_bilik' && again) { if (await ui.panel({ title: 'Bilik sudah ditutup', body: '<p class="lead">Bilik itu sudah tiada. Buat bilik baharu dan beritahu kawan 4 gambar baharu.</p>', buttons: [{ label: 'Main Sendiri', value: false, kind: 'ghost' }, { label: 'Buat Bilik', value: true, kind: 'gold' }] }) !== true) break; mode = 'create'; code = again = undefined; continue; }
+          if (why === 'tiada_bilik') { ui.toast(WHY[why], 'batal', 4000); break; }
           const v = await ui.panel({ title: 'Main Bersama', body: `<p class="lead">${WHY[why] ?? 'Ada masalah. Cuba lagi.'}</p>`, buttons: [{ label: ctx.started ? 'Tutup' : 'Main Sendiri', value: 'sendiri', kind: 'ghost' }, { label: 'Cuba Lagi', value: 'lagi', kind: 'gold' }] });
           if (v !== 'lagi') { if (v === 'sendiri' && !ctx.started) ctx.startGame(); break; }
         }
@@ -73,10 +75,10 @@ export default {
       friends = createFriends(ctx, c, PHRASES); friends.spawnAll(); row = el('div', 'hud-row nt-row'); const room = el('button', 'hd nt-room', `${c.code.map((i) => pic(i, 26)).join('')}<span class="nt-n"></span>`); room.setAttribute('aria-label', 'Pemain dalam bilik'); room.onclick = () => { room.blur(); audio.sfx('klik'); open(); };
       row.append(room, ui.button('Sembang', (e) => { e.currentTarget.blur(); chat(); }, { icon: 'mesej' })); ui.slot('topLeft').appendChild(row); draw();
     }
-    function ended(why) { c = null; friends?.dispose(); friends = null; row?.remove(); row = null; document.querySelector('.nt-chat')?.remove(); state.roomExit(); clock.roomStop(); bus.emit('net:left', { lost: !!why }); after(!!why); }
+    function ended(why) { lastAt = { hour: Math.round(clock.hour * 1000) / 1000, day: clock.day }; c = null; friends?.dispose(); friends = null; row?.remove(); row = null; document.querySelector('.nt-chat')?.remove(); state.roomExit(); clock.roomStop(); bus.emit('net:left', { lost: !!why }); after(!!why); }
     const calm = async () => { while (ui.modalOpen || interact.busy || player.frozen) await wait(500); };
     async function after(lost) {
-      if (lost) { ui.toast('Terputus daripada bilik.', 'info'); await calm(); if (!c && !joining && await ui.panel({ title: 'Terputus daripada bilik', body: '<p class="lead">Masuk semula ke bilik yang sama?</p>', buttons: [{ label: 'Main Sendiri', value: false, kind: 'ghost' }, { label: 'Cuba Lagi', value: true, kind: 'gold' }] }) === true) await connect('join', lastCode); }
+      if (lost) { ui.toast('Terputus daripada bilik.', 'info'); await calm(); if (!c && !joining && await ui.panel({ title: 'Terputus daripada bilik', body: '<p class="lead">Masuk semula ke bilik yang sama?</p>', buttons: [{ label: 'Main Sendiri', value: false, kind: 'ghost' }, { label: 'Cuba Lagi', value: true, kind: 'gold' }] }) === true) await connect('join', lastCode, lastAt); }
       await calm(); if (!c && !joining) bus.emit('net:alone');   // the story may go on
     }
     bus.on('net:peers', draw); bus.on('net:lost', () => { ui.toast('Sambungan terputus. Sedang sambung semula...', 'info'); draw(); }); bus.on('net:back', () => { ui.toast('Sudah sambung semula!', 'sah'); draw(); });
@@ -93,13 +95,14 @@ export default {
       } finally { busy = false; }
     }
     async function players() {
-      const me = c, body = el('div', '', `<p class="lead">Bilik anda (beritahu kawan 4 gambar ini):</p>${codeRow(c.code, 48)}`), list = el('div', 'rp-list'); body.appendChild(list);
+      const me = c, body = el('div', 'nt-main', `<p class="lead">Bilik anda (beritahu kawan 4 gambar ini):</p>${codeRow(c.code, 48)}`), list = el('div', 'rp-list'); body.appendChild(list);
+      const row = (img, name, host) => el('div', 'rp-row', `<div class="rp-ico"><img src="${img}" alt=""></div><div class="rp-grow rp-name">${esc(name)}${host ? ' <span class="nt-ketua">Ketua</span>' : ''}</div>`);
       const fill = () => {
-        if (c !== me) return close(body, true); list.innerHTML = `<div class="rp-row"><div class="rp-ico"><img src="${ui.potretAnak()}" alt=""></div><div class="rp-grow rp-name">${esc(me.myName)} (anda)</div></div>`;
-        for (const [id, p] of me.peers) { const r = el('div', 'rp-row', `<div class="rp-ico">${ui.ikon('budak')}</div><div class="rp-grow rp-name">${esc(p.name)}</div>`), b = ui.button(friends.muted.has(id) ? 'Dengar' : 'Senyapkan', () => { friends.muted.delete(id) || friends.muted.add(id); fill(); }, { kind: 'ghost' }); r.appendChild(b); list.appendChild(r); }
+        if (c !== me) return close(body, true); list.innerHTML = ''; list.appendChild(row(ui.potretAnak(), me.myName + ' (anda)', me.host === me.id));
+        for (const [id, p] of me.peers) { const r = row(friends.face(id), p.name, me.host === id); r.appendChild(ui.button(friends.muted(id) ? 'Dengar' : 'Senyapkan', () => { friends.mute(id); fill(); }, { kind: 'ghost' })); list.appendChild(r); }
         if (!me.peers.size) list.appendChild(ui.kosong('kawan', 'Belum ada kawan lain dalam bilik.'));
       };
-      const offs = ['net:peers', 'net:left'].map((e) => bus.on(e, fill) ?? (() => bus.off(e, fill))); fill(); const v = await ui.panel({ title: 'Pemain', body, buttons: [{ label: 'Keluar Bilik', value: 'keluar', kind: 'ghost' }, { label: 'Tutup', value: true, kind: 'sah' }] }); offs.forEach((f) => f()); if (v === 'keluar' && c === me) c.leave();
+      const offs = ['net:peers', 'net:left', 'net:look'].map((e) => bus.on(e, fill) ?? (() => bus.off(e, fill))); fill(); const v = await ui.panel({ title: 'Pemain', body, wide: true, buttons: [{ label: 'Keluar Bilik', value: 'keluar', kind: 'ghost' }, { label: 'Tutup', value: true, kind: 'sah' }] }); offs.forEach((f) => f()); if (v === 'keluar' && c === me) c.leave();
     }
     function chat() {
       const old = document.querySelector('.nt-chat'); if (old) return old.remove(); if (!c) return; const back = el('div', 'nt-chat'), box = el('div', 'nt-box'), g = el('div', 'nt-says'), foot = el('div', 'ib-row'); back.onclick = (e) => { if (e.target === back) back.remove(); };
@@ -110,7 +113,7 @@ export default {
     }
     ctx.net = {
       get room() { return c; }, get id() { return c?.id; }, get peers() { return c?.peers; }, get isHost() { return !!c && c.host === c.id; }, older, broadcast: (e, d) => c?.broadcast(e, d), standing: (x, z, r) => friends?.standing(x, z, r) ?? [], leave: () => c?.leave(),
-      muted: (id) => !!friends?.muted.has(id), avatars: () => friends?.avatars() ?? [], myName: () => c?.myName ?? nameOf(profile()), create: () => connect('create'), joinByCode, pickName, open, update: (dt) => friends?.update(dt), get client() { return c; },
+      muted: (id) => !!friends?.muted(id), avatars: () => friends?.avatars() ?? [], myName: () => c?.myName ?? nameOf(profile()), create: () => connect('create'), joinByCode, pickName, open, update: (dt) => friends?.update(dt), get client() { return c; },
     };
   },
   update(dt, ctx) { ctx.net?.update(dt); },

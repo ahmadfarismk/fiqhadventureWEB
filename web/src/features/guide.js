@@ -11,7 +11,7 @@ export default {
   init(ctx) {
     const { ui, state, bus, anchors, player, audio } = ctx, { PLACES, POINTS } = anchors;
     const STEPS = [
-      { id: 'jalan', label: 'Berjalan sekeliling dengan W A S D / joystick', voice: 'guide.jalan', at: null },
+      { id: 'jalan', label: `Berjalan sekeliling dengan ${ctx.input.isTouch ? 'joystick' : 'W A S D'}`, voice: 'guide.jalan', at: null },
       { id: 'wuduk', label: 'Ambil wuduk di Tempat Wuduk (bila azan)', voice: 'guide.wuduk', at: PLACES.wuduk.door },
       { id: 'solat', label: 'Solat di masjid bila masuk waktu', voice: 'guide.solat', at: PLACES.masjid.door },
       { id: 'kelas', label: 'Masuk kelas di Sekolah KAFA', voice: 'guide.kelas', at: PLACES.sekolah.door },

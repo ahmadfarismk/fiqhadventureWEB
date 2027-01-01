@@ -7,8 +7,9 @@ const now = () => performance.now() / 1000, r3 = (v) => Math.round(v * 1000) / 1
 /** ids are "p" + a base-36 counter, so shorter or smaller = joined earlier */
 export const older = (a, b) => a.length < b.length || (a.length === b.length && a < b);
 
-/** hooks: emit(event, payload), clock, onJoined(), onEnd(code) ('' = left on purpose). Resolves `ready` with '' or an error code. */
-export function createClient({ url, mode, code, profile, names, clock, emit, onJoined, onEnd }) {
+/** again = { hour, day }: going back to a room we lost, so a restarted relay may open it again.
+ *  hooks: emit(event, payload), clock, onJoined(), onEnd(code) ('' = left on purpose). Resolves `ready` with '' or an error code. */
+export function createClient({ url, mode, code, profile, names, clock, emit, onJoined, onEnd, again }) {
   let ws = null, state = 'opening', key = '', first, tState = now(), tTry = 0, tRetry = 0, tSync = 0, asked = 0, last = now(), skipUntil = 0, settle; const peers = new Map(); const ready = new Promise((r) => { settle = r; });
   const say = (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
   const c = {
@@ -20,7 +21,7 @@ export function createClient({ url, mode, code, profile, names, clock, emit, onJ
   /** "Aiman Kancil", or "Aiman Kancil 2" for the second one in the room */
   function numbered(id, n, a) { let k = 1; for (const [o, p] of peers) if (o !== id && p.n === n && p.a === a && older(o, id)) k++; if (id !== c.id && c.id && profile.n === n && profile.a === a && older(c.id, id)) k++; return c.label(n, a) + (k > 1 ? ' ' + k : ''); }
   const changed = () => { for (const [id, p] of peers) p.name = numbered(id, p.n, p.a); emit('net:peers'); };
-  const place = (p, d) => { Object.assign(p, { x: d.x, y: d.y, z: d.z, yaw: d.r, anim: d.a, v: d.v ?? '', seen: now() }); };
+  const place = (p, d) => { Object.assign(p, { x: d.x, y: d.y, z: d.z, yaw: d.r, anim: d.a, v: d.v ?? '', b: d.b ?? 0, seen: now() }); };
   const add = (id, p) => { const f = { n: p.n, a: p.a, look: p.look ?? {}, name: '', x: null, seen: now() }; if (p.d) place(f, p.d); peers.set(id, f); };
   const drop = (id, quiet) => { const p = peers.get(id); if (p) { peers.delete(id); emit('net:peer_leave', { id, name: p.name, quiet }); } };
 
@@ -50,7 +51,7 @@ export function createClient({ url, mode, code, profile, names, clock, emit, onJ
     else if (m.t === 'ev') { const p = peers.get(m.from); if (p) { if (m.e === 'pos') place(p, m.d); else if (m.e === 'look') p.look = m.d; } emit('net:' + m.e, { from: m.from, data: m.d }); }
     else if (m.t === 'error') {
       if (state === 'opening') finish(m.code); else if (state === 'lost') { if (['pelan', 'bilik_penuh'].includes(m.code)) { tRetry = now() + 5; ws.close(); } else finish(m.code); } // bilik_penuh: the server still holds our dead socket
-      else if (m.code !== 'pelan') console.error('relay refused a message:', m.code);
+      else { emit('net:error', { code: m.code }); if (!['pelan', 'tidak_sah'].includes(m.code)) console.error('relay refused a message:', m.code); } // tidak_sah: an older relay not knowing a newer event
     }
   }
   function finish(why) {
@@ -66,5 +67,5 @@ export function createClient({ url, mode, code, profile, names, clock, emit, onJ
     if (t - tState > (state === 'opening' ? CONNECT : REJOIN)) finish('tiada_sambungan');
     else if (((!ws || ws.readyState === 3) && t >= tTry + RETRY && t >= tRetry) || t - tTry > (state === 'opening' ? ATTEMPT : REATTEMPT)) connect();
   }, 250);
-  first = { t: mode, ...profile, ...(mode === 'join' ? { code } : { hour: r3(clock.hour), day: clock.day }) }; connect(); return c;
+  first = { t: mode, ...profile, ...(mode === 'join' ? { code, ...(again && { again: true, ...again }) } : { hour: r3(clock.hour), day: clock.day }) }; connect(); return c;
 }

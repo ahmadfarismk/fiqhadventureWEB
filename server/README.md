@@ -49,11 +49,12 @@ Events and payloads:
 
 | event | payload | who |
 |---|---|---|
-| `pos` | `{x,y,z,r,a,v?,t?}` (r = yaw radians, any angle; a = animation name; v = vehicle id; t = sender's clock in ms) | everyone, 10 Hz while something changes |
+| `pos` | `{x,y,z,r,a,v?,t?,b?}` (r = yaw radians, any angle; a = animation name; v = vehicle id; t = sender's clock in ms; b = 0-7, what the child is busy with) | everyone, 10 Hz while something changes |
 | `look` | same as `look` above | everyone, when clothes change |
 | `emote` | `{e:"wave"|"clap"}` | everyone |
 | `chat` | `{id:<phrase id>}` | everyone |
 | `foto` | a photo as numbers: `{k,x,y,z,r,u:[3],q:[4],f,a,g,m,l,w,c,cy,s:[[i,x,y]]}` (indexes into web/src/data/foto.js); 1 per 5 s; the friend's game draws it again | everyone |
+| `main` | games with friends: `{g:'lumba'|'congkak'|'penalti', k:'ajak'|'sertai'|'tolak'|'batal'|'mula'|'gerak'|'skor'|'habis'|'keluar', s:0-999999, to?:[player ids], n?:0-9999, v?:[up to 6 numbers, |x| <= 2000]}`; sent only to `to` when given (ids not in the room are dropped), else to everyone; unknown fields dropped; 10 per s | everyone |
 | `saf_slot` | `{slot:0-63, on:bool}` | everyone |
 | `sapu_leaf` | `{ids:[...]}`, up to 40, id = round x 40 + leaf | everyone |
 | `kelas_slide` | `{lesson:<id>, slide:0-99}` | host only |

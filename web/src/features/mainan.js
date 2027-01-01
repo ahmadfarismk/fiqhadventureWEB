@@ -2,6 +2,7 @@
 import { mainkan, tickGames, rekod, bintang, TAHAP } from '../games/kit.js';
 import { penalti, jagagol, perlawanan } from '../games/padang.js';
 import { congkak, memancing, lumba, papanCongkak, bijiCongkak } from '../games/kampung.js';
+import { createBersama } from '../games/bersama.js';
 import { lit } from '../world/mats.js';
 import { signPost } from '../data/roleplay/util.js';
 const AT = { penalti: [29, 40.2], jagagol: [34, 40.2], perlawanan: [15, 40.2], congkak: [17, 10], memancing: [-105.6, 62], lumba: [11, 19] };
@@ -19,6 +20,7 @@ export default {
       for (const G of GAMES) { const r = rekod(ctx, G.id), row = ui.el('div', 'rp-row', `<div class="rp-ico">${G.ikon}</div><div class="rp-grow"><div class="rp-name">${G.nama}</div><div class="rp-sub">${TAHAP.map((t, i) => `${t} <span class="mg-mini">${bintang(r[i]?.b ?? 0)}</span>`).join(' · ')}</div></div>`); row.appendChild(ui.button('Tunjuk', () => row.closest('.panel').close(G.id), { kind: 'ghost' })); body.appendChild(row); }
       const id = await ui.panel({ title: 'Mainan', body, wide: true, buttons: [{ label: 'Tutup', value: null, kind: 'ghost' }] }); if (id) { ctx.peta.pin = { at: AT[id], label: GAMES.find((G) => G.id === id).nama }; ui.toast('Ikut anak panah emas di jalan.', 'gold'); }
     }
+    ctx.bersama = createBersama(ctx, GAMES, async (id, fn) => { let jalan = false; await interact.run(async () => { jalan = true; active = id; try { await fn(); } finally { active = null; } }); return jalan; }); // a friend's invite, accepted
     ctx.mainan = { open, biji, start: (id) => interact.run(() => start(GAMES.find((G) => G.id === id))), get active() { return active; } }; ctx.telefon?.register({ id: 'mainan', label: 'Mainan', emoji: '🎮', warna: '#7b5bd6', open });
   },
   update(dt) { tickGames(dt); },

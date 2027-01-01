@@ -1,5 +1,5 @@
 // Ordinary actions around the library and before prayer (see pose.js for the conventions).
-// RED LINE 1: only reaching for a book, looking at your clothes and turning on the spot. Hands reach forward to a thing or hang low, never folded or raised; nobody bows.
+// None of these is a prayer pose (those are in pose-solat.js): only reaching for a book, looking at your clothes and turning on the spot. Hands reach forward to a thing or hang low, never folded or raised; nobody bows.
 import { registerPose, set, ik, grab, palm, grip } from './pose.js';
 const { sin, max } = Math;
 
@@ -23,5 +23,5 @@ registerPose('semak_tempat', (p, t) => { // looks over the floor in front
 registerPose('pusing', (p, t) => { // small steps while turning on the spot
   const s = sin(t * 11); p.leg_r[0] = -14 * max(0, s); p.shin_r[0] = 26 * max(0, s); p.leg_l[0] = -14 * max(0, -s); p.shin_l[0] = 26 * max(0, -s); p.arm_r[2] = -9; p.arm_l[2] = 9; p.br = 0.3;
 });
-// standing still in the saf: arms at the sides, breathing only. The ordinary 'idle' now and then scratches the head, and a hand beside the ear must never be seen there (red line 1).
+// standing still in the saf: arms at the sides, breathing only. The ordinary 'idle' now and then scratches the head, and a hand beside the ear must never be seen there (these are for before and after, not part of the solat).
 registerPose('tenang', (p, t) => { p.br = sin(t * 1.6); p.head[0] = 3; p.head[1] = sin(t * 0.4) * 2; });

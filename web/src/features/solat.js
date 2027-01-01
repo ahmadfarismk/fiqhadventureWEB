@@ -1,15 +1,18 @@
-// Solat: azan -> wuduk gate -> niat panel -> calm veil with a rakaat counter (port of SolatConfig / SolatClient / SolatService).
-// RED LINE 1: nobody is ever shown praying. The avatar only stands; the prayer is the screen (niat image, rakaat counter).
+// Solat: azan -> wuduk gate -> niat panel -> the solat itself in the saf, with a Langkau button (port of SolatConfig / SolatClient / SolatService).
+// The movements are shown (red line 1 is lifted for the browser edition, decisions.md 2027-01-01): avatar/pose-solat.js, only here in the saf.
+// Friends in a room see a praying child standing still (the relay does not know the solat_ names).
 // Before it the child gets ready: the book's syarat sah are things to check, then a gap in the saf, then turning to the kiblat. No sounds, nothing can fail.
 // Prayer pays mata + a streak, NEVER wang (red line 3). Wuduk is consumed after every prayer (Roblox rule: wuduk per prayer).
 import './kelas.css';
 import './solat.css';
 import '../avatar/pose-ibadah.js';
+import { urutan } from '../avatar/pose-solat.js';
 import { NIAT, LABEL, TIMING, COPY } from '../data/ibadah/solat.js';
 import { D } from '../data/ibadah/dialog.js';
 import { LESSONS, HEADING } from '../data/ibadah/kelas.js';
 import { batalCopy } from './wuduk.js';
 import { spots } from '../core/spots.js';
+import { SAF } from '../world/anchors.js';
 import { shuffle } from '../data/roleplay/util.js';
 import { fikir } from '../ui/gesture.js';
 import { Batch } from '../world/util.js';
@@ -20,6 +23,7 @@ const PERIKSA = ['waktu', 'najis', 'aurat', 'kiblat'];   // two of these a praye
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const NIAT_DHUHA = LESSONS.find((l) => l.id === 'silibus_sunat_1')?.niatDhuha?.[0];
 const AZAN_SEC = 30;   // the opening of the call, then it fades
+const IKUT = 0.45;     // seconds the makmum move after the imam
 
 const POINTS_PER_PRAYER = 10;   // SolatService.POINTS_PER_PRAYER
 const JUMAAT_BONUS = 10;        // SolatService.JUMAAT_BONUS
@@ -39,6 +43,7 @@ export default {
     const rec = () => state.get('solat')?.[clock.day] || {};
     const prayed = (id) => ['awal', 'lewat'].includes(rec()[id]);
     const hasWuduk = () => !!state.get('wuduk');
+    const ownDay = () => (ctx.net?.room ? JSON.parse(localStorage.getItem('dunia-upkk-clock') || '{}').day ?? 1 : clock.day);   // the child's own day: a room's clock never moves it
 
     /** which prayer the child may pray right now, and whether it counts as on time */
     function target() {
@@ -60,18 +65,31 @@ export default {
       if (ctx.world.marker) { ctx.world.clearMarker?.(); ctx.world.marker(to); mark = to; }
     }
     function clearObjective() {
+      const ada = myObjective || mark;
       if (myObjective) { ui.objective(null); myObjective = false; }
       if (mark) { ctx.world.clearMarker?.(); mark = null; }
+      if (ada && !ctx.net?.room) { if (ctx.cerita?.cur) ctx.cerita.tunjuk(); else ctx.guide?.refresh(); }   // the story's or guide's objective comes back
     }
 
     // ── prompts inside the masjid / surau ───────────────────────────────────────
+    const perempuan = () => state.get('watak')?.jantina === 'perempuan';
+    const tempat = () => [['solat_masjid', P.masjidSaf, 'masjid', 'lelaki'], ['solat_masjid_wanita', P.masjidSafWanita, 'masjid', 'wanita'], ['solat_surau', P.surauSaf, 'surau', null]];
+    /** the wrong room in the masjid: a friendly line and an arrow to the right one; nothing is refused for good */
+    function salahRuang(ruang) {
+      const mahu = perempuan() ? 'wanita' : 'lelaki'; if (!ruang || ruang === mahu) return false;
+      const to = mahu === 'wanita' ? P.masjidSafWanita : P.masjidSaf, nama = mahu === 'wanita' ? 'Ruang Solat Wanita' : 'ruang solat utama (lelaki)';
+      ui.toast(`Tempat kamu di ${nama}. Ikut anak panah, ya.`, 'info', 4000);
+      ui.objective(`Pergi ke ${nama}`); myObjective = true;
+      if (ctx.world.marker) { ctx.world.clearMarker?.(); ctx.world.marker(to); mark = to; }
+      return true;
+    }
     function refresh() {
       const t = target();
       const label = t ? `Solat ${LABEL[t.w.id] || t.w.label}${t.status === 'lewat' ? ' (lewat)' : ''}` : 'Solat';
-      for (const [id, at, where] of [['solat_masjid', P.masjidSaf, 'masjid'], ['solat_surau', P.surauSaf, 'surau']]) {
-        interact.add({ id, at, radius: 3.2, label, enabled: () => !!target() && !praying, onUse: () => pray(where) });
+      for (const [id, at, where, ruang] of tempat()) {
+        interact.add({ id, at, radius: ruang ? 2 : 3.2, label, enabled: () => !!target() && !praying, onUse: () => (salahRuang(ruang) ? undefined : pray(where)) });
         interact.add({
-          id: id + '_sudah', at, radius: 3.2, label: 'Solat sudah ditunaikan',
+          id: id + '_sudah', at, radius: ruang ? 2 : 3.2, label: 'Solat sudah ditunaikan',
           enabled: () => { const w = clock.openWindow(); return !!w && prayed(w.waktu.id) && !praying; },
           onUse: async () => { const w = clock.openWindow(); ui.toast(`Kamu sudah solat ${w?.waktu.label || ''}. Teruskan hari kamu.`, 'info'); },
         });
@@ -131,16 +149,19 @@ export default {
       const niat = NIAT[jumaat ? 'jumaat' : w.id];
       const nama = jumaat ? LABEL.jumaat : `Solat ${LABEL[w.id] || w.label}`;
       const rakaat = jumaat ? 2 : w.rakaat; // the niat itself says dua rakaat
-      const room = ctx.net?.room; praying = true; hush(); clock.pause('solat'); player.freeze();
+      const room = ctx.net?.room; praying = true; hush(); clock.pause('solat'); player.freeze(); clearObjective();
       try {
+        pakai();
         if (!await flow(where, nama, niat, rakaat, false, status === 'awal' && !jumaat && clock.openWindow()?.waktu.id === w.id ? w : null) || ctx.net?.room !== room) return;   // backed out, or the room was lost meanwhile: that day is not this child's own
 
+        tanggal();   // the solat is over: she wears again what she wore
+
         // 3. record + rewards (mata and streak only)
+        const bayar = status === 'awal' && state.bayarSolat(ownDay(), w.id);   // asked before the record below is written
         state.update('solat', (s) => { (s[clock.day] ??= {})[w.id] = status; });
         let mata = 0, streak = state.get('streak') || 0;
         if (status === 'awal') {
-          mata = POINTS_PER_PRAYER + (jumaat ? JUMAAT_BONUS : 0);
-          ctx.state.addMata(mata, 'solat');
+          if (bayar) { mata = POINTS_PER_PRAYER + (jumaat ? JUMAAT_BONUS : 0); ctx.state.addMata(mata, 'solat'); }
           streak += 1; state.set('streak', streak); state.set('solatBest', Math.max(state.get('solatBest') || 0, streak));
           if (jumaat) bus.emit('kad:give', { id: 'acara_islam_01' });
         }
@@ -153,18 +174,30 @@ export default {
         // 4. done card
         const c = batalCopy('selesai solat');
         const sum = ui.el('div', 'ib-sum');
-        sum.appendChild(ui.el('div', 'ib-badge', status === 'awal' ? `+${mata} mata` : 'Sudah solat'));
+        sum.appendChild(ui.el('div', 'ib-badge', mata ? `+${mata} mata` : 'Sudah solat'));
         if (status === 'awal') sum.appendChild(ui.el('p', 'lead', `Hari berturut-turut ke masjid (dalam permainan sahaja): ${streak}`));
         else sum.appendChild(ui.el('p', 'lead', 'Mata dan kiraan hari hanya untuk solat tepat waktu.'));
+        if (status === 'awal' && !bayar) sum.appendChild(ui.el('p', 'small', 'Mata untuk solat ini sudah diterima tadi.'));
         sum.appendChild(ui.el('p', 'small', `${esc(c.title)}. ${esc(c.body)}`));
         await ui.panel({ title: `${nama} selesai!`, body: sum, buttons: [{ label: 'Teruskan', value: true, kind: 'sah' }], closable: false });
         await ui.dialog([{ ...D.solat_selesai, voice: 'solat_selesai' }]);
-      } finally { leaveSaf(); praying = false; clock.resume('solat'); player.unfreeze(); }
+      } finally { leaveSaf(); tanggal(); praying = false; clock.resume('solat'); player.unfreeze(); }
     }
 
+    // ---- dressed for solat (a girl: telekung; no shop item needed). Only the figure changes: nothing is written to the save
+    const solatLook = (a) => a.applyLook({ ...a.look, solat: true });
+    let asal = null;
+    const pakai = () => { asal = player.avatar.look; solatLook(player.avatar); };
+    const tanggal = () => { if (asal && player.avatar.look.solat) player.setLook(asal); asal = null; };
+
     // ---- the saf: footprints on the carpet between neighbours who stand still; the child walks into a gap (or taps one) facing the mihrab
-    let slots = [], jemaah = [], tanda = null, turun = null;
-    const leaveSaf = () => { turun?.(); player.releaseAnim(); world.labels(true); player.cameraRelease(); player.camera.yaw = 0; tanda?.removeFromParent(); tanda?.dispose(); tanda = null; jemaah.forEach((n) => n.remove()); slots = []; jemaah = []; };
+    let slots = [], jemaah = [], tanda = null, turun = null, saf = null;
+    /** a neighbour: stands in the saf facing the kiblat, dressed for solat (the women in telekung) */
+    function ahli(id, at, y, girl, i) {
+      const n = world.npc({ id, at, face: Math.PI, look: girl ? { baju: [0x2f8f63, 0x8a4fd3, 0x2c6bd6][i % 3], tudung: [0xf4f0e6, 0x1f3a8f, 0xe85d8a][i % 3], skinIdx: i % 4 } : { baju: [0xf4f0e6, 0x2f8f63, 0x2c6bd6][i % 3], seluar: 0x24324a, kopiah: true, kopiahCol: [0xffffff, 0xe6d9b8, 0xdfe8ee][i % 3], style: 'melayu', skinIdx: i % 4 } });
+      n.pose = 'tenang'; n.root.position.y = y; solatLook(n.avatar); jemaah.push(n); return n;
+    }
+    const leaveSaf = () => { turun?.(); player.releaseAnim(); player.avatar.fig.position.y = 0; saf = null; world.labels(true); player.cameraRelease(); player.camera.yaw = 0; tanda?.removeFromParent(); tanda?.dispose(); tanda = null; jemaah.forEach((n) => n.remove()); slots = []; jemaah = []; };
     const kaki = new Batch({ chunk: false }); for (const x of [-0.12, 0.12]) { for (const [z, r] of [[-0.17, 0.08], [-0.1, 0.095], [-0.03, 0.085], [0.05, 0.07], [0.13, 0.075]]) kaki.cyl(0xffffff, x, 0, z, r, r, 0.012, 12); } for (const [x, z, w, d] of [[0, -0.42, 0.9, 0.05], [0, 0.42, 0.9, 0.05], [-0.43, 0, 0.05, 0.8], [0.43, 0, 0.05, 0.8]]) kaki.box(0xffffff, x, 0, z, w, 0.012, d, 0, 0);
     const kakiGeo = kaki.merged(), kakiMat = new THREE.MeshBasicMaterial({ color: 0xffd466 }), m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3();
     /** a card at the bottom over the live world. `keys` get key codes; Esc is always "Batal". Resolves with whatever done() gets */
@@ -176,21 +209,22 @@ export default {
     }
     const batal = (res) => ui.button('Batal', () => res(false), { kind: 'ghost' });
 
-    async function chooseSaf(where) {
-      ctx.kenderaan?.dismount?.(); player.holdAnim('tenang'); const surau = where === 'surau', [bx, bz] = surau ? P.surauSaf : P.masjidSaf, girl = state.get('watak')?.jantina === 'perempuan', room = !!ctx.net?.room;
-      // boys fill the front and middle; the girls' saf is a block on the right [layout to be confirmed by Faris]. Every block holds at least ten.
-      const xs = girl ? (surau ? [3.8, 5.6] : [8.6, 10.2, 11.8]) : surau ? [-5.4, -3.6, -1.8, 0, 1.8] : [-9.5, -5, -2.5, 0, 2.5, 5], rows = surau ? [-0.5, -2, 1, 2.5, 4] : girl ? [0, -2.1, -4.2, 2.1, 4.2] : [0, -3.15, -6.3, 3.15];
-      for (const r of rows) for (const x of xs) {
-        const q = { x: bx + x, z: bz + r }, c = { ...q }; world.grid.push(c, 0.35); if (Math.hypot(c.x - q.x, c.z - q.z) > 0.01) continue; // a pillar or a wall is there
-        slots.push({ at: [q.x, q.z], y: world.groundAt(q.x, q.z) + 0.085, taken: false, p: 0, armed: false });
+    async function chooseSaf(where, sendiri = false) {   // sendiri: a sunat prayed on one's own, no imam and no jemaah
+      ctx.kenderaan?.dismount?.(); player.holdAnim('tenang'); const surau = where === 'surau', girl = perempuan(), room = !!ctx.net?.room, S = SAF[where][girl ? 'wanita' : 'lelaki'], { xs, rows, y } = S;
+      const baris = room ? rows : [rows[0]], bx = (Math.min(...xs) + Math.max(...xs)) / 2, bz = (Math.min(...baris) + Math.max(...baris)) / 2, lebar = Math.max(...xs) - Math.min(...xs), panjang = Math.max(...baris) - Math.min(...baris);   // alone: the front row only, shoulder to shoulder
+      saf = { where, S, girl };
+      for (const r of baris) for (const x of xs) {
+        const q = { x, z: r }, c = { ...q }; world.grid.push(c, 0.35, y - 0.085); if (Math.hypot(c.x - q.x, c.z - q.z) > 0.01) continue; // a pillar or a wall is there
+        slots.push({ at: [q.x, q.z], y: y + 0.005, taken: false, p: 0, armed: false });
       }
-      // alone: a quarter of the places are taken, front rows first, two neighbours and a gap in turn
-      const depan = slots.map((s, i) => [i, s.at]).sort(([, a], [, b]) => a[1] - b[1] || a[0] - b[0]).filter((_, k) => k % 3 !== 1).slice(0, Math.ceil(slots.length / 4)).map(([i]) => i);
-      if (!room) slots.forEach((s, i) => { if (!depan.includes(i)) return; s.taken = true; jemaah.push(world.npc({ id: 'jemaah_' + i, at: s.at, face: Math.PI, look: girl ? { baju: [0x2f8f63, 0x8a4fd3, 0x2c6bd6][i % 3], tudung: [0xf4f0e6, 0x1f3a8f, 0xe85d8a][i % 3], skinIdx: i % 4 } : { baju: [0xf4f0e6, 0x2f8f63, 0x2c6bd6][i % 3], seluar: 0x24324a, kopiah: true, kopiahCol: i % 2 ? 0xf4f0e6 : 0x1a1a22, style: 'melayu', skinIdx: i % 4 } })); jemaah.at(-1).pose = 'tenang'; });
+      // alone: the jemaah fill the row but for two places, one of them in the middle
+      if (!room && !sendiri) { const n = slots.length, mid = slots.reduce((b, s, i) => (Math.abs(s.at[0] - bx) < Math.abs(slots[b].at[0] - bx) ? i : b), 0), lain = n > 6 ? mid - 3 : (mid + 2) % n; slots.forEach((s, i) => { if (i === mid || i === lain) return; s.taken = true; ahli('jemaah_' + i, s.at, y, girl, i); }); }
+      // the other side of the curtain follows the same imam
+      if (!room && !surau && !sendiri) { const L = SAF.masjid[girl ? 'lelaki' : 'wanita']; L.xs.slice((L.xs.length >> 1) - 1, (L.xs.length >> 1) + 2).forEach((x, i) => ahli('seberang_' + i, [x, L.rows[0]], L.y, !girl, i + 1)); }
       tanda = new THREE.InstancedMesh(kakiGeo, kakiMat, slots.length); tanda.frustumCulled = false; scene.add(tanda);
       const lukis = (t = 0) => { slots.forEach((s, i) => tanda.setMatrixAt(i, m4.compose(v3.set(s.at[0], s.y, s.at[1]), q0, sc.setScalar(s.taken ? 0.0001 : 1 + s.p * 0.18 + Math.sin(t * 2.4) * 0.03)))); tanda.instanceMatrix.needsUpdate = true; }; lukis();
-      world.labels(false); player.cameraFocus({ x: bx + (girl ? xs[0] * 0.7 : 0), y: 1, z: bz - 1.5 }, surau ? 9 : girl ? 8 : 12, girl && !surau ? 0.55 : 0.75, 0);   // the girls' block is under a ceiling fan: look in from below it
-      const near = (x, z, max) => { let b = -1, bd = max; slots.forEach((s, i) => { const d = Math.hypot(s.at[0] - x, s.at[1] - z); if (!s.taken && d < bd) { bd = d; b = i; } }); return b; }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1), hit = new THREE.Vector3();
+      world.labels(false); player.cameraFocus({ x: bx, y: y + 0.9, z: bz - 0.5 }, Math.max(8, lebar * 0.75, panjang + 3), girl && !surau ? 0.6 : 0.75, 0);   // the whole block, looking towards the kiblat
+      const near = (x, z, max) => { let b = -1, bd = max; slots.forEach((s, i) => { const d = Math.hypot(s.at[0] - x, s.at[1] - z); if (!s.taken && d < bd) { bd = d; b = i; } }); return b; }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(y + 0.015)), hit = new THREE.Vector3();
       let tick = 0, bar; player.unfreeze(); player.camera.yaw = 0;
       const i = await lapis('<div>Cari ruang kosong dalam saf. Berdiri di atas tapak kaki, atau tekan tapak kaki itu.</div><div class="sl-isi"><i></i></div>', (card, res, ov) => {
         bar = card.querySelector('.sl-isi i'); const row = ui.el('div', 'ib-row'); card.appendChild(row); ctx.input.enabled = true; ov.classList.add('jalan');
@@ -211,7 +245,7 @@ export default {
     // ---- getting ready: each syarat sah is checked by doing it; its line from the book appears once it is done. false = backed out
     const jam = () => { const m = Math.floor(clock.hour * 60) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam'}`; };
     async function sedia(w, set) {
-      const p = player.position; const telefon = innerHeight <= 520; player.cameraFocus({ x: p.x + (telefon ? 1.15 : 0), y: telefon ? 0.75 : 0.12, z: p.z }, telefon ? 3.4 : 4.1, 0.16, 0);   // on a phone the card is beside the child, not over them
+      const p = player.position; const telefon = innerHeight <= 520; player.cameraFocus({ x: p.x + (telefon ? 1.15 : 0), y: p.y + (telefon ? 0.75 : 0.12), z: p.z }, telefon ? 3.4 : 4.1, 0.16, 0);   // on a phone the card is beside the child, not over them
       const from = player.root.rotation.y; for (let k = 1; k <= 12; k++) { player.root.rotation.y = from - wrap(from) * k / 12; await sleep(16); } // looks at the player to be checked
       try {
         return await lapis('<div class="sl-tajuk">Sedia untuk solat</div><div class="sl-kerja"></div><div class="sl-baris" aria-live="polite"></div>', async (card, res, ov) => {
@@ -235,7 +269,7 @@ export default {
     }
     /** turn on the spot until the child faces the kiblat */
     async function kiblat(n) {
-      const root = player.root, p = player.position, a0 = Math.PI + (n % 2 ? 1 : -1) * (1.3 + (n % 3) * 0.45); player.cameraFocus({ x: p.x, y: innerHeight <= 520 ? 0.55 : 1.1, z: p.z - 0.6 }, 5, 0.26, 0); let dir = 0, held = 0, v = 0, still = 0, drag = null, timer = 0; player.holdAnim('pusing');
+      const root = player.root, p = player.position, a0 = Math.PI + (n % 2 ? 1 : -1) * (1.3 + (n % 3) * 0.45); player.cameraFocus({ x: p.x, y: p.y + (innerHeight <= 520 ? 0.55 : 1.1), z: p.z - 0.6 }, 5, 0.26, 0); let dir = 0, held = 0, v = 0, still = 0, drag = null, timer = 0; player.holdAnim('pusing');
       for (let k = 1; k <= 24; k++) { root.rotation.y = Math.PI + (a0 - Math.PI) * k / 24; await sleep(16); } player.holdAnim('tenang');
       const up = () => { held = 0; }, keyUp = (e) => { if (/Arrow|Key[AD]/.test(e.code)) dir = 0; }; addEventListener('pointerup', up); addEventListener('keyup', keyUp);
       try {
@@ -251,11 +285,11 @@ export default {
       } finally { clearInterval(timer); removeEventListener('pointerup', up); removeEventListener('keyup', keyUp); player.holdAnim('tenang'); }
     }
 
-    /** everything before the reward: getting ready, saf, kiblat, niat, what comes next in the rukun, the veil, one question. false = backed out */
+    /** everything before the reward: getting ready, saf, kiblat, niat, what comes next in the rukun, the solat, one question (not after Langkau). false = backed out */
     async function flow(where, nama, niat, rakaat, sunat = false, w = null) {
       const n = state.get('solatSedia') || 0, set = sunat || !SYARAT.length ? [] : (n ? [PERIKSA[n % 4], PERIKSA[(n + 1) % 4]] : PERIKSA).filter((k) => k !== 'waktu' || w);   // the book's list is for solat fardhu
       if (!sunat && !await sedia(w, set.filter((k) => k !== 'kiblat'))) return false;
-      if (!await chooseSaf(where)) return false;
+      if (!await chooseSaf(where, sunat)) return false;
       if (set.includes('kiblat') && !await kiblat(n)) return false;
       if (!sunat && !n && SYARAT.length && await ui.panel({ title: 'Syarat Sah Solat', body: `<div class="sl-senarai">${SYARAT.map((t) => `<div>${esc(t)}</div>`).join('')}</div>`, buttons: [{ label: 'Teruskan', value: true, kind: 'sah' }] }) !== true) return false;
       if (set.length) state.set('solatSedia', n + 1);
@@ -263,8 +297,9 @@ export default {
       const go = ui.button('Saya sudah berniat', () => body.parentElement.closePanel(true), { kind: 'sah' }); go.disabled = true; setTimeout(() => { go.disabled = false; }, TIMING.NIAT_HOLD * 1000); body.append(ui.el('div', 'ib-hint', 'Baca niat perlahan-lahan.'), go);
       if (!await ui.panel({ title: COPY.niatTitle, body, buttons: [] })) return false;
       if (!sunat && RUKUN.length > 4) { const seen = state.get('solatRukun') || 0; await ingatRukun(seen); state.set('solatRukun', seen + 1); }
-      const p = player.position; player.cameraFocus({ x: p.x * 0.6, y: 2.2, z: p.z - 6 }, 9, 0.14, 0);   // from behind, towards the mihrab; never a body from the front (red line 1)
-      await veil(nama, rakaat); if (!sunat) await askRakaat(nama, rakaat); return true;
+      const akhir = await solat(nama, rakaat, nama === `Solat ${LABEL.subuh}`, sunat);
+      if (akhir === 'batal') return false;
+      if (!sunat && akhir === 'habis') await askRakaat(nama, rakaat); return true;
     }
     /** what comes next? Chosen from cards in the book's order: the whole list the first time, then four in a row, a different four each prayer */
     async function ingatRukun(kali) {
@@ -290,34 +325,77 @@ export default {
     // ---- solat sunat Dhuha: after sunrise until Zohor, once a day, mata only, wuduk kept, nothing recorded when missed
     // shortcut: Tarawih, Witir, Raya and Gerhana are in the book data but need an Islamic calendar in the game; add them here when it exists.
     const dhuha = () => { const w = WAKTU[0]; return NIAT_DHUHA && !praying && !target() && clock.hour >= w.clock + w.window / 60 + 28 / 60 && clock.hour < WAKTU[1].clock && state.get('sunat')?.dhuha !== clock.day; };
-    for (const [w, at] of [['masjid', P.masjidSaf], ['surau', P.surauSaf]]) interact.add({ id: 'sunat_dhuha_' + w, at, radius: 3.2, label: 'Solat Sunat Dhuha', enabled: dhuha, onUse: async () => {
+    for (const [id, at, w, ruang] of tempat()) interact.add({ id: 'sunat_dhuha_' + id, at, radius: ruang ? 2 : 3.2, label: 'Solat Sunat Dhuha', enabled: dhuha, onUse: async () => {
+      if (salahRuang(ruang)) return;
       if (!hasWuduk()) { const c = batalCopy(state.get('wudukSebab') || 'default'); return ui.toast(`${c.title}. ${c.body}`, 'batal', 5000); }
-      const room = ctx.net?.room; praying = true; clock.pause('solat'); player.freeze(); let ok = false;
-      try { ok = await flow(w, 'Solat Sunat Dhuha', { arab: NIAT_DHUHA.arab, makna: NIAT_DHUHA.label }, 2, true) && ctx.net?.room === room; } finally { leaveSaf(); praying = false; clock.resume('solat'); player.unfreeze(); }
-      if (!ok) return; state.set('sunat', { ...state.get('sunat'), dhuha: clock.day }); state.addMata(5, 'sunat'); bus.emit('solat:sunat', { jenis: 'dhuha' }); ui.toast('Alhamdulillah. Solat Sunat Dhuha selesai. +5 mata.', 'sah', 4000);
+      const room = ctx.net?.room; praying = true; clock.pause('solat'); player.freeze(); clearObjective(); let ok = false;
+      try { pakai(); ok = await flow(w, 'Solat Sunat Dhuha', { arab: NIAT_DHUHA.arab, makna: NIAT_DHUHA.label }, 2, true) && ctx.net?.room === room; } finally { leaveSaf(); tanggal(); praying = false; clock.resume('solat'); player.unfreeze(); }
+      if (!ok) return; const bayar = state.bayarSolat(ownDay(), 'dhuha'); state.set('sunat', { ...state.get('sunat'), dhuha: clock.day }); if (bayar) state.addMata(5, 'sunat'); bus.emit('solat:sunat', { jenis: 'dhuha' }); ui.toast(`Alhamdulillah. Solat Sunat Dhuha selesai.${bayar ? ' +5 mata.' : ''}`, 'sah', 4000);
     } });
 
-    async function veil(nama, rakaat) {
-      const root = document.getElementById('ui');
-      const v = ui.el('div', 'sl-veil', `<div class="sl-veil-card"><h2>${esc(nama)}</h2><div class="lead">${esc(COPY.walk)}</div><div class="sl-rak">${Array.from({ length: rakaat }, (_, i) => `<span>${i + 1}</span>`).join('')}</div><div class="small">Rakaat <b class="cur">0</b> / ${rakaat}</div></div>`);
-      root.appendChild(v); await sleep(30); v.classList.add('in'); await sleep(TIMING.FADE_IN * 1000 * 0.9 + TIMING.SETTLE * 500);
-      const dots = [...v.querySelectorAll('.sl-rak span')], cur = v.querySelector('.cur');
-      for (let i = 0; i < rakaat; i++) { dots[i].classList.add('on'); cur.textContent = i + 1; await sleep(1500); }
-      await sleep(TIMING.HELD * 400);
-      v.classList.remove('in'); await sleep(TIMING.FADE_OUT * 700); v.remove();
+    // ---- the solat: the imam leads, the jemaah and the child move a moment later. 'habis' = prayed through, 'langkau' = skipped, 'batal' = taken down (room lost)
+    let adegan = null;
+    const gerak = (o, s) => { if (o === player) { player.holdAnim(s.anim); player.avatar.play(s.anim, s.blend); } else { o.pose = s.anim; o.avatar.play(s.anim, s.blend); } };
+    const diam = (o) => { o.avatar.snap = true; gerak(o, { anim: 'tenang', blend: 0.01 }); };   // upright at once, no movement played through
+    async function solat(nama, rakaat, subuh, sendiri) {
+      const { S, where } = saf, y = S.y, steps = urutan(rakaat, { subuh, rukun: RUKUN, awal: FARDHU.sunatAbad?.[0], qunut: FARDHU.sunatAbad?.[3] });
+      const L = SAF[where].lelaki, di = L.imam ?? [(Math.min(...L.xs) + Math.max(...L.xs)) / 2, Math.min(...L.rows) - 1.8];
+      // the masjid has its own imam; the surau borrows one for the length of the prayer
+      let imam = where === 'masjid' && !sendiri ? npcs.imam : null; if (sendiri && npcs.imam) npcs.imam.hidden = true;   // he would stand in front as if leading
+      const asalImam = imam?.avatar.look;   // taken before dressing him
+      if (imam) { imam.root.position.set(di[0], L.y, di[1]); imam.setFace(Math.PI); solatLook(imam.avatar); }
+      else if (!sendiri) { imam = ahli('imam_solat', di, L.y, false, 0); const a = imam.avatar; a.applyLook({ ...a.look, age: 'dewasa', headwear: 'kopiah', headwear_color: 0xffffff, baju: 0xf2ece0, seluar: 0xf2ece0 }); }
+      const ikut = [player, ...jemaah.filter((n) => n !== imam)];
+      const ov = ui.el('div', 'sl-saf'), card = ui.el('div', 'sl-hint sl-solat', `<div class="sl-tajuk">${esc(nama)}</div><div class="lead">Rakaat <b>1</b> / ${rakaat}</div><div class="sl-gerak" aria-live="polite"></div>`), rak = card.querySelector('b'), teks2 = card.querySelector('.sl-gerak');
+      ov.appendChild(card);
+      const hasil = await new Promise((res) => {
+        const tombol = ui.button('Langkau', () => res('langkau'), { kind: 'gold' }); card.appendChild(tombol);
+        // Escape skips; no other key reaches the game meanwhile (an emote in sujud, the phone)
+        const keyFn = (e) => { if (document.querySelector('.modal-back')) return; e.stopImmediatePropagation(); if (e.code === 'Escape' && !e.repeat) res('langkau'); };
+        addEventListener('keydown', keyFn, true); ui.hud(false); ui.block(true); document.getElementById('ui').appendChild(ov);
+        turun = () => res('batal');
+        const masa = steps.reduce((a, s) => (a.push(a.at(-1) + s.sec), a), [0]), tamat = masa.at(-1), kira = (t) => { let i = -1; while (i + 1 < steps.length && t >= masa[i + 1]) i++; return i; };
+        let t = -0.8, iImam = -1, iIkut = -1;   // a moment standing still first
+        adegan = {
+          tick(dt) {
+            t += Math.min(dt, 0.05);   // a slow or hidden tab waits; movements are never run through fast
+            const a = kira(t), b = kira(t - IKUT);
+            if (imam && a !== iImam && a >= 0) gerak(imam, steps[iImam = a]);
+            if (b !== iIkut && b >= 0) { iIkut = b; const s = steps[b]; ikut.forEach((o) => gerak(o, s)); rak.textContent = s.r; teks2.textContent = s.label ?? ''; }
+            player.avatar.fig.position.y = y - player.position.y;   // on top of the carpet, not in it
+            kamera(t);
+            if (t - IKUT > tamat + 0.6) res('habis');
+          },
+          off() { removeEventListener('keydown', keyFn, true); ov.remove(); ui.block(false); ui.hud(true); turun = null; adegan = null; },
+        };
+        // from behind and to one side, drifting slowly, never outside the saf's room. With the imam in sight (not through the women's curtain) the view reaches to him
+        const p = player.position, nampak = !!imam && !(where === 'masjid' && saf.girl) && Math.abs(di[0] - p.x) < 5, tengah = (Math.min(...S.xs) + Math.max(...S.xs)) / 2, sisi = nampak ? (p.x > di[0] - 0.1 ? 1 : -1) : (p.x > tengah + 0.1 ? -1 : 1);   // the imam beyond the child, or the room beyond
+        const x0 = Math.min(...S.xs) - 1.1, x1 = Math.max(...S.xs) + 1.4, z1 = Math.max(...S.rows) + 2.6, pitch = nampak ? 0.56 : 0.54;   // high enough to look over the neighbour to the child
+        const T = nampak ? { x: p.x * 0.65 + di[0] * 0.35, y: y + 0.5, z: p.z - 1 } : { x: p.x, y: y + 0.45, z: p.z - 0.25 };
+        function kamera(t2) {
+          const yaw = sisi * (0.52 + 0.06 * Math.sin(t2 * 0.11)), sz = Math.abs(Math.sin(yaw)) * Math.cos(pitch), cz = Math.cos(yaw) * Math.cos(pitch), mahu = (innerHeight <= 520 ? 3.5 : 4.1) - (nampak ? 0 : 0.5);
+          player.cameraFocus(T, Math.max(2.8, Math.min(mahu, (sisi > 0 ? x1 - T.x : T.x - x0) / sz, (z1 - T.z) / cz)), pitch, yaw);
+        }
+        kamera(0);
+      });
+      adegan?.off();
+      ikut.forEach((o) => diam(o)); if (imam) diam(imam); if (npcs.imam) npcs.imam.hidden = false; player.avatar.fig.position.y = 0;
+      if (asalImam) { imam.avatar.applyLook(asalImam); imam.root.position.set(di[0], L.y - 0.085, di[1]); imam.setFace(0); }
+      return hasil;
     }
 
-    // ── the people of the masjid (standing, never praying) ─────────────────────
+    // ── the people of the masjid (standing; they pray only in the saf, with the child) ──
     const npcs = {};
     function spawnNpcs() {
       if (npcs.done || !ctx.world.npc) return;
+      const L = SAF.masjid.lelaki, lantai = L.y - 0.085, di = L.imam, tepi = [Math.min(...L.xs) - 2, L.rows[1]];   // the imam at his place, the bilal at the side of the hall
       const mk = (id, at, name, role, look, lines) => {
-        try { ctx.world.npc({ id, at, face: 0, name, role, look }).pose = 'tenang'; } catch (e) { console.warn('[solat] npc', id, e); return; }
+        try { const n = npcs[id] = ctx.world.npc({ id, at, face: 0, name, role, look }); n.avatar.applyLook({ ...n.avatar.look, kaki: true }); n.pose = 'tenang'; n.root.position.y = lantai; } catch (e) { console.warn('[solat] npc', id, e); return; }
         interact.add({ id: 'npc_' + id, at, radius: 2.4, label: `Bual dengan ${name.split(' ')[0]} ${name.split(' ')[1] || ''}`.trim(), onUse: () => ui.dialog(lines()) });
       };
-      mk('imam', [-6, -85], 'Imam Haji Rahman', 'imam', { baju: 0xf2ece0, seluar: 0xf2ece0, kopiah: 0xffffff },
+      mk('imam', di, 'Imam Haji Rahman', 'imam', { baju: 0xf2ece0, seluar: 0xf2ece0, kopiah: 0xffffff },
         () => [{ ...D.imam_greet, voice: 'imam_greet' }, { ...D.imam_waktu, voice: 'imam_waktu' }]);
-      mk('bilal', [7, -72], 'Pak Bilal Osman', 'bilal', { baju: 0x186a72, seluar: 0x24324a, kopiah: 0x16202f },
+      mk('bilal', tepi, 'Pak Bilal Osman', 'bilal', { baju: 0x186a72, seluar: 0x24324a, kopiah: 0x16202f },
         () => { const t = target(); return [t ? (hasWuduk() ? { ...D.bilal_talk_open, voice: 'bilal_talk_open' } : { ...D.bilal_noWuduk, voice: 'bilal_noWuduk' }) : { ...D.bilal_talk, voice: 'bilal_talk' }]; });
       npcs.done = true;
     }
@@ -328,6 +406,7 @@ export default {
     bus.on('game:start', () => { spawnNpcs(); const w = clock.openWindow(); if (w && !prayed(w.waktu.id)) showObjective(); });
     let acc = 0;
     ctx.__solatUpdate = (dt) => {
+      adegan?.tick(dt);
       const w = clock.openWindow();
       if (w && clock.paused && !ctx.rumah?.sleeping) pausedSec[w.waktu.id] = (pausedSec[w.waktu.id] || 0) + dt;
       if (owed && !clock.paused) { owed.left -= dt; if (owed.left <= 0) { const o = owed.waktu; owed = null; missed(o); } }

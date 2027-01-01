@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Batch, compose, rng } from './util.js';
 import { lit, windify } from './mats.js';
-import { lamp, bench, bin, doorSide } from './props.js';
+import { PELATARAN } from './terrain.js';
+import { lamp, bench, bin, doorSide, fenceRun } from './props.js';
 
 function palmTemplate(R) {
   const T = new Batch({ chunk: false });
@@ -101,7 +102,7 @@ export function buildNature(W, scene) {
   for (let i = 0; i < 200; i++) { const x = (R() - 0.5) * 300, z = (R() - 0.5) * 300; if (!W.blocked(x, z, 1.2)) addBush(x, z); }
   // 4. lakeside + houses + masjid garden (targeted)
   const lc = PLACES.tasik.c;
-  for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.28, x = lc[0] + Math.cos(a) * (24 + R() * 3), z = lc[1] + Math.sin(a) * (17 + R() * 3); if (!inRoad(x, z, 1) && spaced(x, z, 2)) (i % 3 ? addPalm : addRam)(x, z); }
+  for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.28, x = lc[0] + Math.cos(a) * (24 + R() * 3), z = lc[1] + Math.sin(a) * (17 + R() * 3); if (!inRoad(x, z, 1) && spaced(x, z, 2) && !W.keep.some((k) => k.path && x > k.x0 - 1 && x < k.x1 + 1 && z > k.z0 - 1.5 && z < k.z1 + 1.5)) (i % 3 ? addPalm : addRam)(x, z); }
   for (const r of RUMAH) { for (const dx of [-8, 8]) { const x = r.c[0] + dx, z = r.c[1] + 2 + R() * 5; if (spaced(x, z, 2)) (R() < 0.5 ? addRam : addPalm)(x, z); } addBush(r.c[0] - 6.2, r.door[1] - 1.2, 0.6); addBush(r.c[0] + 6.2, r.door[1] - 1.2, 0.6); }
   for (const [k, p] of Object.entries(PLACES)) { // flower beds either side of each door
     if (!['surau', 'perpustakaan', 'wuduk'].includes(k)) continue; // the others have paving and pots there
@@ -114,6 +115,19 @@ export function buildNature(W, scene) {
   // 5. flower patches
   for (let c = 0; c < 70; c++) { const cx = (R() - 0.5) * 300, cz = (R() - 0.5) * 300; if (W.blocked(cx, cz, 2)) continue; const tint = PETALS[c % 5]; for (let i = 0; i < 8; i++) flower(cx + (R() - 0.5) * 3, cz + (R() - 0.5) * 3, i % 4 ? tint : 0xffffff); }
 
+  // 7. the edge of the village: a wooden fence (one mesh), bushes along it and a thicker row of trees behind
+  { const F = { B: new Batch({ chunk: false }), colliders: [] }, E = 149.4;
+    for (const [a, b, c, d] of [[-E, -E, E, -E], [-E, E, E, E], [-E, -E, -E, E], [E, -E, E, E]]) fenceRun(F, a, b, c, d, { h: 1.1, col: 0xb98452, post: 0x8a5f38, collide: false });
+    scene.add(F.B.build(lit(), { cast: false, receive: true }));
+    for (let s = 0; s < 4; s++) for (let u = -143; u < 148; u += 11) {
+      const at = (v, j) => (s < 2 ? [u + j, s ? v : -v] : [s === 3 ? v : -v, u + j]);
+      const [x, z] = at(148.6 + R() * 2.4, R() * 2); if (!inRoad(x, z, 1.5)) addBush(x, z, 1 + R() * 0.8);
+      const [p, q] = at(153 + R() * 12, R() * 4); if (u % 22 === 0 || u % 22 === 11 && s % 2) (R() < 0.7 ? addPalm : addRam)(p, q, 1.2 + R() * 0.4);
+    } }
+  // 8. greenery along the bare back walls, and flowers round the two landmarks
+  for (const [k, p] of Object.entries(PLACES)) if (['sekolah', 'kedai', 'kedaiRuncit', 'perpustakaan'].includes(k)) for (let x = p.c[0] - p.size[0] / 2 + 1; x < p.c[0] + p.size[0] / 2; x += 2.6) { const z = p.c[1] - p.size[1] / 2 - 1; addBush(x, z + (R() - 0.5) * 0.4, 0.6 + R() * 0.45); flower(x + 1.2, z - 0.5); flower(x + 1.6, z - 0.2); }
+  for (const [x, z, r] of PELATARAN) for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.28; if (i % 12 > 1) flower(x + Math.cos(a) * (r + 0.4), z + Math.sin(a) * (r + 0.4), PETALS[i % 5]); }
+
   inst(palmG, palmMat, palms); inst(ramG, leafMat, rams); inst(bushG, bushMat, bushes);
   const fm = windify(lit({ side: THREE.DoubleSide }), { start: 0, k: 0.2, pow: 1.2, push: 0.8 });
   const wind = fm.onBeforeCompile; fm.onBeforeCompile = (s) => { wind(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nif (color.b < 0.6) vColor.rgb = color.rgb;'); }; // stem and heart keep their own colour
@@ -124,7 +138,8 @@ export function buildNature(W, scene) {
     const L = r.horiz ? r.x1 - r.x0 : r.z1 - r.z0, off = r.w / 2 + 1.12;
     let side = 1;
     for (let t = 9; t < L - 3; t += 21) {
-      side = -side; const u = (r.horiz ? r.x0 : r.z0) + t;
+      side = -side; let u = (r.horiz ? r.x0 : r.z0) + t;
+      if (r.horiz && [...Object.values(PLACES), ...RUMAH].some((p) => Math.abs(u - p.door[0]) < 4 && Math.abs(r.cz + side * off - p.door[1]) < 7)) u += 7;
       const x = r.horiz ? u : r.cx + side * off, z = r.horiz ? r.cz + side * off : u;
       if (Math.abs(x) > 150 || Math.abs(z) > 150) continue;
       if (rects.some((o) => o !== r && x > o.x0 - 1.2 && x < o.x1 + 1.2 && z > o.z0 - 1.2 && z < o.z1 + 1.2)) continue;

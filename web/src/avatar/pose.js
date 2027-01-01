@@ -3,8 +3,8 @@
 // ik.r / ik.l = wrist target in avatar space, solved by two-bone IK so hands really reach the mouth, nose, forearm... (grab: the palm reaches it)
 // feet.r / feet.l = ankle targets: legs left at zero stay planted while the hips move; a pose that sets leg angles itself is used as it is.
 // Hands: at rest the palm faces the thigh, thumb forward. palm(p, side, 90) turns it down, -90 up. grip = finger curl [first two, last two, thumb]; first two below 0 = spread open.
-// RED LINE 1: nothing here is a prayer pose. Hands never fold on the chest, nothing bows or prostrates, and wuduk_doa keeps the
-// palms low in front of the chest, away from the ears (not takbir). None may be added.
+// Nothing in THIS file is a prayer pose: these are used all over the village. The solat movements live in pose-solat.js and are
+// played only in the saf (red line 1 is lifted for the browser edition, decisions.md 2027-01-01). wuduk_doa keeps the palms low (not takbir).
 import { wuduk } from './pose-wuduk.js';
 export const SX = 0.215, SHY = 0.93, HIPX = 0.085, HIPY = 0.62, UPPER = 0.2, FORE = 0.18, THIGH = 0.22, SHIN = 0.34;
 export const JOINTS = ['torso', 'head', 'arm_r', 'fore_r', 'hand_r', 'arm_l', 'fore_l', 'hand_l', 'leg_r', 'shin_r', 'foot_r', 'leg_l', 'shin_l', 'foot_l'];
@@ -25,7 +25,7 @@ export const set = (a, x, y, z) => { a[0] = x; a[1] = y; a[2] = z; };
 function rest(p) {
   for (const j of JOINTS) set(p[j], 0, 0, 0);
   set(p.arm_r, 3, 0, -7); set(p.arm_l, 3, 0, 7); p.fore_r[0] = p.fore_l[0] = -9; palm(p, 'r', 18); palm(p, 'l', 18); grip(p, 'r', 16, 22); grip(p, 'l', 16, 22);
-  p.x = p.y = p.z = p.br = p.eyes = p.mouth = p.look[0] = p.look[1] = 0; set(p.hip, 0, 0, 0); p.prop = '';
+  p.x = p.y = p.z = p.br = p.eyes = p.mouth = p.tunjuk = p.look[0] = p.look[1] = 0; set(p.hip, 0, 0, 0); p.prop = '';
   for (const n of ['r', 'l']) { p.ik[n].on = p.ik[n].palm = false; p.ik[n].w = 1; const f = p.feet[n]; f.on = true; f.pitch = 0; set(f.t, n === 'r' ? -HIPX : HIPX, ANK, 0); }
 }
 export const ik = (p, side, x, y, z, px, py, pz) => { const k = p.ik[side]; k.on = true; k.palm = false; set(k.t, x, y, z); set(k.pole, px, py, pz); };

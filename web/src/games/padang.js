@@ -1,5 +1,6 @@
 // The football field: penalty kicks, goalkeeping, and a three-a-side match.
 import { clamp, pergi } from './kit.js';
+import { kira } from './bersama.js';
 const { sin, cos, abs, hypot, max, min, PI, sign } = Math;
 const R = 0.13, HALF_W = 2.2, TALL = 2.1;
 const KIT = { biru: { baju: 0x2c6bd6, seluar: 0xffffff }, merah: { baju: 0xd6455a, seluar: 0xffffff }, gol: { baju: 0xf2c200, seluar: 0x24324a } };
@@ -61,37 +62,126 @@ function sasaran(ctx, g, gx, cz) {
   a.shot = () => { player.cameraFocus({ x: gx - 5.4, y: 0.95, z: cz }, 8.2 * max(1, 1.5 / (innerWidth / innerHeight)), 0.24, -PI / 2); };
   void input; return a;
 }
+// ---- a penalty, shared by the solo game and the game with a friend
+/** aim mark and power bar: hold for power, let go to shoot. baru() arms it, shot = the kick once let go */
+function pemukul(ctx, g, lv, aim, cz) {
+  const { ui, audio } = ctx, mark = ui.el('div', 'mg-aim'), bar = ui.el('div', 'mg-power', '<i></i>'); g.box.append(mark, bar); let charge = -1;
+  const tri = (c) => { const x = c % 2; return x < 1 ? x : 2 - x; }, ax = () => clamp(aim.z + sin(P.t * (2.1 + lv * 0.6)) * [0, 0.18, 0.34][lv], cz - 3.2, cz + 3.2);
+  const P = {
+    t: 0, shot: null, ready: false,
+    baru() { P.shot = null; P.ready = true; aim.press = () => { if (!P.shot && P.ready && charge < 0) { charge = 0; audio.sfx('pilih'); } }; aim.release = () => { if (charge > 0.08 && !P.shot) P.shot = { p: tri(charge), z: ax(), y: aim.y }; charge = -1; }; },
+    tunjuk(v) { mark.style.display = bar.style.display = v ? '' : 'none'; },
+  };
+  g.tick((dt) => { P.t += dt; if (charge >= 0) charge += dt * [0.95, 1.2, 1.5][lv]; bar.firstChild.style.bottom = (charge >= 0 ? tri(charge) * 100 : 0) + '%'; bar.style.opacity = P.shot ? 0.35 : 1; mark.style.opacity = P.shot ? 0 : 1; if (!P.shot) aim.px(mark, ax(), aim.y, 1 - (charge >= 0 ? tri(charge) * 0.25 : 0)); });
+  return P;
+}
+/** where the kick goes, how long it flies and how much it swerves */
+function arah(cz, { p, z: tz, y }) {
+  const soft = p < 0.45, ty = y + max(0, p - 0.82) * 7;
+  return { tz, ty, T: 8 / (soft ? 7 + p * 6 : 11 + p * 9), bend: -sign(tz - cz || 1) * min(1, abs(tz - cz)) * (0.35 + p * 0.45), arc: 0.35 + (soft ? 0.35 : 0) };
+}
+/** the ball to the goal line; jaga(s) moves the keeper. -> its speed at the end */
+async function layang({ g, ball, cz, gx, sx }, { tz, ty, T, bend, arc }, jaga) {
+  let vy = 0, vz = 0;
+  await g.until((s, dt) => {
+    const k = min(1, s / T), o = ball.position, y1 = o.y, z1 = o.z; o.set(sx + (gx - sx) * k, max(0, (ty - R) * k + sin(PI * k) * arc), cz + (tz - cz) * k - sin(PI * k) * bend); roll(ball, dt * 16, 0); ball.rotation.y += bend * dt * 14; if (dt) { vy = (o.y - y1) / dt; vz = (o.z - z1) / dt; }
+    jaga(s); return k >= 1;
+  });
+  return { vy, vz };
+}
+/** null = goal. kz = where the keeper got to */
+function nilai(cz, { tz, ty }, kz, reach) {
+  const off = abs(tz - cz), inside = off < HALF_W - 0.1 && ty < TALL - 0.08, post = !inside && off < HALF_W + 0.16 && ty < TALL + 0.16;
+  return post ? 'Kena tiang!' : !inside ? (ty > TALL ? 'Terlalu tinggi!' : 'Tersasar!') : abs(tz - kz) < reach && ty < 1.95 ? 'Diselamatkan!' : null;
+}
+/** what the ball, the friends watching and the child do afterwards. K = the keeper: { pos, kz0, peluk() } */
+async function sudah(ctx, E, L, res, K, { vy, vz }, aku) {
+  const { player, audio, world } = ctx, { g, ball, cz, gx, net, ramai } = E, { tz } = L, gap = tz - K.pos.z, dk = abs(gap), v = 8 / L.T;
+  const rasa = (a, sec) => player.emote(aku === 'jaga' ? (res ? 'sorak' : 'think') : a, sec);
+  if (!res) { audio.sfx('sorak'); ramai('sorak', 2); rasa('sorak', 1.9); world.fx.confetti({ x: gx - 0.5, y: 0, z: tz }); player.cameraFocus({ x: gx - 0.4, y: 0.85, z: cz + (tz - cz) * 0.6 }, 5, 0.16, -PI / 2 - sign(tz - cz || 1) * 0.42); await bebas(g, ball, { x: v, y: min(0, vy), z: vz * 0.8 }, 1.75, net, gx, cz); }
+  else if (res === 'Kena tiang!') { audio.sfx('klik', 0.3); ramai('think', 1.3); rasa('think', 1.3); await bebas(g, ball, { x: -v * 0.45, y: 1.5, z: sign(tz - cz) * 2.2 }, 1.4); }
+  else if (res === 'Diselamatkan!') { audio.sfx('pilih'); ramai('clap', 1.3); rasa('think', 1.3); if (dk < 0.3 && abs(K.pos.z - K.kz0) < 0.5) { K.peluk(); await g.until((s, dt) => { const q = K.pos, k = 1 - Math.exp(-dt * 20); ball.position.x += (q.x - 0.24 - ball.position.x) * k; ball.position.y += (0.58 - ball.position.y) * k; ball.position.z += (q.z - ball.position.z) * k; return s > 1.3; }); } else await bebas(g, ball, { x: -v * 0.3, y: 2, z: sign(gap || 1) * 3 }, 1.4); }
+  else { audio.sfx('pilih'); ramai('think', 1.3); rasa('think', 1.3); await bebas(g, ball, { x: v * 0.8, y: vy, z: vz }, 1.3); }
+}
+const WATCH = (gx, cz) => [[gx + 0.6, cz - 3.4, -1.3], [gx + 0.9, cz - 4.4, -1.2], [gx + 0.6, cz + 3.5, -1.8], [gx + 0.9, cz + 4.5, -1.9]];
 export const penalti = {
   id: 'penalti', nama: 'Sepakan Penalti', ikon: '⚽', cara: ['Halakan tetikus ke gawang, tekan dan tahan untuk kuasa, kemudian lepas. Atau guna WASD dan Space.', 'Sentuh gawang, tahan untuk kuasa, kemudian lepas.'],
   async main(ctx, lv, g) {
-    const { player, ui, audio, world } = ctx, F = pinjam(ctx, g), gx = F.cx + 16, sx = gx - 8, { cz, ball } = F, N = 5, hits = [], aim = sasaran(ctx, g, gx, cz), net = jaring(ctx, g, gx, cz), ramai = penonton(ctx, g, F, [[gx + 0.6, cz - 3.4, -1.3], [gx + 0.9, cz - 4.4, -1.2], [gx + 0.6, cz + 3.5, -1.8], [gx + 0.9, cz + 4.5, -1.9]]);
+    if (g.mp) return berdua(ctx, lv, g);
+    const { player, audio, world } = ctx, F = pinjam(ctx, g), gx = F.cx + 16, sx = gx - 8, { cz, ball } = F, N = 5, hits = [], aim = sasaran(ctx, g, gx, cz), net = jaring(ctx, g, gx, cz), ramai = penonton(ctx, g, F, WATCH(gx, cz)), E = { g, ball, cz, gx, sx, net, ramai };
     const K = [{ react: 0.36, v: 2.6, sway: 0, reach: 0.62 }, { react: 0.24, v: 3.6, sway: 0.5, reach: 0.72 }, { react: 0.14, v: 4.6, sway: 0.9, reach: 0.8 }][lv];
     const kp = F.npc([gx - 0.35, cz], { ...KIT.gol, preset: undefined }, -PI / 2); kp.pose = 'terjun';
-    const mark = ui.el('div', 'mg-aim'), bar = ui.el('div', 'mg-power', '<i></i>'); g.box.append(mark, bar); let charge = -1, shot = null, t = 0, ready = false;
+    const P = pemukul(ctx, g, lv, aim, cz);
     player.teleport(sx - 2, cz + 0.95, PI / 2); aim.shot(); player.snap();
-    aim.press = () => { if (!shot && ready && charge < 0) { charge = 0; audio.sfx('pilih'); } }; aim.release = () => { if (charge > 0.08 && !shot) { const p = tri(charge); shot = { p, z: ax(), y: aim.y }; } charge = -1; };
-    const tri = (c) => { const x = c % 2; return x < 1 ? x : 2 - x; }, ax = () => clamp(aim.z + sin(t * (2.1 + lv * 0.6)) * [0, 0.18, 0.34][lv], cz - 3.2, cz + 3.2);
-    g.tick((dt) => { t += dt; if (charge >= 0) charge += dt * [0.95, 1.2, 1.5][lv]; bar.firstChild.style.bottom = (charge >= 0 ? tri(charge) * 100 : 0) + '%'; bar.style.opacity = shot ? 0.35 : 1; mark.style.opacity = shot ? 0 : 1; if (!shot) aim.px(mark, ax(), aim.y, 1 - (charge >= 0 ? tri(charge) * 0.25 : 0)); });
     for (let i = 0; i < N && !g.over; i++) {
-      g.score(`Penalti ${pips(N, hits)}`); g.tip(i ? '' : 'Lepas ketika garis putih di bahagian hijau'); shot = null; ball.position.set(sx, 0, cz); kp.pose = 'terjun'; kp.root.position.set(gx - 0.35, 0, cz); kp.setFace(-PI / 2); terbang(kp.avatar, 0, 0); player.teleport(sx - 2, cz + 0.95, PI / 2); player.faceTowards(sx, cz); aim.shot(); ready = true;
-      await g.until(() => { kp.root.position.z = cz + sin(t * 1.9) * K.sway; return shot; }); ready = false; if (g.over) break; g.tip('');
-      const late = setTimeout(player.stopWalk, 900); await player.walkTo(sx - 0.46, cz + 0.13, 5); clearTimeout(late); player.faceTowards(gx, shot.z); if (g.over) break; await rembat(g, player.avatar, kakiPemain(player), 0.16, 0.42); if (g.over) break; audio.sfx('sepak'); world.fx.puff(sx - 0.1, 0, cz, 4);
-      const { p } = shot, soft = p < 0.45, tz = shot.z, ty = shot.y + max(0, p - 0.82) * 7, T = 8 / (soft ? 7 + p * 6 : 11 + p * 9), kz0 = kp.root.position.z, bend = -sign(tz - cz || 1) * min(1, abs(tz - cz)) * (0.35 + p * 0.45), arc = 0.35 + (soft ? 0.35 : 0); let res = null, vy = 0, vz = 0;
-      await g.until((s, dt) => {
-        const k = min(1, s / T), o = ball.position, y1 = o.y, z1 = o.z; o.set(sx + (gx - sx) * k, max(0, (ty - R) * k + sin(PI * k) * arc), cz + (tz - cz) * k - sin(PI * k) * bend); roll(ball, dt * 16, 0); ball.rotation.y += bend * dt * 14; if (dt) { vy = (o.y - y1) / dt; vz = (o.z - z1) / dt; }
-        const go = clamp(tz, cz - 1.9, cz + 1.9) - kz0, move = clamp(max(0, s - K.react) * K.v, 0, abs(go)); kp.root.position.z = kz0 + sign(go) * move; terbang(kp.avatar, go / 1.2, clamp((s - K.react + 0.1) / 0.42, 0, 1), clamp((ty - 0.9) / 1, 0, 1)); return k >= 1;
-      }); if (g.over) break;
-      const off = abs(tz - cz), gap = tz - kp.root.position.z, dk = abs(gap), inside = off < HALF_W - 0.1 && ty < TALL - 0.08, post = !inside && off < HALF_W + 0.16 && ty < TALL + 0.16;
-      if (post) res = 'Kena tiang!'; else if (!inside) res = ty > TALL ? 'Terlalu tinggi!' : 'Tersasar!'; else if (dk < K.reach && ty < 1.95) res = 'Diselamatkan!'; hits.push(!res); const v = 8 / T;
+      g.score(`Penalti ${pips(N, hits)}`); g.tip(i ? '' : 'Lepas ketika garis putih di bahagian hijau'); ball.position.set(sx, 0, cz); kp.pose = 'terjun'; kp.root.position.set(gx - 0.35, 0, cz); kp.setFace(-PI / 2); terbang(kp.avatar, 0, 0); player.teleport(sx - 2, cz + 0.95, PI / 2); player.faceTowards(sx, cz); aim.shot(); P.baru();
+      await g.until(() => { kp.root.position.z = cz + sin(P.t * 1.9) * K.sway; return P.shot; }); P.ready = false; if (g.over) break; g.tip('');
+      const shot = P.shot, late = setTimeout(player.stopWalk, 900); await player.walkTo(sx - 0.46, cz + 0.13, 5); clearTimeout(late); player.faceTowards(gx, shot.z); if (g.over) break; await rembat(g, player.avatar, kakiPemain(player), 0.16, 0.42); if (g.over) break; audio.sfx('sepak'); world.fx.puff(sx - 0.1, 0, cz, 4);
+      const L = arah(cz, shot), { tz, ty } = L, kz0 = kp.root.position.z;
+      const laju = await layang(E, L, (s) => { const go = clamp(tz, cz - 1.9, cz + 1.9) - kz0, move = clamp(max(0, s - K.react) * K.v, 0, abs(go)); kp.root.position.z = kz0 + sign(go) * move; terbang(kp.avatar, go / 1.2, clamp((s - K.react + 0.1) / 0.42, 0, 1), clamp((ty - 0.9) / 1, 0, 1)); }); if (g.over) break;
+      const res = nilai(cz, L, kp.root.position.z, K.reach); hits.push(!res);
       g.score(`Penalti ${pips(N, hits)}`); g.big(res ?? 'GOL!', res ? '' : 'emas');
-      if (!res) { audio.sfx('sorak'); ramai('sorak', 2); player.emote('sorak', 1.9); world.fx.confetti({ x: gx - 0.5, y: 0, z: tz }); player.cameraFocus({ x: gx - 0.4, y: 0.85, z: cz + (tz - cz) * 0.6 }, 5, 0.16, -PI / 2 - sign(tz - cz || 1) * 0.42); await bebas(g, ball, { x: v, y: min(0, vy), z: vz * 0.8 }, 1.75, net, gx, cz); }
-      else if (post) { audio.sfx('klik', 0.3); ramai('think', 1.3); player.emote('think', 1.3); await bebas(g, ball, { x: -v * 0.45, y: 1.5, z: sign(tz - cz) * 2.2 }, 1.4); }
-      else if (inside) { audio.sfx('pilih'); ramai('clap', 1.3); player.emote('think', 1.3); if (dk < 0.3 && abs(kp.root.position.z - kz0) < 0.5) { berdiri(kp.avatar); kp.pose = 'dakap'; await g.until((s, dt) => { const q = kp.root.position, k = 1 - Math.exp(-dt * 20); ball.position.x += (q.x - 0.24 - ball.position.x) * k; ball.position.y += (0.58 - ball.position.y) * k; ball.position.z += (q.z - ball.position.z) * k; return s > 1.3; }); } else await bebas(g, ball, { x: -v * 0.3, y: 2, z: sign(gap || 1) * 3 }, 1.4); }
-      else { audio.sfx('pilih'); ramai('think', 1.3); player.emote('think', 1.3); await bebas(g, ball, { x: v * 0.8, y: vy, z: vz }, 1.3); }
+      await sudah(ctx, E, L, res, { pos: kp.root.position, kz0, peluk() { berdiri(kp.avatar); kp.pose = 'dakap'; } }, laju);
     }
-    berdiri(kp.avatar); if (g.over) return null; const n = hits.filter(Boolean).length; return { skor: n, teks: `${n} / ${N} gol`, bintang: n >= 5 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0 };
+    berdiri(kp.avatar); if (g.over) return null; const n = hits.filter(Boolean).length; return { skor: n, teks: `${n} / ${N} gol`, bintang: bintangGol(n) };
   },
 };
+const bintangGol = (n) => (n >= 5 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0);
+
+// ---- with a friend: five kicks each, taking turns. The keeper picks a dive before the kick; the kicker's game works the result out once and
+// sends it as [z, y, power, dive z, dive y, result] (z from the middle), so both see the same goal or save.
+const HASIL = [null, 'Kena tiang!', 'Terlalu tinggi!', 'Tersasar!', 'Diselamatkan!'], SEPAK = 25, JAGA = 12;
+async function berdua(ctx, lv, g) {
+  const { player, ui, audio, world } = ctx, mp = g.mp, F = pinjam(ctx, g), gx = F.cx + 16, sx = gx - 8, { cz, ball } = F, aim = sasaran(ctx, g, gx, cz), net = jaring(ctx, g, gx, cz), ramai = penonton(ctx, g, F, WATCH(gx, cz)), E = { g, ball, cz, gx, sx, net, ramai }, av = player.avatar;
+  const dia = mp.ids.find((q) => q !== mp.me), nama = mp.nama(dia), l = ctx.net.peers.get(dia)?.look ?? {}, rupa = ctx.kedai.lookFor(l.gender === 'P' ? 'perempuan' : 'lelaki', l);
+  const kp = F.npc([gx - 0.35, cz], KIT.gol, -PI / 2), st = F.npc([sx - 2.2, cz + 0.8], KIT.merah, PI / 2); for (const n of [kp, st]) n.avatar.applyLook(rupa); // the friend's own clothes
+  const P = pemukul(ctx, g, lv, aim, cz);
+  const glove = ui.el('div', 'mg-glove', GLOVE), ring = ui.el('div', 'mg-ring'); g.box.append(ring, glove); g.onEnd(() => berdiri(av));
+  mp.samar(() => ({ x: -1900 })); // the friend is drawn here by their stand-in, not twice
+  // ---- messages, by kick number
+  const kicks = [], dives = [], detik = () => performance.now() / 1000, pendek = (v) => Math.round(v * 100) / 100, bil = () => { let c = 0; while (kicks[c]) c++; return c; };
+  const sahKick = (v) => v?.length === 6 && v.every(Number.isFinite) && v[5] >= 0 && v[5] < HASIL.length, hantar = (i, v) => mp.kirim('gerak', { n: i, v });
+  mp.terima = (from, d) => {
+    const i = d.n, v = d.v; if (!Number.isInteger(i) || i > 9) return;
+    if (d.k === 'skor') { if (kicks[i] && mp.ids[i % 2] === mp.me) hantar(i, kicks[i]); return; } // they are behind: send it again
+    if (d.k !== 'gerak') return;
+    if (mp.ids[i % 2] === from) { if (!kicks[i] && sahKick(v)) { kicks[i] = v; mp.n = bil(); } } else if (v?.length === 2) dives[i] ??= v;
+  };
+  let had = 0, kunci = null, giliran = -1, mati = false;
+  mp.tik((t) => { if (had && t > had) kunci?.(); if (giliran >= 0 && dives[giliran] && !kicks[giliran] && mp.ids[giliran % 2] !== mp.me) hantar(giliran, dives[giliran]); });
+  const hits = { [mp.me]: [], [dia]: [] }, papan = () => g.score(`<span>Kamu</span>${pips(5, hits[mp.me])}<span>${ui.esc(nama)}</span>${pips(5, hits[dia])}`);
+  g.tick((dt) => { const sarung = giliran >= 0 && mp.ids[giliran % 2] !== mp.me && !kicks[giliran]; glove.style.display = sarung && !dives[giliran] ? '' : 'none'; ring.style.display = sarung && dives[giliran] ? '' : 'none'; if (sarung) { const d = dives[giliran]; if (d) aim.px(ring, cz + d[0], d[1]); else aim.px(glove, aim.z, aim.y); } void dt; });
+  aim.shot(); player.snap(); if (!await kira(ctx, g)) return null;
+  let i = 0;
+  for (; i < 10 && !g.over; i++) {
+    const tendang = mp.ids[i % 2] === mp.me; giliran = i; papan(); ball.position.set(sx, 0, cz); aim.release = null; player.releaseAnim(); berdiri(av); berdiri(kp.avatar);
+    kp.hidden = !tendang; st.hidden = tendang; kp.pose = 'terjun'; kp.root.position.set(gx - 0.35, 0, cz); kp.setFace(-PI / 2); st.stop(); st.pose = null; st.root.position.set(sx - 2.2, 0, cz + 0.8); st.setFace(PI / 2); P.tunjuk(tendang);
+    if (tendang) {
+      player.teleport(sx - 2, cz + 0.95, PI / 2); player.faceTowards(sx, cz); aim.shot(); g.tip(`Giliran kamu menyepak! ${lv === 0 && i < 2 ? 'Tahan, kemudian lepas.' : ''}`); P.baru();
+      const mula = detik(); had = mula + SEPAK; kunci = () => { P.shot ??= { p: 0.45, z: cz, y: 0.6 }; kunci = null; had = 0; };
+      // the result is worked out here, once: after the kick is let go and the friend's dive is in (or not coming)
+      let siap = false; const hantarHasil = () => { if (siap || kicks[i] || !P.shot) return; const d = dives[i]; if (!d && detik() < mula + JAGA + 2) return; siap = true; const dz = clamp(d?.[0] || 0, -1.9, 1.9), dy = clamp(d?.[1] ?? 1, 0.15, 2.7), L = arah(cz, P.shot); let res = nilai(cz, L, cz + dz, 0.8); if (res === 'Diselamatkan!' && abs(L.ty - dy) > 0.9) res = null; kicks[i] = [L.tz - cz, P.shot.y, P.shot.p, dz, dy, HASIL.indexOf(res)].map(pendek); mp.n = bil(); hantar(i, kicks[i]); };
+      const off = mp.tik(hantarHasil); await g.until(() => { if (P.shot) { hantarHasil(); if (!kicks[i]) g.tip('Sedia...'); } return kicks[i] || mp.sorang; }); off(); had = 0; kunci = null; P.ready = false;
+    } else {
+      player.teleport(gx - 0.5, cz, -PI / 2); player.holdAnim('terjun'); aim.shot(); g.tip('Kamu jaga gol! Pilih tempat untuk terjun.');
+      const pilih = () => { if (dives[i] || kicks[i]) return; dives[i] = [clamp(aim.z - cz, -1.9, 1.9), aim.y].map(pendek); hantar(i, dives[i]); audio.sfx('pilih'); g.tip(`Sedia! Menunggu ${nama} menyepak...`); }; aim.press = pilih; kunci = () => { pilih(); had = 0; }; had = detik() + JAGA;
+      const mula = detik(); await g.until(() => kicks[i] || mp.sorang || detik() > mula + 90); had = 0; kunci = null; aim.press = null;
+    }
+    const v = kicks[i]; if (g.over || !v) break; g.tip(''); P.tunjuk(false);
+    const shot = { p: clamp(v[2], 0, 1), z: cz + clamp(v[0], -3.2, 3.2), y: clamp(v[1], 0.15, 2.7) }, dz = cz + clamp(v[3], -1.9, 1.9), dy = v[4], res = HASIL[v[5] | 0] ?? null, L = arah(cz, shot), jaga = tendang ? kp.avatar : av, pos = tendang ? kp.root.position : player.position, kz0 = pos.z;
+    if (tendang) { const late = setTimeout(player.stopWalk, 900); await player.walkTo(sx - 0.46, cz + 0.13, 5); clearTimeout(late); player.faceTowards(gx, shot.z); if (g.over) break; await rembat(g, av, kakiPemain(player), 0.16, 0.42); }
+    else { pergi(st, sx - 0.45, cz + 0.13, 4.6); await g.until((s) => !st.walk || s > 0.7); st.stop(); st.setFace(PI / 2); if (g.over) break; await rembat(g, st.avatar, kakiKawan(st), 0.1, 0.46); }
+    if (g.over) break; audio.sfx('sepak'); world.fx.puff(sx - 0.1, 0, cz, 4);
+    const laju = await layang(E, L, (s) => { const k = min(1, s / min(L.T, 0.45)); pos.z = kz0 + (dz - kz0) * k; terbang(jaga, (dz - cz) / 1.2, min(1, s / 0.42), clamp(dy - 0.9, 0, 1)); }); if (g.over) break;
+    hits[mp.ids[i % 2]].push(!res); papan(); g.big(res ?? 'GOL!', res ? '' : 'emas');
+    await sudah(ctx, E, L, res, { pos, kz0, peluk() { berdiri(jaga); if (tendang) kp.pose = 'dakap'; else player.holdAnim('dakap'); } }, laju, tendang ? 'sepak' : 'jaga');
+  }
+  giliran = -1; berdiri(kp.avatar); player.releaseAnim(); if (g.over) return null;
+  const n = hits[mp.me].filter(Boolean).length, m = hits[dia].filter(Boolean).length, awal = i < 10;
+  const ayat = awal ? 'Permainan tamat awal. Terima kasih kerana bermain!' : n > m ? 'Kamu menang!' : n < m ? `${nama} menang. Seronok bermain!` : 'Seri! Hebat berdua.';
+  g.tip(''); g.big('Tamat!'); audio.sfx('wisel'); if (!awal && n >= m) player.emote('sorak', 1.6); await g.wait(1.4); if (g.over) return null;
+  return { skor: n, teks: `${n} / 5 gol`, bintang: awal ? 0 : bintangGol(n), awal, senarai: [`Kamu ${n} gol · ${nama} ${m} gol`, ayat] };
+}
 
 const GLOVE = `<svg viewBox="0 0 84 84"><g fill="#fff" stroke="#0E1A33" stroke-width="5" stroke-linejoin="round"><path d="M10 40V20a6 6 0 0 1 11 0v-6a6 6 0 0 1 11 0v24l6 4v22H14z"/><path d="M74 40V20a6 6 0 0 0-11 0v-6a6 6 0 0 0-11 0v24l-6 4v22h24z"/></g><path d="M14 66h24v9H14zM46 66h24v9H46z" fill="#E0A03C" stroke="#0E1A33" stroke-width="5"/></svg>`;
 export const jagagol = {

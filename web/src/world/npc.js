@@ -13,9 +13,12 @@ const TUDUNG = [0xf4f0e6, 0xd6455a, 0x2c6bd6, 0x8a4fd3, 0x2f8f63, 0xe85d8a, 0xf2
 const npcMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const _v = new THREE.Vector3();
 
-// a tag closer than 6 m to the camera shrinks with the distance, so it never fills the screen (this frame's matrix only)
+// a tag keeps a sensible size on screen, near or far: each line of it between 15 px and 30 px on a 720 px high window (this frame's matrix only)
 const from = new THREE.Vector3(), eye = new THREE.Vector3();
-function kecilkan(r, sc, cam) { if (!this.material.sizeAttenuation) return; const k = from.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)) / 6; if (k < 1) for (let i = 0, e = this.matrixWorld.elements; i < 11; i++) if (i % 4 < 3) e[i] *= Math.max(k, 0.25); }
+export function kecilkan(r, sc, cam) {
+  if (!this.material.sizeAttenuation) return; const e = this.matrixWorld.elements, d = from.setFromMatrixPosition(this.matrixWorld).distanceTo(eye.setFromMatrixPosition(cam.matrixWorld)), baris = Math.hypot(e[4], e[5], e[6]) / (this.userData.baris ?? 1);
+  const px = baris * cam.projectionMatrix.elements[5] * innerHeight / (2 * d), k = clamp(px, 15, clamp(innerHeight / 24, 22, 34)) / px; if (k !== 1) for (let i = 0; i < 11; i++) if (i % 4 < 3) e[i] *= k;
+}
 export function label(text, { bg = 'rgba(20,32,48,0.78)', fg = '#fff', size = 40, wrap = 0 } = {}) {
   const c = document.createElement('canvas'), g = c.getContext('2d');
   const font = `bold ${size}px "Trebuchet MS","Segoe UI",sans-serif`; g.font = font;
@@ -27,7 +30,7 @@ export function label(text, { bg = 'rgba(20,32,48,0.78)', fg = '#fff', size = 40
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, c.width / 2, pad * 0.4 + lh * (i + 0.5)));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  const k = 0.0072 * (size / 40); s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 5; s.onBeforeRender = kecilkan; return s;
+  const k = 0.0072 * (size / 40); s.scale.set(c.width * k, c.height * k, 1); s.renderOrder = 5; s.userData.baris = c.height / (lh + pad * 0.8); s.onBeforeRender = kecilkan; return s;
 }
 
 // feature modules give plain colours; known villagers use their look-sheet preset
@@ -49,7 +52,7 @@ export function createNpcSystem(W, scene) {
   function make(o) {
     const look = o.look || {}, female = !!(o.female ?? (look.tudung != null)), kid = !!o.kid;
     const a = new Avatar(toLook(o, look, kid, female)), f = a, root = a.root; scene.add(root);
-    const [x, z] = o.at; root.position.set(x, 0, z); root.rotation.y = o.face || 0;
+    const [x, z] = o.at; root.position.set(x, W.deckAt?.(x, z) ?? 0, z); root.rotation.y = o.face || 0;
     const n = { id: o.id, root, avatar: a, f, kid, female, name: o.name, role: o.role, phase: Math.random() * 6, swing: 0, v: 0, route: null, walk: null, sitting: false, waveT: 0, lookT: null, speed: o.speed ?? 1.5, bubble: null, bubbleT: 0, ambient: !!o.ambient, t: Math.random() * 10 };
     if (o.name) { n.label = label(o.name, { size: 36 }); n.label.position.set(0, f.height + 0.45, 0); root.add(n.label); }
     n.setFace = (yaw) => { root.rotation.y = yaw; n.lookT = null; };
@@ -90,9 +93,9 @@ export function createNpcSystem(W, scene) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 46, 14, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     beam.position.y = 23;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, depthWrite: false, fog: false })); ring.position.y = 0.1;
-    g.add(arrow, beam, ring); g.position.set(at[0], 0, at[1]); scene.add(g);
+    g.add(arrow, beam, ring); g.position.set(at[0], W.deckAt?.(...at) ?? 0, at[1]); scene.add(g);
     marker = { g, arrow, beam, ring, t: 0, col };
-    return { remove: api.clearMarker, moveTo(x, z) { g.position.set(x, 0, z); } };
+    return { remove: api.clearMarker, moveTo(x, z) { g.position.set(x, W.deckAt?.(x, z) ?? 0, z); } };
   };
   api.clearMarker = () => { if (!marker) return; scene.remove(marker.g); marker.g.traverse((m) => { m.geometry !== arrowGeo && m.geometry?.dispose(); m.material?.dispose(); }); marker = null; };
 
@@ -196,7 +199,7 @@ export function createNpcSystem(W, scene) {
           const yaw = Math.atan2(ddx, ddz), d = turn(yaw - r.rotation.y), quick = w.speed > 2.4; r.rotation.y += clamp(d * Math.min(1, dt * (quick ? 11 : 6.5)), -dt * 10, dt * 10);
           const want = w.speed * (quick ? 1 : clamp(1.45 - Math.abs(d), 0.08, 1)) * clamp(whole / 0.7, 0.3, 1); n.v += clamp(want - n.v, -dt * 9, dt * (quick ? 12 : 4.5));
           const step = Math.min(dist, n.v * dt); tmp.set(px + (ddx / dist) * step, 0, pz + (ddz / dist) * step); apart(n, tmp, ddx / dist, ddz / dist, ctx, dt); W.grid.push(tmp, 0.28);
-          const moved = Math.hypot(tmp.x - px, tmp.z - pz); r.position.x = tmp.x; r.position.z = tmp.z; moving = true;
+          const moved = Math.hypot(tmp.x - px, tmp.z - pz); r.position.x = tmp.x; r.position.z = tmp.z; r.position.y = W.deckAt?.(tmp.x, tmp.z) ?? 0; moving = true;
           if (moved < step * 0.25) { w.stuck += dt; if (w.stuck > 0.5 && !n.route?.pts) n.route = null, w.blocked = true; if (w.stuck > 1.6) { n.walk = null; w.resolve(whole < 1.5); } } else w.stuck = 0;
         }
       } else if (n.lookT != null) { r.rotation.y += turn(n.lookT - r.rotation.y) * Math.min(1, dt * 7); }
@@ -229,7 +232,7 @@ export function createNpcSystem(W, scene) {
     blobs.update();
     if (marker) {
       marker.t += dt; const g = marker.g, d = Math.hypot(g.position.x - cp.x, g.position.z - cp.z);
-      marker.arrow.position.y = 3.4 + Math.sin(marker.t * 3.2) * 0.38; marker.arrow.rotation.y += dt * 1.8;
+      g.visible = api.showLabels; const pp = ctx?.player?.position ?? cp; marker.beam.visible = !W.shells.some(({ rect: q }) => pp.x > q.x0 && pp.x < q.x1 && pp.z > q.z0 && pp.z < q.z1); marker.arrow.position.y = 3.4 + Math.sin(marker.t * 3.2) * 0.38; marker.arrow.rotation.y += dt * 1.8;
       const sc = clamp(d / 24, 1, 4); marker.arrow.scale.setScalar(sc); marker.arrow.position.y += (sc - 1) * 0.9;
       const rs = 1 + Math.sin(marker.t * 3) * 0.12; marker.ring.scale.set(rs, 1, rs); marker.beam.material.opacity = 0.2 + Math.sin(marker.t * 2.4) * 0.06;
     }

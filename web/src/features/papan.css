@@ -13,7 +13,8 @@
 .drag { cursor: grab; user-select: none; -webkit-user-select: none; transition: opacity .2s; } .drag.lift { cursor: grabbing; position: relative; z-index: 3; box-shadow: 0 12px 24px rgba(0,0,0,.35); } .drag.off { opacity: .3; pointer-events: none; } .drag.sel { outline: 4px solid var(--primary); } .drop.over { border-color: var(--lamp); background: #fff6df; }
 .lt-slots, .lt-pool { display: grid; gap: 8px; } .lt-bins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .lt-pool .drag { background: var(--lamp); color: var(--navy); font-weight: 800; padding: 12px 16px; border-radius: 10px; min-height: 48px; box-sizing: border-box; }
 @media (orientation: portrait) { .kb-slide.two { grid-template-columns: 1fr; } .kb-slide > img { max-height: 24vh; } }
-@media (max-height: 520px) { .kb-body { min-height: 0; padding: 10px 14px; gap: 8px; } .kb-head { padding-top: 6px; padding-bottom: 4px; } .kb-slide > img { max-height: 46vh; } .kb .arab img { max-height: 70px; } .kb .ib-opt { min-height: 46px; padding: 6px 12px; } }
+#ui:has(.bl-ov) .modal-back { z-index: 5; } /* the leave question sits on top of the board */
+@media (max-height: 520px) { .kb .ib-mini { width: 72px; } .kb .ib-sum { gap: 4px; } .kb-body .ib-row:has(> .kb-next) { position: sticky; bottom: -10px; z-index: 1; background: #0e1a33; padding: 4px 0; } .kb-body { min-height: 0; padding: 10px 14px; gap: 8px; } .kb-head { padding-top: 6px; padding-bottom: 4px; } .kb-slide > img { max-height: 46vh; } .kb .arab img { max-height: 70px; } .kb .ib-opt { min-height: 46px; padding: 6px 12px; } }
 @media (prefers-reduced-motion: reduce) { .kb-body.turn > *, .kb-fly { animation-duration: .01s; } }
 
 /* Lesson games (belajar/*): the board strip on top, answer chips above and below the play area. Nothing here covers the middle of the screen. */

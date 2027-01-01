@@ -104,7 +104,7 @@ export default {
     async function tidur() {
       if (sleeping) return;
       if (ctx.net?.room) { ui.toast('Dalam bilik bersama, masa berjalan untuk semua. Tidur boleh bila main sendiri.', 'info'); return; }
-      if (!isNight(clock.hour)) { ui.toast('Belum masa tidur. Tunggu malam (selepas 21:30).', 'batal'); return; }
+      if (!isNight(clock.hour)) { if (ctx.cerita?.cur?.type === 'tidur') await rehat(); else ui.toast('Belum masa tidur. Tunggu malam (selepas 21:30).', 'batal'); return; }
       if (duduk) await bangunDuduk();
       sleeping = true; clock.pause('tidur'); player.freeze(); clock.expire();   // a prayer still open is recorded as missed, as the clock would have done
       const d = clock.day, beforeMidnight = clock.hour >= TIDUR_FROM, katil = dalam(), v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -121,6 +121,17 @@ export default {
         if (katil) { await sleep(500); player.setSeated('bangun'); await luncur(v(0, 0.2, -0.48), Q0, 0.8); await sleep(1500); player.setSeated(null); await luncur(v(0, 0, 0), Q0, 0.4); }
       } finally { gerak = null; blobs.live.add(player.avatar); fig.position.set(0, 0, 0); fig.quaternion.identity(); player.setSeated(null); player.cameraRelease(); clock.resume('tidur'); player.unfreeze(); sleeping = false; }
       ui.toast(`Selamat pagi! ${clock.hari}, Hari ${clock.day}. Sekejap lagi Subuh.`, 'gold');
+    }
+    /** the story waits for night: rest until the next prayer opens (bedtime after Isyak). Never past a prayer that can still be prayed */
+    async function rehat() {
+      const rec = state.get('solat')?.[clock.day] ?? {}, belum = [ctx.solat?.owed()?.waktu, clock.openWindow()?.waktu].find((w) => w && !['awal', 'lewat'].includes(rec[w.id]));
+      if (belum) { ui.toast(`Solat ${belum.label} dahulu, kemudian boleh berehat.`, 'info', 4000); return; }
+      const w = clock.WAKTU.find((q) => q.clock > clock.hour), sampai = w ? `waktu ${w.label}` : 'malam';
+      if (await ui.choice('Rehat', 'Mahu berehat sebentar?', [`Rehat sampai ${sampai}`, 'Belum'], { closable: true }) !== 0) return;
+      sleeping = true; clock.pause('tidur'); player.freeze();
+      try { await ui.fade(true, 700); clock.set(w ? w.clock - 1 / 60 : TIDUR_FROM); await sleep(600); await ui.fade(false, 700); }   // one minute early: the azan then sounds by itself
+      finally { clock.resume('tidur'); player.unfreeze(); sleeping = false; }
+      ctx.cerita?.tunjuk(); ui.toast(w ? `Sudah segar. Sekejap lagi azan ${w.label}.` : 'Sudah malam. Sekarang boleh tidur.', 'gold', 4000);
     }
     // on the back with the head towards the headboard (+z) while the child's root faces +x
     const BARING = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));

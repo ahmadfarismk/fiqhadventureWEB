@@ -34,8 +34,16 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
   const aborted = new Promise((r) => { quit = () => { over = true; r(ABORT); }; }), race = (p) => Promise.race([p, aborted]).then((v) => { if (v === ABORT) throw ABORT; return v; });
   // ---------------------------------------------------------------- board strip and chips
   const ov = el('div', 'bl-ov' + (rata ? ' rata' : ''), `<div class="kb bl-strip"><div class="kb-head"><span class="kb-who">${esc(who)}</span><span class="kb-tag"></span><span class="kb-prog"></span></div><div class="kb-bar"><i></i></div><div class="kb-body"></div><div class="bl-hint" aria-live="polite"></div></div><div class="bl-row bl-atas"></div><div class="bl-row bl-bawah"></div>`), $ = (s) => ov.querySelector(s), body = $('.kb-body'), rows = [$('.bl-atas'), $('.bl-bawah')], strip = $('.bl-strip');
-  const x = el('button', 'panel-x', '✕'); x.setAttribute('aria-label', 'Simpan dan keluar'); x.onclick = () => { audio.sfx('klik'); quit(); }; $('.kb-head').appendChild(x);
+  const x = el('button', 'panel-x', '✕'); x.setAttribute('aria-label', 'Simpan dan keluar'); x.onclick = () => { audio.sfx('klik'); keluar(); }; $('.kb-head').appendChild(x);
   const loc = () => spare.set(player.position.x - c.x, player.position.y, player.position.z - c.z);
+  let sibuk = false, cepat = false, pending = null, last = null, to = null, tanya = false;
+  const segera = () => { if (sibuk) cepat = true; }, tiba = ([x, z]) => { to = null; player.position.x = x; player.position.z = z; player.stopWalk(); };
+  /** Esc or the close button asks first (kelas.js says where the lesson goes on) */
+  const keluar = async () => {
+    if (tanya || over) return; tanya = true; player.stopWalk(); goal = null;
+    const ya = await ui.panel({ title: 'Keluar dahulu?', body: `<p class="lead">${esc(A.sambung?.() ?? '')}</p>`, buttons: [{ label: 'Keluar', value: true, kind: 'ghost' }, { label: 'Teruskan belajar', value: false }] });
+    tanya = false; if (ya) quit();
+  };
 
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc83d })); ring.visible = false;
   const A = {
@@ -48,7 +56,7 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
     anim(sec, fn) { return race(new Promise((res) => { let t = 0; const off = A.tick((dt) => { t += dt; const k = min(1, t / sec); fn?.(k); if (k >= 1) { off(); res(); } }); })); }, wait: (sec) => A.anim(sec),
     /** time to read a text; tapping the board goes on at once */
     baca(text = '', most = 5) { return race(Promise.race([A.wait(min(most, 1.1 + text.length * 0.022)), new Promise((r) => strip.addEventListener('click', r, { once: true }))])); },
-    button(label, cls = 'gold', { after = 0 } = {}) { const b = ui.button(label, null, { kind: cls }), r = el('div', 'ib-row'); b.classList.add('kb-next'); if (after) { b.disabled = true; A.wait(after).then(() => { b.disabled = false; }, () => {}); } r.append(b); body.appendChild(r); return race(new Promise((res) => b.addEventListener('click', () => res(r)))); },
+    button(label, cls = 'gold', { after = 0 } = {}) { sibuk = cepat = false; pending = null; const b = ui.button(label, null, { kind: cls }), r = el('div', 'ib-row'); b.classList.add('kb-next'); if (after) { b.disabled = true; A.wait(after).then(() => { b.disabled = false; }, () => {}); } r.append(b); body.appendChild(r); return race(new Promise((res) => b.addEventListener('click', () => res(r)))); },
     // ---------------------------------------------------------------- objects
     put(m, x = 0, z = 0, y = 0, delay = 0) { m.position.set(x, y, z); meshes.add(m); group.add(m); const S = m.userData.skala ?? 1; m.scale.setScalar(0.001); A.anim(0.32 + delay, (k) => { const q = clamp((k * (0.32 + delay) - delay) / 0.32, 0, 1); m.scale.setScalar(max(0.001, S * back(q))); }).catch(() => {}); return m; },
     solid(x, z, r) { const s = { x, z, r }; solids.push(s); return s; },
@@ -64,11 +72,12 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
       for (const t of [...list].sort((a, b) => a.x - b.x)) { const b = t.chip = el('button', 'bl-chip' + (t.cls ? ' ' + t.cls : ''), `${t.ch ? `<b style="background:#${(t.col ?? 0x0e1a33).toString(16).padStart(6, '0')}">${esc(t.ch)}</b>` : ''}<span>${esc(t.label)}</span>`); b.onclick = () => A.go(t); rows[t.row ?? 1].appendChild(b); }
     },
     /** benar(t): which one is right (only the test player tools/belajar.js looks at it) */
-    pick(list, benar = () => true) { A.benar = benar; A.list = list; A.chips(list); active = list; still = 0; for (const t of list) { t.on = 0; t.armed = !t.injak || rata || hypot(loc().x - t.x, spare.z - t.z) > t.injak; } ov.classList.add('pilih'); return race(new Promise((res) => { answer = res; })); },
-    choose(t) { if (!answer || t.off) return; const r = answer; answer = active = goal = null; player.stopWalk(); ov.classList.remove('pilih'); near?.chip?.classList.remove('dekat'); near = null; ring.visible = false; t.chip?.blur(); if (!rata && !t.injak) player.faceTowards(c.x + t.x, c.z + t.z); r(t); },
+    pick(list, benar = () => true) { sibuk = cepat = false; const p = pending; pending = null; if (p && list.includes(p)) queueMicrotask(() => A.go(p)); A.benar = benar; A.list = list; A.chips(list); active = list; still = 0; for (const t of list) { t.on = 0; t.armed = !t.injak || rata || hypot(loc().x - t.x, spare.z - t.z) > t.injak; } ov.classList.add('pilih'); return race(new Promise((res) => { answer = res; })); },
+    choose(t) { if (!answer || t.off) return; const r = answer; answer = active = goal = null; sibuk = true; last = t; player.stopWalk(); ov.classList.remove('pilih'); near?.chip?.classList.remove('dekat'); near = null; ring.visible = false; t.chip?.blur(); if (!rata && !t.injak) player.faceTowards(c.x + t.x, c.z + t.z); r(t); },
     go(t) {
-      if (!active?.includes(t) || t.off || goal === t) return; audio.sfx('klik', 0.06); if (rata) return A.choose(t); const p = loc(), r = t.injak ? 0 : t.r ?? 0.6, dx = p.x - t.x, dz = p.z - t.z, d = hypot(dx, dz) || 1; if (d < r + 0.12) return A.choose(t);
-      goal = t; still = 0; player.walkTo(c.x + t.x + dx / d * r, c.z + t.z + dz / d * r, t.lari ? 6.2 : 4.6).then(() => { if (goal === t && !over) A.choose(t); });
+      if (!active) { segera(); if (chipsOf?.includes(t) && t !== last && !t.off) pending = t; return; } // tapped while the last answer still plays: hurry, then take this one
+      if (!active.includes(t) || t.off) return; if (goal === t) { if (to) tiba(to); A.choose(t); cepat = true; return; } audio.sfx('klik', 0.06); if (rata) return A.choose(t); const p = loc(), r = t.injak ? 0 : t.r ?? 0.6, dx = p.x - t.x, dz = p.z - t.z, d = hypot(dx, dz) || 1; if (d < r + 0.12) return A.choose(t);
+      goal = t; still = 0; to = [c.x + t.x + dx / d * r, c.z + t.z + dz / d * r]; player.walkTo(...to, t.lari ? 6.2 : 4.6).then(() => { if (goal === t && !over) A.choose(t); });
     },
     gone(t) { t.off = true; t.chip?.classList.add('off'); },
     /** a wrong try: grey-blue, a hint, a moment to think; nothing is lost */
@@ -80,7 +89,7 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
     async lempar(m, x, y, z, sec = 0.55) { if (rata) return; player.faceTowards(c.x + x, c.z + z); avatar.arms = 'kelas_ayun'; await A.wait(0.22); avatar.arms = 'kelas_lempar'; await A.wait(0.07); held = null; await A.terbang(m, x, y, z, sec); avatar.arms = ''; },
     terbang(m, x, y, z, sec = 0.5, h = 0.9) { const f = m.position.clone(), r0 = m.rotation.y; return A.anim(sec, (k) => { m.position.set(f.x + (x - f.x) * k, f.y + (y - f.y) * k + Math.sin(k * Math.PI) * h, f.z + (z - f.z) * k); m.rotation.y = r0 + k * 5; m.rotation.x = Math.sin(k * Math.PI) * 0.5; if (k === 1) m.rotation.x = 0; }); },
     drop() { held = null; if (!rata) avatar.arms = ''; }, get held() { return held; },
-    walk(x, z, speed = 4.4) { return rata ? A.wait(0.05) : race(Promise.race([player.walkTo(c.x + x, c.z + z, speed), A.wait(3)])); },
+    walk(x, z, speed = 4.4) { if (rata) return A.wait(0.05); if (cepat) { tiba([c.x + x, c.z + z]); return A.wait(0.02); } to = [c.x + x, c.z + z]; return race(Promise.race([player.walkTo(...to, speed).then(() => { to = null; }), A.wait(3)])); },
     hop(t) { if (rata) return A.wait(0.1); input.jump = true; return A.walk(t.x, t.z, 4.2); }, face(x, z) { if (!rata) player.faceTowards(c.x + x, c.z + z); },
     fig: rata ? null : avatar, emote: (a, s) => { if (!rata) player.emote(a, s); }, guru, kawan: [], adik: null, at: loc, c,
     sorak() { for (const k of A.kawan) { k.n.pose = 'clap'; A.wait(1.5 + Math.random() * 0.4).then(() => { k.n.pose = null; }, () => {}); } },
@@ -100,7 +109,7 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
   // ---------------------------------------------------------------- per frame
   let ringAt = 0;
   const run = (dt) => {
-    if (!rata && ui.modalOpen) return; if (gT > 0 && (gT -= dt) <= 0 && teacher) teacher.pose = null; for (const f of [...ticks]) f(dt); if (rata || over) return;
+    if (!rata && ui.modalOpen) return; if (gT > 0 && (gT -= dt) <= 0 && teacher) teacher.pose = null; if (cepat && to && !rata) tiba(to); for (const f of [...ticks]) f(cepat ? dt * 8 : dt); if (rata || over) return;
     player.camera.yaw = 0; const p = player.position, l = loc(); // the view is fixed: dragging does nothing here
     for (const s of solids) { const dx = l.x - s.x, dz = l.z - s.z, d = hypot(dx, dz), R = s.r + 0.28; if (d < R && d > 1e-4 && p.y < 0.5) { const k = (R - d) / d; p.x += dx * k; p.z += dz * k; if (goal && hypot(goal.x - s.x, goal.z - s.z) > 0.1) { const side = (goal.x - l.x) * dz - (goal.z - l.z) * dx > 0 ? 1 : -1; p.x += side * dz / d * dt * 3; p.z -= side * dx / d * dt * 3; } } }
     p.x = clamp(p.x, c.x - c.hx, c.x + c.hx); p.z = clamp(p.z, c.z - 3.4, c.z + 2.6);
@@ -112,8 +121,10 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
     if (ring.visible) { ringAt += dt * 5; ring.scale.setScalar(1 + Math.sin(ringAt) * 0.06); }
   };
   const MOVE = /^(Key[WASD]|Arrow|Shift|Space|Tab|Enter)/, kd = (e) => {
-    if (!rata && ui.modalOpen) return; if (e.code === 'Escape') { e.stopImmediatePropagation(); if (!e.repeat) quit(); return; }
-    if (active && !e.repeat) { const n = +e.key; if (n >= 1 && n <= active.length) { const t = active.filter((q) => q.chip).sort((a, b) => (a.row ?? 1) - (b.row ?? 1) || a.x - b.x)[n - 1]; if (t) A.go(t); } if ((e.code === 'KeyE' || (e.code === 'Enter' && e.target.tagName !== 'BUTTON')) && near && !goal) A.choose(near); }
+    if (tanya || (!rata && ui.modalOpen)) return; if (e.code === 'Escape') { e.stopImmediatePropagation(); if (!e.repeat) keluar(); return; }
+    if (!active && !e.repeat) { const t = chipsOf && [...chipsOf].filter((q) => q.chip).sort((a, b) => (a.row ?? 1) - (b.row ?? 1) || a.x - b.x)[+e.key - 1]; if (t) A.go(t); else if (['KeyE', 'Enter', 'Space'].includes(e.code)) segera(); }
+    else if (goal && !e.repeat && ['KeyE', 'Enter', 'Space'].includes(e.code)) A.go(goal);
+    if (active && !e.repeat) { const n = +e.key; if (n >= 1 && n <= active.length) { const t = active.filter((q) => q.chip).sort((a, b) => (a.row ?? 1) - (b.row ?? 1) || a.x - b.x)[n - 1]; if (t) A.go(t); } if ((e.code === 'KeyE' || (e.code === 'Enter' && e.target.tagName !== 'BUTTON')) && near && !goal && active) A.choose(near); }
     if ((e.code === 'Enter' || e.code === 'KeyE') && !active && e.target.tagName !== 'BUTTON') body.querySelector('.kb-next:not([disabled])')?.click();
     if (!MOVE.test(e.code)) e.stopImmediatePropagation(); // no phone, map or camera in the middle of a lesson
   };
@@ -127,7 +138,7 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
   let was = null, frozen = 0; const frozenGet = Object.getOwnPropertyDescriptor(player, 'frozen'), hud = ui.hudShown;
   const shot = () => { const t = innerWidth / innerHeight; player.cameraFocus({ x: c.x, y: innerHeight < 480 ? 1.85 : 1.55, z: c.z - 0.9 }, (c.kelas ? 7.4 : 7.8) * max(1, min(1.3, 1.5 / t)), c.kelas ? 0.33 : 0.36, 0); };
   A.masuk = async () => {
-    root.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in')); addEventListener('keydown', kd, true); live.add(run); if (rata) { ui.block(true); ui.hud(false); return; }
+    root.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in')); addEventListener('keydown', kd, true); addEventListener('pointerdown', segera, true); live.add(run); if (rata) { ui.block(true); ui.hud(false); return; }
     // the child walks freely, but every other feature keeps seeing a busy (frozen) player, as during the old lessons
     while (frozenGet.get.call(player)) { player.unfreeze(); frozen++; } Object.defineProperty(player, 'frozen', { get: () => true, configurable: true, enumerable: true });
     was = { yaw: player.camera.yaw, seat: player.seated }; root.classList.add('bl-on'); ui.hud(true); world.labels(false); player.setSeated(false); cv.addEventListener('pointerdown', pd); cv.addEventListener('pointerup', pu); addEventListener('resize', shot);
@@ -142,7 +153,7 @@ export function gelanggang(ctx, { who, teacher, tempat }) {
   /** classmates go back to their places */
   A.pulang = () => { for (const k of A.kawan) { k.n.pose = null; k.n.walkTo(c.x + (c.kelas ? Math.sign(k.x) * 3.3 : k.x), c.z + k.z, 3).then((ok) => { if (ok && !over) A.duduk(k).catch(() => {}); }); } };
   A.keluar = () => {
-    over = true; live.delete(run); removeEventListener('keydown', kd, true); audio.stopVoice(); if (teacher) teacher.pose = null; ov.classList.remove('in'); setTimeout(() => ov.remove(), 250);
+    over = true; live.delete(run); removeEventListener('keydown', kd, true); removeEventListener('pointerdown', segera, true); audio.stopVoice(); if (teacher) teacher.pose = null; ov.classList.remove('in'); setTimeout(() => ov.remove(), 250);
     if (rata) { ui.block(false); ui.hud(hud); return; }
     cv.removeEventListener('pointerdown', pd); cv.removeEventListener('pointerup', pu); removeEventListener('resize', shot); player.stopWalk(); avatar.arms = ''; input.jump = false; Object.defineProperty(player, 'frozen', frozenGet); while (frozen-- > 0) player.freeze();
     for (const m of [...meshes]) A.lose(m, true); group.removeFromParent(); ring.geometry.dispose(); ring.material.dispose(); for (const k of A.kawan) k.n.remove(); A.adik?.remove(); for (const n of tamu) n.remove(); A.kawan.length = 0; root.classList.remove('bl-on'); ui.hud(hud); world.labels(true); player.cameraRelease(); if (was) player.camera.yaw = was.yaw;

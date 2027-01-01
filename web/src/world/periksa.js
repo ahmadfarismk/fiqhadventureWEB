@@ -19,7 +19,7 @@ for (const fn of ['add', 'raw']) { // note every piece as it goes into a batch
 const merged = Batch.prototype.merged; Batch.prototype.merged = function () { skip.add(this); return merged.call(this); }; // templates for instancing
 const scene = new THREE.Scene(), W = createWorldCtx(anchors); W.RUMAH = anchors.RUMAH;
 buildTerrain(W, scene); for (const [k, p] of Object.entries(anchors.PLACES)) if (k !== 'tasik' && k !== 'padang') W.reserve(p.c[0], p.c[1], p.size[0], p.size[1], 2.5);
-for (const r of anchors.RUMAH) W.reserve(r.c[0], r.c[1] + 4, 20, 20, 0.5); W.reserve(0, -76, 44, 40, 1);
+for (const r of anchors.RUMAH) W.reserve(r.c[0], r.c[1] + 4, 20, 20, 0.5); W.reserve(0, -80.5, 46, 54, 1);
 buildMasjidComplex(W); buildBuildings(W); buildNature(W, scene); on = false;
 const all = parts.filter((p) => !skip.has(p.batch) && p.box.max.x < 162 && p.box.min.x > -162 && Math.abs(p.box.max.z) < 162 && Math.abs(p.box.min.z) < 162 && p.batch !== W.WT), MAX = +(process.argv[2] ?? 40);
 

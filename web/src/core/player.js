@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { input } from './input.js';
 import { Avatar } from '../avatar/avatar.js';
 
-const RADIUS = 0.3, WALK = 4.2, RUN = 7, GRAVITY = 22, JUMP = 6.5;
+const NEAR = 1.7, RADIUS = 0.3, WALK = 4.2, RUN = 7, GRAVITY = 22, JUMP = 6.5;
 const damp = (r, dt) => 1 - Math.exp(-r * dt), { clamp } = THREE.MathUtils;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -102,7 +102,7 @@ export function createPlayer(scene, camera, world) {
         let lift = R || f ? 0 : eye.lift; if (R && !f) for (let best = 0, a = 0; a < 1.3; a += 0.3) { const d = slide(a, true); if (d > best + 0.15) { best = d; lift = a; } if (best >= Math.min(1.7, L)) break; }
         eye.lift += (lift - eye.lift) * damp(9, dt); const hit = slide(eye.lift, !f), want3 = Math.max(0.05, hit < L ? hit - 0.12 : L) / (L || 1);
         eye.near += (want3 - eye.near) * damp(want3 < eye.near ? 28 : 4, dt); inn.copy(pivot).addScaledVector(ray, L * eye.near);
-        c.lerp(inn, k); if (!f) { const a = Math.min(short * 0.3, 1.5) * k * clamp(L * eye.near - 0.6, 0, 1); aim.x -= Math.sin(eye.yaw) * a; aim.z -= Math.cos(eye.yaw) * a; }
+        c.lerp(inn, k); if (!f) { const a = Math.min(short * 0.1, 0.35) * k; aim.x -= Math.sin(eye.yaw) * a; aim.z -= Math.cos(eye.yaw) * a; }
       } else eye.near = 1;
       const ox = c.x, oy = c.y, oz = c.z; if (!R && !f) for (const S of world.shells) { const q = S.rect; if (!S.open && c.x > q.x0 - 1.2 && c.x < q.x1 + 1.2 && c.z > q.z0 - 1.2 && c.z < q.z1 + 1.2) c.y = Math.min(c.y, S.H - 1); } // under the eaves, not in the roof
       for (const b of grid.near(c.x, c.z, 0.2)) { // never inside a post, and eased around it so that a door frame does not jolt the view
@@ -110,7 +110,11 @@ export function createPlayer(scene, camera, world) {
         const l = c.x - x0, e = x1 - c.x, n1 = c.z - z0, s1 = z1 - c.z, w = Math.min(l, e, n1, s1); if (w === l) c.x = x0; else if (w === e) c.x = x1; else if (w === n1) c.z = z0; else c.z = z1;
       }
       const kp = damp(16, dt); eye.px += (c.x - ox - eye.px) * kp; eye.py += (c.y - oy - eye.py) * kp; eye.pz += (c.z - oz - eye.pz) * kp; c.y = oy + eye.py; c.x = ox + eye.px; c.z = oz + eye.pz;
-      avatar.fig.visible = !!f || c.distanceToSquared(pivot) > 0.3; // squeezed into a corner: look past the child, not through the head
+      const jauh = Math.hypot(c.x - pivot.x, c.z - pivot.z), dekat = f ? 0 : NEAR - Math.hypot(jauh, c.y - pivot.y); // squeezed (corner, wardrobe, wall): never hide the child or fill the screen with the head
+      if (dekat > 0) { // go up and look down past the child
+        c.y = Math.min(R ? R.H - 0.15 : Infinity, pivot.y + Math.sqrt(NEAR * NEAR - jauh * jauh)); const sx = Math.sin(eye.yaw), sz = Math.cos(eye.yaw), lalu = Math.max(0, -((c.x - pivot.x) * sx + (c.z - pivot.z) * sz)), w = Math.min(1, dekat / 0.4);
+        aim.x += (pivot.x - sx * (0.35 + lalu) - aim.x) * w; aim.z += (pivot.z - sz * (0.35 + lalu) - aim.z) * w;
+      }
       camera.lookAt(aim);
       const fov = 60 + clamp((v - 4.6) / 2.4, 0, ride ? 1.6 : 1) * 5; if (Math.abs(fov - eye.fov) > 0.01) { eye.fov += (fov - eye.fov) * damp(5, dt); camera.fov = eye.fov; camera.updateProjectionMatrix(); }
     },

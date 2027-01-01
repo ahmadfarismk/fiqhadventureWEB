@@ -16,6 +16,7 @@ const fresh = () => ({
   streak: 0,
   ilmu: 0,            // mata from learning only (rank)
   wuduk: false,       // has valid wuduk right now
+  solatBayar: {},     // { 'day:waktu': 1 } prayers already paid with mata, at home or in a room
   solat: {},          // { [day]: { subuh: 'awal'|'lewat'|'tertinggal' } }
   kad: {},            // unlocked Kad Ilmu ids
   kelas: {},          // { lessonId: { done:true, best:n } }
@@ -52,6 +53,11 @@ export const state = {
   addMata(n, sebab = '') {
     if (n > 0 && ILMU_FROM.includes(sebab.split(/[ :_-]/)[0])) { const was = state.rank().i; data.ilmu = (data.ilmu || 0) + n; if (state.rank().i > was) bus.emit('ilmu:naik', state.rank()); }
     state.set('mata', data.mata + Math.round(n)); bus.emit('mata:delta', n, sebab);
+  },
+  /** true the first time only for this prayer on the child's own day. A room has its own empty record, so what was paid is kept outside it. */
+  bayarSolat(day, id) {
+    const k = day + ':' + id, own = data.bilik ?? data; if (data.solatBayar?.[k] || own.solat?.[day]?.[id] === 'awal' || (id === 'dhuha' && own.sunat?.dhuha === day)) return false;
+    state.set('solatBayar', { ...data.solatBayar, [k]: 1 }); return true;
   },
   roomEnter() { if (data.bilik) return; data.bilik = Object.fromEntries(ROOM_OWN.map((k) => [k, data[k] ?? null])); Object.assign(data, { solat: {}, sunat: {}, streak: 0, wuduk: false }); state.flush(); bus.emit('state:solat', data.solat); },
   roomExit() { if (!data.bilik) return; takeBack(); state.flush(); for (const k of ROOM_OWN) bus.emit('state:' + k, data[k]); },

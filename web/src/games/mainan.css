@@ -39,3 +39,10 @@
 /* notched phones */
 .mg-btn.a { right: calc(24px + env(safe-area-inset-right)); } .mg-btn.b { right: calc(126px + env(safe-area-inset-right)); }
 @media (max-height: 520px) { .mg-btn.b { right: calc(110px + env(safe-area-inset-right)); } }
+/* with friends: the invite notice, the waiting card and the shared result */
+.mg-ajak { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: 38%; width: min(290px, 44vw); background: var(--navy); color: #fff; border: 3px solid var(--lamp); border-radius: 16px; padding: 12px 14px; font: 700 var(--f16) var(--font); box-shadow: 0 6px 0 rgba(0,0,0,.25); pointer-events: auto; z-index: 3; }
+.mg-ajak p { margin: 0 0 10px; } .mg-ajak div { display: flex; gap: 8px; justify-content: flex-end; } .mg-ajak .btn { min-height: 44px; padding: 8px 14px; } .mg-ajak.hidden { display: none; }
+.mg-tunggu { text-align: center; } .mg-kawan { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 36px; margin-bottom: 12px; } .mg-nama { background: #fff; border: 3px solid var(--sah); border-radius: 999px; padding: 4px 14px; font-weight: 700; } .mg-nama.kosong { border-color: #e2dccd; opacity: .7; }
+.mg-pilih { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .mg-pilih .btn { min-height: 44px; } .mg-pilih .btn.dipilih { background: var(--lamp); color: var(--navy); }
+.mg-baris { margin: 2px 0; font-weight: 700; } .mg-end .panel-btns { justify-content: center; }
+@media (max-height: 520px) { .mg-end .mg-stars.big { font-size: 30px; line-height: 1; } .mg-end h2 { margin: 4px 0; } .mg-ajak { top: 10px; right: calc(196px + env(safe-area-inset-right)); width: 270px; } } .mg-nota { min-height: 1.4em; margin: 8px 0; }

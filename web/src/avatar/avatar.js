@@ -5,12 +5,12 @@
 //   a.applyLook(look)  a.setHeadwear(kind, colour)  a.play(anim, blend)  a.playOnce(anim)  a.setEmote(name)  a.wudukReady = bool
 //   a.move(speed, dt)  distance-driven walk/run;  a.update(dt);  a.point('hand_r'|'mouth'|...) -> Object3D
 //   a.duck (0..1 crouch before a hop)  a.vy (jump pose)  a.thud(speed) knees give on landing  a.steps counts footfalls
-// Faces +Z, feet at y = 0, right hand on -X. Red line 1: no prayer pose exists here or in pose.js.
+// Faces +Z, feet at y = 0, right hand on -X. Solat movements: pose-solat.js (browser edition only).
 import * as THREE from 'three';
 import { PRESETS } from './presets.js';
 import { JOINTS, HIPX, HIPY, UPPER, FORE, THIGH, SHIN, newPose, pose, gait, cycle, solve, solveLeg } from './pose.js';
 
-const AGES = { kanak: [1, 1, 0], remaja: [1.14, 0.94, 0], dewasa: [1.215, 0.89, 0], warga: [1.19, 0.9, 9] }; // node scale, head scale, stoop degrees
+const AGES = { kanak: [1, 1, 0], remaja: [1.14, 0.94, 0], dewasa: [1.215, 0.89, 0], warga: [1.19, 0.9, 0] }; // node scale, head scale, stoop degrees (keep 0: a bent elder in the mosque reads as bowing)
 const EMOTES = { neutral: [0, 0, 1, 0.7, 0], happy: [0.008, -3, 1.15, 1.5, 0], think: [0.004, 8, 0.7, 0.25, 0], surprised: [0.022, -6, 0.6, 0.3, 0.65], sleepy: [-0.012, -10, 0.8, 0.5, 0], proud: [0.006, 3, 1.2, 1.2, 0] };
 const D = Math.PI / 180, PI2 = Math.PI * 2, { sin, cos, abs, max, min, sqrt, exp, sign } = Math;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, t) => a + (b - a) * t, sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -49,6 +49,7 @@ const BONES = [
 const BI = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 const EYE = new THREE.Matrix4();
 
+const TELEKUNG = '#F6F4EE', LACE = '#A9C4D6';
 function normLook(raw) {
   const l = { ...(typeof raw === 'string' ? PRESETS[raw] ?? PRESETS.extra_1 : raw) }, fem = l.gender === 'P';
   l.gender = fem ? 'P' : 'L'; if (!AGES[l.age]) l.age = 'kanak';
@@ -56,6 +57,12 @@ function normLook(raw) {
   if (!l.headwear) { if (l.tudung != null) { l.headwear = 'tudung'; l.headwear_color = l.tudung; } else if (l.kopiah != null) { l.headwear = 'kopiah'; l.headwear_color = l.kopiah; } else l.headwear = fem ? 'tudung' : 'none'; }
   if (fem) l.headwear = 'tudung';
   l.hair ??= fem ? 'none' : 'short'; l.seluar ??= l.kain;
+  // dressed for solat (features/solat.js sets look.solat and takes it off again; never saved): shoes off, no bag; a girl in a two-piece white telekung
+  if (l.solat) {
+    for (const k of ['bag', 'lanyard', 'apron', 'vest', 'samping']) delete l[k];
+    if (fem) Object.assign(l, { style: 'kurung', skirt: true, baju: TELEKUNG, kain: TELEKUNG, seluar: TELEKUNG, sleeve: 'panjang', tudung_len: 'telekung', headwear_color: TELEKUNG });
+  }
+  if (l.solat) l.kaki = fem ? '#E9E6DF' : true; // no shoes: kaki true = bare feet, a colour = socks
   return l;
 }
 const buildOf = (L) => (L.build ?? 1) * (L.fit_atas === 'ketat' ? 0.86 : 1);
@@ -127,7 +134,7 @@ function buildGeometry(L, bare, q = 1) { // bare: washing at the taps, so no sho
   const front = (x, y, off = 0) => { let i = 1; while (i < prof.length - 1 && y < prof[i][0]) i++; const a = prof[i - 1], b = prof[i], t = clamp((a[0] - y) / (a[0] - b[0]), 0, 1.4), rx = mix(a[1], b[1], t), rz = mix(a[2], b[2], t); return [x, y, rz * max(0.05, 1 - abs(x / rx) ** 2.3) ** (1 / 2.3) + off]; };
   prof.push([hem, flare(hem), flare(hem) * 0.84]);
   const lining = (y, rx, rz) => [[y - 0.004, rx - 0.004, rz - 0.004], [y, rx - 0.012, rz - 0.012], [y + (y < -0.23 && y > -0.3 ? 0.012 : 0.05), rx - 0.016, rz - 0.016]]; // a hem has thickness and a dark inside
-  const garment = (rings, c, seg = 24, o = {}) => { const e = rings.at(-1), R = [...rings, ...lining(e[0], e[1], e[2])], n = rings.length; loft('body', R, seg, { sq: 2.3, w: cloth, col: (x, y, z, i) => (i > n ? tint(c, 0.5) : i >= n - 1 ? tint(c, 0.86) : c), ...o }); };
+  const garment = (rings, c, seg = 24, o = {}) => { const e = rings.at(-1), R = [...rings, ...lining(e[0], e[1], e[2])], n = rings.length; loft('body', R, seg, { sq: 2.3, w: cloth, col: (x, y, z, i) => (i > n ? tint(c, 0.5) : i >= n - 1 ? (L.solat && fem && c === TELEKUNG ? LACE : tint(c, 0.86)) : c), ...o }); };
   garment(prof, baju);
   /** a piece of cloth lying on the shirt front; its edge tucks in */
   const patch = (x0, x1, y0, y1, off, c, nx = 2, ny = 2, o = {}) => { const X = [x0, ...Array.from({ length: nx + 1 }, (_, i) => mix(x0, x1, mix(0.06, 0.94, i / nx))), x1], Y = [y1, ...Array.from({ length: ny + 1 }, (_, i) => mix(y1, y0, mix(0.04, 0.96, i / ny))), y0]; put('body', Y.map((y, i) => X.map((x, j) => front(x, y, i && j && i < Y.length - 1 && j < X.length - 1 ? off : 0.001))), { w: cloth, col: c, ...o }); };
@@ -190,14 +197,16 @@ function buildGeometry(L, bare, q = 1) { // bare: washing at the taps, so no sho
     else ends = [[-0.205, (long ? 0.043 : 0.0565) * slim, K], [-0.235, (long ? 0.045 : 0.0555) * slim, K], [-0.28, (long ? 0.05 : 0.0545) * slim, S], [-0.4, 0.0525 * slim, S], [-0.483, 0.052 * slim, S], [-0.484, 0.0545, S], [-0.508, 0.054, S], [-0.505, 0.045, S], [-0.46, 0.042, S]];
     const e0 = top.length, cut = brief ? 0 : bare ? 3 : 4; loft(G, [...top, ...ends].map(([y, r, w]) => [y, r, r, 0, w]), long ? 9 : 12, { col: (x, y, z, i) => { const m = i - e0; return m < cut ? pants : m > ends.length - 3 ? inside : cuff; } });
     if (bare || brief) loft(G, [[-0.13, 0.047], ...(brief ? [[-0.19, 0.047], [-0.208, 0.047, K], [-0.232, 0.0465, K]] : []), [-0.26, 0.046, S], [-0.32, 0.0465, S], [-0.39, 0.043, S], [-0.45, 0.037, S], [-0.5, 0.033, S], [-0.53, 0.0325, S], [-0.553, 0.034, S]].map(([y, r, w]) => [y, r, r, 0, w]), 12, { col: skinK, part: (x, y) => (y < -0.5 ? kp : 0) });
-    if (bare) { // barefoot: heel, arch, ball, five toes
+    if (bare || L.kaki) { // barefoot (or socks): heel, arch, ball, five toes
+      const kulit = bare || L.kaki === true ? skin : L.kaki;
+      if (!bare) loft(G, [[-0.43, 0.04], [-0.5, 0.033], [-0.53, 0.0325], [-0.553, 0.034]].map(([y, r]) => [y, r, r, 0, S]), 10, { col: kulit }); // the ankle inside the trouser leg
       const foot = [[-0.052, 0, 0, -0.03], [-0.05, 0.018, 0.016, -0.03], [-0.04, 0.03, 0.03, -0.022], [-0.018, 0.036, 0.04, -0.012], [0.008, 0.036, 0.043, -0.009], [0.035, 0.036, 0.035, -0.019], [0.062, 0.041, 0.027, -0.03], [0.088, 0.045, 0.021, -0.037], [0.108, 0.043, 0.0165, -0.042], [0.116, 0, 0, -0.043]]; // z, half width, half height, centre height
-      const n2 = N(16); put(F, foot.map(([z, rx, ry, cy]) => Array.from({ length: n2 }, (_, j) => { const a = j / n2 * PI2; return [sin(a) * rx - k * 0.004 * sm(z / 0.08), max(-0.0595, cy + round(cos(a), 2.2) * ry), z]; })), { closed: true, col: (x, y) => (y < -0.052 ? tint(skin, 1.12) : skin), part: kp });
-      [[-0.028, 0.121, 0.0145, 0.019], [-0.007, 0.125, 0.0105, 0.0155], [0.0105, 0.12, 0.0098, 0.0145], [0.0265, 0.112, 0.0092, 0.0135], [0.04, 0.1, 0.0086, 0.0125]].forEach(([x, z, r, l]) => ball(F, [k * (x - 0.004), -0.0595 + r, z], [r, r, l], skin, 7, undefined, kp));
+      const n2 = N(16); put(F, foot.map(([z, rx, ry, cy]) => Array.from({ length: n2 }, (_, j) => { const a = j / n2 * PI2; return [sin(a) * rx - k * 0.004 * sm(z / 0.08), max(-0.0595, cy + round(cos(a), 2.2) * ry), z]; })), { closed: true, col: (x, y) => (y < -0.052 ? tint(kulit, 1.12) : kulit), part: kp });
+      [[-0.028, 0.121, 0.0145, 0.019], [-0.007, 0.125, 0.0105, 0.0155], [0.0105, 0.12, 0.0098, 0.0145], [0.0265, 0.112, 0.0092, 0.0135], [0.04, 0.1, 0.0086, 0.0125]].forEach(([x, z, r, l]) => ball(F, [k * (x - 0.004), -0.0595 + r, z], [r, r, l], kulit, 7, undefined, kp));
     } else {
       const sole = (a) => 1 + 0.1 * max(0, cos(a)) * abs(sin(a)), up = tint(shoe, 1.06), soleC = near ? tint(shoe, new THREE.Color(shoe).r > 0.5 ? 0.72 : 1.9) : shoe; loft(F, [[-0.06, 0, 0, 0.043], [-0.06, 0.047, 0.094, 0.043], [-0.056, 0.051, 0.098, 0.043], [-0.044, 0.051, 0.098, 0.043], [-0.042, 0.048, 0.094, 0.042], [-0.022, 0.05, 0.091, 0.04], [0, 0.047, 0.076, 0.026], [0.034, 0.0395, 0.045, -0.002], [0.036, 0.0355, 0.041, -0.002], [0.02, 0.034, 0.039, -0.002]], 15, { sq: 2.25, warp: sole, col: (x, y, z, i) => (i < 4 ? soleC : i > 7 ? tint(shoe, 0.6) : i > 6 ? tint(shoe, 0.85) : up) });
       if (near) tube(F, [[-0.028, 0.004, 0.072], [0, 0.013, 0.074], [0.028, 0.004, 0.072]], 0.0065, tint(shoe, new THREE.Color(shoe).r > 0.5 ? 0.82 : 1.6), 5, { flat: 0.5, up: [0, 1, 0.6] }); // strap over the instep
-      loft(S, [[-0.345, 0.03], [-0.27, 0.033]], 10, { col: brief ? skinK : '#EDEBF2' });
+      loft(S, [[-0.345, 0.03], [-0.27, 0.033]], 10, { col: brief ? skinK : L.sock ?? '#EDEBF2' });
     }
   }
 
@@ -235,19 +244,23 @@ function buildGeometry(L, bare, q = 1) { // bare: washing at the taps, so no sho
     if (messy && hat === 'none') for (const [th, a, s, r] of [[14, 20, 1.1, 50], [30, -48, 1, -30], [34, 62, 1, 40], [36, 150, 0.95, 150], [32, -140, 1, -150], [20, 0, 0.9, 0]]) { const p = headAt(th, a, rnd, 1.03), N0 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(p[0], p[1] - 0.18, p[2]).normalize()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * D, 0))); loft('head', [[-0.02, 0.055, 0.045, -0.01], [0.022, 0.044, 0.032, 0], [0.05, 0.024, 0.017, 0.02], [0.066, 0, 0, 0.045]].map((v) => v.map((x) => x * s)), 8, { col: tint(hairC, 1.1), m: new THREE.Matrix4().compose(new THREE.Vector3(...p), N0, new THREE.Vector3(1, 1, 1)), part: PART.kepala }); }
   }
   const T = (rx) => M([0, 0.18, 0], [rx, 0, 0]);
-  if (hat === 'songkok') loft('head', [[0.086, 0.184 * rnd, 0.187], [0.082, 0.199 * rnd, 0.204], [0.096, 0.2 * rnd, 0.205], [0.099, 0.197 * rnd, 0.202], [0.16, 0.19 * rnd, 0.196], [0.222, 0.18 * rnd, 0.187], [0.228, 0.174 * rnd, 0.181], [0.221, 0.165 * rnd, 0.171], [0.227, 0.02, 0.15], [0.227, 0, 0]], 26, { m: T(-5), col: (x, y, z, i) => tint(hc, i < 3 ? 1.12 : i === 6 ? 1.14 : i > 7 ? 1.03 : 1) });
-  else if (hat === 'kopiah') { const R = [0, 13, 26, 39, 50, 53, 62, 65, 63]; put('head', R.map((t, i) => Array.from({ length: N(24) }, (_, j) => { const p = headAt(t, j / N(24) * 360, rnd, i === 8 ? 1.03 : i > 4 ? 1.128 : 1.118); p[1] -= 0.18; return p; })), { closed: true, m: T(-9), col: (x, y, z, i, j) => tint(hc, i === 4 || i === 5 ? 0.82 : i > 6 ? 0.8 : i === 2 && j % 2 ? 0.9 : 1) }); }
+  if (hat === 'songkok') loft('head', [[0.086, 0.184 * rnd, 0.187], [0.082, 0.199 * rnd, 0.204], [0.096, 0.2 * rnd, 0.205], [0.099, 0.197 * rnd, 0.202], [0.16, 0.19 * rnd, 0.196], [0.222, 0.18 * rnd, 0.187], [0.228, 0.174 * rnd, 0.181], [0.221, 0.165 * rnd, 0.171], [0.227, 0.02, 0.15], [0.227, 0, 0]], 26, { m: T(L.solat ? -24 : -5), col: (x, y, z, i) => tint(hc, i < 3 ? 1.12 : i === 6 ? 1.14 : i > 7 ? 1.03 : 1) });
+  else if (hat === 'kopiah') { const R = [0, 13, 26, 39, 50, 53, 62, 65, 63]; put('head', R.map((t, i) => Array.from({ length: N(24) }, (_, j) => { const p = headAt(t, j / N(24) * 360, rnd, i === 8 ? 1.03 : i > 4 ? 1.128 : 1.118); p[1] -= 0.18; return p; })), { closed: true, m: T(L.solat ? -20 : -9), col: (x, y, z, i, j) => tint(hc, i === 4 || i === 5 ? 0.82 : i > 6 ? 0.8 : i === 2 && j % 2 ? 0.9 : 1) }); }
   else if (hat === 'serban') { // white cloth wound round in slanting folds, over a cap
     put('head', [0, 16, 32, 46].map((t) => Array.from({ length: N(20) }, (_, j) => { const p = headAt(t, j / N(20) * 360, rnd, 1.2); p[1] -= 0.18; return p; })), { closed: true, m: T(-6), col: tint(hc, 0.93) });
     for (const [i, y, r, h, tilt] of [[0, 0.092, 0.198, 0.036, 7], [1, 0.128, 0.196, 0.036, -8], [2, 0.163, 0.177, 0.034, 6], [3, 0.194, 0.146, 0.03, -5]]) loft('head', [[-1, 0.86], [-0.8, 1.02], [-0.2, 1.1], [0.4, 1.08], [0.9, 0.98], [1, 0.8]].map(([v, k]) => [y + v * h, r * k * rnd, r * k]), 24, { warp: (a, j) => 1 + 0.016 * sin(a * 9 + j * 1.6 + i * 2), m: M([0, 0.18, 0], [-6, i * 50, tilt]), col: (x, yy, z, j) => tint(hc, j === 0 || j === 5 ? 0.84 : i % 2 ? 0.97 : 1) });
   } else if (fem) { // tudung: a shell round the head open at the face, then a drape over the shoulders that lifts with the arms
     const n = N(30), OPEN = [[0, 47], [50, 52], [95, 57], [135, 62], [180, 71]], R = near ? [0, 0, 0.03, 0.1, 0.22, 0.36, 0.5, 0.64, 0.78, 0.9, 1] : [0, 0, 0.06, 0.3, 0.6, 1], K = near ? [0.99, 1.045, 1.09, 1.118, 1.13, 1.13, 1.13, 1.12, 1.115, 1.11, 1.1] : [0.99, 1.06, 1.11, 1.125, 1.12, 1.1];
-    put('head', R.map((t, i) => Array.from({ length: n }, (_, j) => { const b = j / n * 360, o = curve(OPEN, b > 180 ? 360 - b : b), al = mix(o, 180, t) * D, s = sin(al), k = K[i]; const th = Math.acos(clamp(s * cos(b * D), -1, 1)) / D, ph = Math.atan2(s * sin(b * D), cos(al)) / D; return headAt(th, ph, rnd, k); })), { closed: true, part: (x, y) => (y > 0.22 ? PART.kepala : 0), col: (x, y, z, i) => tint(hc, i < 1 ? 0.6 : i < 3 ? 0.93 : 1) });
-    const len = { pendek: [0.2, 0.275, 0.24], labuh: [0, 0.16, 0.02] }[L.tudung_len] ?? [0.1, 0.225, 0.12], sx = 0.215 * build; // hem height in front, at the arms, behind
-    const Rg = [[0.45, 0.15, 0.13, -0.02, 'head'], [0.395, 0.135, 0.12, -0.012], [0.372, 0.172, 0.13, -0.008], [0.362, 0.225, 0.142, 0], [0.344, 0.284, 0.15, 0.002], [0, 0.302, 0.156, 0.003], [0, 0.3, 0.16, 0.005], [0, 0.289, 0.156, 0.005], [0, 0.278, 0.147, 0.004]], F2 = [0, 0, 0, 0, 0, 0.5, 1, 1.02, 0.8];
+    put('head', R.map((t, i) => Array.from({ length: n }, (_, j) => { const b = j / n * 360, o = curve(OPEN, b > 180 ? 360 - b : b), al = mix(o, 180, t) * D, s = sin(al), k = K[i]; const th = Math.acos(clamp(s * cos(b * D), -1, 1)) / D, ph = Math.atan2(s * sin(b * D), cos(al)) / D; return headAt(th, ph, rnd, k); })), { closed: true, part: (x, y) => (y > 0.22 ? PART.kepala : 0), col: (x, y, z, i) => (i < 3 && L.tudung_len === 'telekung' ? LACE : tint(hc, i < 1 ? 0.6 : i < 3 ? 0.93 : 1)) });
+    const tk = L.tudung_len === 'telekung', len = { pendek: [0.2, 0.275, 0.24], labuh: [0, 0.16, 0.02], telekung: [-0.02, -0.11, -0.22] }[L.tudung_len] ?? [0.1, 0.225, 0.12], sx = 0.215 * build; // hem height in front, at the arms, behind
+    const TOP = [[0.45, 0.15, 0.13, -0.02, 'head'], [0.395, 0.135, 0.12, -0.012], [0.372, 0.172, 0.13, -0.008], [0.362, 0.225, 0.142, 0]];
+    // telekung: rounder and longer. F2 = how far each ring has dropped from the shoulders to the hem; below the chest it moves like the shirt (cloth: waist and thighs), so nothing opens in rukuk or sujud
+    const Rg = [...TOP, ...(tk ? [[0.34, 0.27, 0.15, 0.002], [0, 0.275, 0.165, 0.004], [0, 0.265, 0.172, 0.004], [0, 0.252, 0.178, 0.004], [0, 0.245, 0.182, 0.004], [0, 0.244, 0.182, 0.004], [0, 0.243, 0.183, 0.004], [0, 0.23, 0.17, 0.004]] : [[0.344, 0.284, 0.15, 0.002], [0, 0.302, 0.156, 0.003], [0, 0.3, 0.16, 0.005], [0, 0.289, 0.156, 0.005], [0, 0.278, 0.147, 0.004]])];
+    const F2 = [0, 0, 0, 0, 0, ...(tk ? [0.25, 0.5, 0.74, 0.94, 0.945, 1, 0.97] : [0.5, 1, 1.02, 0.8])], E = Rg.length - 1;
     loft('torso', Rg.map((r) => [r[0], r[1] * mix(1, build, 0.95), r[2] * zk, r[3], r[4]]), 32, {
-      sq: 2.4, y: (a, i, y) => (i < 5 ? y - (i === 4 ? 0.01 : 0) : mix(0.325, mix(len[1], cos(a) > 0 ? len[0] : len[2], cos(a) ** 2), F2[i])), warp: (a, i) => 1 + (i > 4 ? 0.028 * cos(a * 7) * abs(cos(a)) : 0),
-      w: (x, y, z, i) => { if (i === 0) return 'head'; const s = i < 2 ? 0 : sm((abs(x) - sx + 0.075) / 0.085) * (1 - sm((Math.hypot(y - 0.31, z) - 0.09) / 0.09)); return s < 0.01 ? 'torso' : [x < 0 ? 'arm_r' : 'arm_l', s, x < 0 ? 'sh_r' : 'sh_l', 1 - s]; }, col: (x, y, z, i) => tint(hc, i > 7 ? 0.5 : i > 5 ? 0.9 : 1),
+      sq: tk ? 2.1 : 2.4, y: (a, i, y) => (i < 5 ? y - (i === 4 ? 0.01 : 0) : mix(0.325, mix(len[1], cos(a) > 0 ? len[0] : len[2], cos(a) ** 2), F2[i])), warp: (a, i) => 1 + (i > 4 ? (tk ? 0.016 : 0.028) * cos(a * 7) * abs(cos(a)) : 0),
+      w: (x, y, z, i) => { if (i === 0) return 'head'; const s = i < 2 ? 0 : sm((abs(x) - sx + 0.075) / 0.085) * (1 - sm((Math.hypot(y - 0.31, z) - 0.09) / 0.09)); return s < 0.01 ? (tk && y < 0.08 ? cloth(x, y) : 'torso') : [x < 0 ? 'arm_r' : 'arm_l', s, x < 0 ? 'sh_r' : 'sh_l', 1 - s]; },
+      col: (x, y, z, i) => (tk && (i === E - 2 || i === E - 1) ? LACE : tint(hc, i >= E ? (tk ? 0.86 : 0.5) : i > E - 3 ? 0.9 : 1)),
     });
   }
 
@@ -291,7 +304,7 @@ export class Avatar {
   applyLook(raw) {
     const L = this.look = normLook(raw), ag = AGES[L.age], build = buildOf(L); this.model();
     this.scale = (L.size ?? 1) * ag[0]; this.fig.scale.setScalar(this.scale); this.stoop = ag[2]; this.height = 1.4 * this.scale;
-    this.b.head.scale.setScalar(ag[1]); this.sx = 0.215 * build; for (const [k, n] of SIDES) this.b['arm_' + n].position.x = this.b['sh_' + n].position.x = k * this.sx;
+    this.b.head.scale.setScalar(ag[1] * (L.solat ? 0.9 : 1)); this.sx = 0.215 * build; /* a child's full-size head would sit level with the hips in sujud */ for (const [k, n] of SIDES) this.b['arm_' + n].position.x = this.b['sh_' + n].position.x = k * this.sx;
     this.skirted = L.skirt ?? (L.style === 'kurung' || L.style === 'jubah');
   }
   model() { this.hi?.dispose(); this.lo?.dispose(); this.lo = null; this.far = false; this.mesh.geometry = this.hi = buildGeometry(this.look, this.ready); }
@@ -312,6 +325,7 @@ export class Avatar {
     // turning on the spot takes small steps
     const m = this.fig.matrixWorld.elements, yaw = Math.atan2(m[8], m[10]); let dy = this.yaw0 == null ? 0 : yaw - this.yaw0; dy = Math.atan2(sin(dy), cos(dy)); if (abs(dy) > 1) dy = 0; this.yaw0 = yaw;
     this.turn += (dy / max(dt, 1e-3) - this.turn) * damp(12, dt); const step = moving ? sm((abs(this.turn) - 0.7) / 1.4) * (1 - min(1, v / 0.9)) : 0; if (step) this.phase += min(abs(dy), 0.3) * 2.6;
+    P.g = this.look.gender; P.k = this.b.head.scale.x; P.sx = this.sx; const solat = this.anim.startsWith('solat_');
     const walking = moving && (v > 0.06 || step > 0.05), key = walking ? 'gait' + this.arms : moving ? this.arms || 'idle' : this.anim;
     if (key !== this.key) {
       const was = this.key; this.key = key; this.from.set(this.cur); this.u = 0; this.sat = key === 'sit' || was === 'sit';
@@ -326,7 +340,7 @@ export class Avatar {
     if (!fk) { P.y -= dip; P.torso[0] += dip * 130; P.head[0] -= dip * 70; P.arm_r[2] -= dip * 90; P.arm_l[2] += dip * 90; }
     if (this.sat && u < 1) { const l = sin(Math.PI * e); P.torso[0] += 17 * l; P.head[0] -= 8 * l; }
     if (fk) { // legs set by hand: keep the soles on the floor
-      if (this.anim !== 'ride' && this.anim !== 'jump') { let lo = 9; for (const n of ['r', 'l']) lo = min(lo, HIPY + P.y - cos(P['leg_' + n][0] * D) * cos(P['leg_' + n][2] * D) * THIGH - cos((P['leg_' + n][0] + P['shin_' + n][0]) * D) * SHIN); const up = HIPY - THIGH - SHIN - lo; if (up > 0 || P.y === 0) P.y += up; }
+      if (this.anim !== 'ride' && this.anim !== 'jump' && !solat) { let lo = 9; for (const n of ['r', 'l']) lo = min(lo, HIPY + P.y - cos(P['leg_' + n][0] * D) * cos(P['leg_' + n][2] * D) * THIGH - cos((P['leg_' + n][0] + P['shin_' + n][0]) * D) * SHIN); const up = HIPY - THIGH - SHIN - lo; if (up > 0 || P.y === 0) P.y += up; }
     } else for (const n of ['r', 'l']) { solveLeg(P, n); const l = P['leg_' + n]; l[0] -= P.hip[0]; l[1] -= P.hip[1]; l[2] -= P.hip[2]; }
     // arms: IK targets are in avatar space, bring them into (tilted) torso space
     for (const n of ['r', 'l']) if (P.ik[n].on) {
@@ -341,7 +355,7 @@ export class Avatar {
     const X = c[i], Y = c[i + 1], Z = c[i + 2], shut = c[i + 3], mouth = c[i + 4], lx = c[i + 5], ly = c[i + 6], hx = c[i + 7], hy = c[i + 8], hz = c[i + 9]; i += 10;
     b.body.position.set(X, HIPY + Y, Z); b.body.rotation.set(hx * D, hy * D, hz * D); b.torso.scale.set(1 + P.br * 0.004, 1 + P.br * 0.012, 1 + P.br * 0.02);
     // cloth: each half follows its thigh and shin, trailing a little behind the body
-    const sw = spring(this.sway, clamp(v * 1.3, 0, 7) + push * 0.8, 70, 7, h), sz = spring(this.swing, clamp(this.turn * -1.6, -7, 7) + hz * 0.8, 60, 6, h), R = b.leg_r.rotation, Lg = b.leg_l.rotation, com = (R.x + Lg.x) / 2, dif = (R.x - Lg.x) / 2, qr = R.x + b.shin_r.rotation.x, ql = Lg.x + b.shin_l.rotation.x, com2 = (qr + ql) / 2, dif2 = (qr - ql) / 2, lap = sm((-com / D - 28) / 42);
+    const sw = spring(this.sway, clamp(v * 1.3, 0, 7) + push * 0.8, 70, 7, h), sz = spring(this.swing, clamp(this.turn * -1.6, -7, 7) + hz * 0.8, 60, 6, h), R = b.leg_r.rotation, Lg = b.leg_l.rotation, com = (R.x + Lg.x) / 2, dif = (R.x - Lg.x) / 2, qr = R.x + b.shin_r.rotation.x, ql = Lg.x + b.shin_l.rotation.x, com2 = (qr + ql) / 2, dif2 = (qr - ql) / 2, lap = max(sm((-com / D - 28) / 42), sm(((com2 - com) / D - 75) / 30)); // both knees folded deep: kneeling, the cloth follows the shins
     for (const [k, n] of SIDES) {
       const a = b['sk_' + n], a2 = b['sk2_' + n], g = b['leg_' + n].rotation, x = com * mix(0.82, 1, lap) - k * dif * 0.97 + sw * D * 0.25 * (1 - lap); a.rotation.set(x, 0, g.z * 0.9 + sz * D * 0.4); a.scale.z = 1 - (this.skirted ? 0.42 : 0.36) * sm(-com / D / 78);
       a2.position.set(sin(a.rotation.z) * THIGH, -cos(x) * THIGH - 0.02 * lap, -sin(x) * THIGH); a2.rotation.set(mix(clamp(com2 - k * dif2 * 0.62, -0.7, 0.42) + sw * D * 0.7, com2 - k * dif2, lap), 0, g.z * 0.8 + sz * D); a2.scale.z = mix(1, 0.62, lap);
@@ -349,6 +363,7 @@ export class Avatar {
       const s = b['shin_' + n].rotation, r = b['fore_' + n].rotation, hd = b['hand_' + n]; b['knee_' + n].rotation.x = s.x / 2; b['elb_' + n].rotation.set(r.x / 2, 0, r.z / 2);
       const now = b['arm_' + n].rotation.x + r.x; this.lag[n] += (now - this.lag[n]) * damp(13, dt); if (!P.ik[n].on) hd.rotation.x += clamp((this.lag[n] - now) * 0.45, -0.45, 0.45); // hands follow through
       const fa = b['fa_' + n].rotation, fm = b['fm_' + n].rotation, fb = b['fb_' + n].rotation, open = min(0, c[i]) * D; fa.z = fm.z = b['fa2_' + n].rotation.z = b['fm2_' + n].rotation.z = -k * max(0, c[i]) * D; fb.z = b['fb2_' + n].rotation.z = -k * c[i + 1] * D; fa.x = open; fm.x = -open * 0.6; fb.x = c[i + 1] > 40 ? 0 : -open; b['th_' + n].rotation.y = -k * c[i + 2] * D; i += 3;
+      if (n === 'r' && P.tunjuk && u > 0.5) fa.z = b.fa2_r.rotation.z = -k * P.tunjuk * D; // the index finger alone, in tahiyat
     }
     this.lag.y += (Y - this.lag.y) * damp(11, dt); this.lag.z += (b.torso.rotation.z - this.lag.z) * damp(9, dt); b.bag.position.y = 0.3 + clamp((this.lag.y - Y) * 0.5, -0.018, 0.018); b.bag.rotation.set(clamp((this.lag.y - Y) * 1.6, -0.02, 0.09), 0, (this.lag.z - b.torso.rotation.z) * 0.5);
     // face

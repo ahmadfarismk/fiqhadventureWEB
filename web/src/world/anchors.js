@@ -6,7 +6,7 @@ export const MAP = { size: 320, half: 160 }; // playable square: -160..160
 export const PLACES = {
   //            centre [x, z]     footprint [w, d]   door [x, z] (outside the door, where the prompt sits)
   rumahSaya:   { c: [-38, 40],   size: [12, 10], door: [-38, 34], label: 'Rumah Saya' },
-  masjid:      { c: [0, -78],    size: [36, 30], door: [0, -61],  label: 'Masjid Kampung Ilmu' },
+  masjid:      { c: [0, -80.5],  size: [44, 52], door: [0, -58.5], label: 'Masjid Kampung Ilmu' },
   wuduk:       { c: [26, -54],   size: [12, 8],  door: [26, -49], label: 'Tempat Wuduk' },
   surau:       { c: [-62, -24],  size: [14, 12], door: [-62, -17], label: 'Surau' },
   sekolah:     { c: [64, 8],     size: [22, 14], door: [64, 16],  label: 'Sekolah KAFA' },
@@ -29,8 +29,9 @@ export const RUMAH = Array.from({ length: 9 }, (_, i) => ({
 export const POINTS = {
   spawn: [-38, 30],
   wudukPaip: [[20, -52], [23, -52], [26, -52], [29, -52], [32, -52]], // taps (stand here, face -z)
-  masjidSaf: [0, -76],            // where the player stands to start solat (inside)
-  masjidMimbar: [0, -90],
+  masjidSaf: [0, -91.4],           // where the player stands to start solat (inside)
+  masjidSafWanita: [15, -91.4],   // the same, in the women's prayer room
+  masjidMimbar: [5.4, -99.6],
   surauSaf: [-62, -26],
   kelasPapan: [64, 4],            // whiteboard inside sekolah
   pustakaKaunter: [64, -36],
@@ -38,6 +39,18 @@ export const POINTS = {
   sapuStesen: [10, -40],          // broom station (masjid courtyard cleaning job)
   rumahKatil: [-41, 43],
   balaiPapan: [18, 10],
+};
+
+// Places in the saf: every z in rows with every x in xs, front row first, all facing -z. y = carpet height. imam = where the imam stands (null: the women follow the same imam).
+export const SAF = {
+  masjid: {
+    lelaki: { imam: [0, -99.4], rows: [-96.6, -94, -91.4, -88.8], xs: [-5.5, -4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4, 5.5], y: 0.985 }, // the masjid floor is 0.9 m up
+    wanita: { imam: null, rows: [-94, -91.4, -88.8, -86.2], xs: [12.6, 13.8, 15, 16.2, 17.4], y: 0.985 },   // behind the imam and the men's first row
+  },
+  surau: {
+    lelaki: { imam: null, rows: [-27, -25, -23, -21], xs: [-67.4, -66.35, -65.3, -64.25, -63.2, -62.15, -61.1], y: 0.085 },
+    wanita: { imam: null, rows: [-27, -25, -23, -21], xs: [-58.4, -57.35, -56.3], y: 0.085 },
+  },
 };
 
 export const ROADS = [

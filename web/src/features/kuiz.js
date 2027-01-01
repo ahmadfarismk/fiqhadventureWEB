@@ -1,6 +1,6 @@
 // Kuiz Perpustakaan (port of KuizConfig / KuizBank / KuizService). A round = 5 MCQ + 2 Eja (spelling tiles, NO text input) + 1 Padan (match).
 // It is played in the back hall of the library: books on stands to fetch and hand in, big pages to stand on, books to put on the right stand, letter blocks.
-// Score = questions right at the FIRST try. A wrong reply is only "Cuba lagi", a short think pause, and the question comes back once after the round. Reward is mata only, never Syiling (red line 3),
+// Score and stars = questions right at the FIRST try; right at the second try earns about half the mata. A wrong reply is only "Cuba lagi", a short think pause, and the question comes back once after the round. Reward is mata only, never Syiling (red line 3),
 // fixed (red line 2): +1 per first-try right, +5 for a full round, once per bab per real day. Questions are the book's (each carries its m/s).
 import './kelas.css';
 import './kuiz.css';
@@ -144,18 +144,19 @@ export default {
 
     // ── one round ──────────────────────────────────────────────────────────────
     async function round(babId) {
-      const bab = BAB.find((b) => b.id === babId), items = buildRound(babId), silap = []; let betul = 0, n = 0, res = null;
+      const bab = BAB.find((b) => b.id === babId), items = buildRound(babId), silap = []; let betul = 0, kedua = 0, n = 0, res = null;
       const main = async ({ jenis, it, lain }, tag, prog) => { try { return await ({ mcq: lain ? helai : rak, eja, padan })[jenis](it, tag, prog); } finally { await S?.kemas(); } };
       items.filter((q) => q.jenis === 'mcq').forEach((q, i) => { q.lain = i % 2 === 1; });   // fetch a book, then stand on a page, and so on
       try {
         S.siap(0);
-        for (const q of items) { const ok = await main(q, null, `Soalan ${n + 1} / ${items.length}`); if (ok) betul++; else silap.push(q); S.siap(++n); await S.wait(0.2); }
-        res = finish(babId, betul, items.length);   // recorded now: leaving during the second look loses nothing
+        for (const q of items) { const ok = await main(q, null, `Soalan ${n + 1} / ${items.length}`); if (ok === true) betul++; else { if (ok === 2) kedua++; silap.push(q); } S.siap(++n); await S.wait(0.2); }
+        res = finish(babId, betul, items.length, kedua);   // recorded now: leaving during the second look loses nothing
         for (const [i, q] of silap.entries()) await main({ ...q, lain: !q.lain }, 'Soalan ini kembali', `Sekali lagi ${i + 1} / ${silap.length}`);
       } catch (e) { if (e !== ABORT) throw e; if (!res) return false; }
       const body = el('div', 'ib-flow'), sum = el('div', 'ib-sum'); body.appendChild(sum);
       audio.sfx('kad'); if (res.bintang === 3) world.fx?.confetti(player.position);
       sum.append(el('div', 'lead', esc(bab.nama)), el('div', 'ib-stars', '★'.repeat(res.bintang) + '☆'.repeat(3 - res.bintang)), el('div', 'lead', `${betul} / ${items.length} betul pada cubaan pertama`), el('div', 'ib-badge', res.mata ? `+${res.mata} mata` : 'Latihan'));
+      if (kedua) sum.insertBefore(el('p', 'small', `${kedua} betul pada cubaan kedua`), sum.lastChild);
       if (res.sudah) sum.appendChild(el('p', 'small', 'Mata bab ini sudah diambil hari ini. Cuba bab lain atau datang esok!'));
       if (res.baru) { sum.appendChild(el('p', 'small', 'Rekod terbaik baharu!')); audio.voice('reaksi.rekod', 'Rekod baharu! Kamu makin pandai.'); }
       if (silap.length) { const r = el('div', 'kz-ulang', '<div class="ib-sec">Baca sekali lagi</div>'); for (const { jenis, it } of silap) r.appendChild(el('div', '', jenis === 'padan' ? it.slice(2).map(([a, b]) => `${esc(a)}<b>${esc(b)}</b>`).join('') : `${esc(it[0])}<b>${esc(it[1])}</b>`)); sum.appendChild(r); }
@@ -181,7 +182,7 @@ export default {
           S.items.forEach((q, k) => q.lab.classList.toggle('pegang', k === i)); S.meja.classList.remove('hidden'); S.say('Sudah pasti? Serah buku ini di troli, atau ambil buku lain.');
         } else if (i === -1 && pegang >= 0) {
           const k = pegang, ok = !!o[k][1]; pertama ??= ok; S.hadap(-1); await S.tangan('letak_buku', () => { lepas(); if (!ok) S.pulang(k); }); pegang = -1; S.meja.classList.add('hidden'); S.items[k].lab.classList.remove('pegang');
-          if (ok) { S.items[k].lab.classList.add('sah'); await tepat(it); return pertama; }
+          if (ok) { S.items[k].lab.classList.add('sah'); await tepat(it); return pertama || (kali === 1 && 2); }
           await salah(k, ms, ++kali);
         }
       }
@@ -193,7 +194,7 @@ export default {
       S.soal(tag ?? 'Berdiri di halaman yang betul', prog, tajuk(it[0], ms)); S.say('Berdiri di atas halaman jawapan kamu.'); await S.pasang('helai', o.map(([t]) => t));
       for (;;) {
         const i = await S.next(), ok = !!o[i][1]; pertama ??= ok;
-        if (ok) { S.items[i].lab.classList.add('sah'); await tepat(it); return pertama; }
+        if (ok) { S.items[i].lab.classList.add('sah'); await tepat(it); return pertama || (kali === 1 && 2); }
         await salah(i, ms, ++kali);
       }
     }
@@ -214,7 +215,7 @@ export default {
           if (ok) { await S.tangan('ambil_buku', () => { S.letak(S.books[k], i); pile.shift(); tunjuk(); }); kali = 0; audio.sfx('betul'); const q = S.items[i].lab; q.disabled = true; q.classList.remove('tunjuk'); q.classList.add('sah'); q.lastChild.innerHTML = `${esc(L[i][0])}<small>${esc(teks)}</small>`; S.say(pile.length ? 'Ya, itu tempatnya. Buku seterusnya.' : react(ctx, true), true); }
           else { jumlah++; audio.sfx('salah'); S.say(react(ctx, false)); await S.race(fikir(S.labs)); if (++kali >= 2) { S.items[L.findIndex((l) => l[1] === k)].lab.classList.add('tunjuk'); S.say('Petunjuk: lihat tempat yang menyala.'); } }
         }
-        player.emote('sorak', 0.8); S.sofia?.wave(1.2); await S.wait(1.8); return jumlah === 0;
+        player.emote('sorak', 0.8); S.sofia?.wave(1.2); await S.wait(1.8); return jumlah === 0 || (jumlah === 1 && 2);
       } finally { kad.remove(); player.avatar.work(''); }
     }
 
@@ -232,7 +233,7 @@ export default {
       try {
         for (;;) {
           await S.race(new Promise((r) => { semak.onclick = () => { audio.sfx('klik'); r(); }; })); const ok = petak.map((d) => d.firstChild?.textContent).join('') === word; pertama ??= ok;
-          if (ok) { box.classList.add('sah'); semak.remove(); player.releaseAnim(); await tepat(it); return pertama; }
+          if (ok) { box.classList.add('sah'); semak.remove(); player.releaseAnim(); await tepat(it); return pertama || (salahN === 1 && 2); }
           audio.sfx('salah'); S.say(react(ctx, false)); await S.race(fikir(box));
           if (++salahN >= EJA_HINT_AFTER) { // the first letters are put right, one more after every further try
             kunci = Math.min(salahN - EJA_HINT_AFTER + 1, n - 1); for (let k = 0; k < kunci; k++) { let b = petak[k].firstChild; if (b?.textContent !== word[k]) { b = [...box.querySelectorAll('.kz-huruf:not(.kunci)')].find((q) => q.textContent === word[k]); pindah(b, petak[k]); } b.classList.add('kunci'); b.disabled = true; }
@@ -243,11 +244,11 @@ export default {
     }
 
     /** points once per bab per real day; record the best (KuizService.tamat) */
-    function finish(babId, betul, jumlah) {
+    function finish(babId, betul, jumlah, kedua = 0) {
       const r = { ...rec(babId) };
       const sudah = r.hari === today();
       let mata = 0;
-      if (!sudah) { mata = betul * MATA_BETUL + (betul === jumlah ? MATA_PENUH : 0); r.hari = today(); }
+      if (!sudah) { mata = betul * MATA_BETUL + Math.ceil(kedua / 2) * MATA_BETUL + (betul === jumlah ? MATA_PENUH : 0); r.hari = today(); }
       const baru = betul > (r.best ?? 0), b = bintang(betul, jumlah);
       r.best = Math.max(r.best || 0, betul); r.bintang = Math.max(r.bintang || 0, b); r.kali = (r.kali || 0) + 1;
       state.update('kuiz', (k) => { k[babId] = r; });
@@ -282,7 +283,7 @@ export default {
         await ui.dialog([{ ...D.sofia_hello, voice: 'sofia_hello' }]);
         for (;;) {
           const opts = ['Main Kuiz', 'Kamus Ibadah', 'Tutup'];
-          const i = await ui.choice('Perpustakaan', 'Apa kamu mahu buat?', opts);
+          const i = await ui.choice('Perpustakaan', 'Apa kamu mahu buat?', opts, { closable: true });
           if (i === 0) await play();
           else if (i === 1 && ctx.kamus) await ctx.kamus.open();
           else break;

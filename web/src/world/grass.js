@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { time, walker } from './mats.js';
 import { smooth, lerp, rng } from './util.js';
+import { berturap } from './terrain.js';
 
 const SIZE = 320, RES = 1024;
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -39,7 +40,7 @@ export function buildGround(W, scene) {
     const hi = smooth(0.45, 0.8, n), lo = smooth(0.45, 0.2, n) * 0.8, dry = smooth(0.72, 0.9, n3(i, j)) * 0.5, a = dp[p] / k, b = ds[p] / k;
     const lake = Math.abs(x - lx) < 24 && Math.hypot((x - lx) / 17.6, (z - lz) / 12.6), shore = lake ? smooth(1.09, 1.0, lake + (e - 0.5) * 0.08) : 0, sand = Math.max(smooth(0.75, 0.1, a - (e - 0.35) * 0.9) * 0.85, shore, worn[p] * smooth(0.12, 0.5, e + worn[p] * 0.35) * 0.8), soil = smooth(0.95, 0.15, b - (e - 0.4) * 0.6) * 0.75, ao = 1 - 0.34 * smooth(1.3, 0, b) ** 1.5;
     for (let c = 0; c < 3; c++) { let v = A[c] + (B[c] - A[c]) * hi; v += (C[c] - v) * lo; v += (FL[c] - v) * dry; v += (SAND[c] - v) * sand; v += (SOIL[c] - v) * soil; px[o + c] = Math.min(255, v * ao * (0.955 + f * 0.05 + e * 0.05)); }
-    px[o + 3] = a < 0.3 || b < 0.35 || lake && lake < 1.02 ? 0 : 255 * Math.max(0, 1 - Math.max(sand, soil) * 1.5) * (0.55 + 0.45 * smooth(0.25, 0.6, n4(i, j)));
+    px[o + 3] = a < 0.3 || b < 0.35 || lake && lake < 1.02 || berturap(x, z) ? 0 : 255 * Math.max(0, 1 - Math.max(sand, soil) * 1.5) * (0.55 + 0.45 * smooth(0.25, 0.6, n4(i, j)));
   }
   const tex = new THREE.DataTexture(px, RES, RES, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
 

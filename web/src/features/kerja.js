@@ -6,7 +6,7 @@ import './telefon.css';
 import './kerja.css';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../world/util.js';
-import { label } from '../world/npc.js';
+import { label, kecilkan } from '../world/npc.js';
 import { box, rbox, tube, paint } from '../world/vehicles.js';
 import { kerja as K, genggam } from '../avatar/pose-kerja.js';
 import { garmentMesh, customerLook } from './baju.js';
@@ -125,7 +125,7 @@ export default {
     const LEAVES = SAPU.TOTAL_LEAVES, MIN_OWN = 5, JOIN_MIN = 10, BROOM = [0x8A6A43, 0xB8863B, 0xC9A15C, 0xE0A03C, 0x2C8F5F], STROKE = 0.52, PILE = 4.2;
     const sapu = { on: false, leaves: [], heaps: [], own: 0, others: 0, round: 0, shared: false, gone: new Set(), press: false, s: -1, hit: false, fase: 0 }, M4 = new THREE.Matrix4(), DUM = new THREE.Object3D();
     const roundOf = () => (sapu.gone.size ? Math.floor(sapu.gone.values().next().value / LEAVES) : -1), TONG = [P.sapuStesen[0] + 1.6, P.sapuStesen[1] + 0.4];
-    const papan = {}; papan.sapu = signPost(ctx, { at: P.sapuStesen, text: 'Stesen Sapu', colour: 0xB4802E });
+    const papan = {}; papan.sapu = signPost(ctx, { at: P.sapuStesen, text: 'Stesen Sapu', colour: 0xB4802E }); papan.sapu.children[1].onBeforeRender = kecilkan;
     const broomGeo = (c) => mergeGeometries([tube([0, -0.7, 0], [0, 0.24, 0], 0.017, 0x8a6a43, 8), tube([0, 0.2, 0], [0, 0.26, 0], 0.022, 0x24324a, 8), rbox(0.15, 0.08, 0.07, 0.02, 0xb5523b, 0, -0.7, 0), ...[-3, -2, -1, 0, 1, 2, 3].map((i) => tube([i * 0.018, -0.72, 0], [i * 0.048, -0.965, i % 2 ? 0.018 : -0.012], 0.021, i % 2 ? c : new THREE.Color(c).multiplyScalar(0.82).getHex(), 5))]);
     const basketGeo = () => { const c = 0xc99a5c, d = 0xa87a40, out = [paint(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 12).translate(0, -0.11, 0), d)]; for (let i = 0; i < 4; i++) out.push(paint(new THREE.CylinderGeometry(0.155 + i * 0.012, 0.145 + i * 0.012, 0.05, 12, 1, true).translate(0, -0.085 + i * 0.055, 0), i % 2 ? d : c)); out.push(paint(new THREE.TorusGeometry(0.193, 0.014, 5, 14).rotateX(PI / 2).translate(0, 0.108, 0), d), tube([-0.19, 0.1, 0], [-0.21, 0.02, 0.02], 0.012, d), tube([0.19, 0.1, 0], [0.21, 0.02, 0.02], 0.012, d)); return mergeGeometries(out); };
     /** a dry leaf: a pointed oval, folded along the middle */
@@ -222,7 +222,7 @@ export default {
     // ═══ 2. PUSTAKAWAN ═════════════════════════════════════════════════
     const [lcx, lcz] = P.pustakaKaunter, TROLI = [lcx - 5.5, lcz + 1], TZ = TROLI[1] - 0.9;   // 5+ m from the Kuiz counter so the two prompts never overlap
     const RAK_AT = { fiqh: [lcx - 6.9, lcz - 6], tauhid: [lcx - 3.5, lcz - 6], sirah: [lcx + 3.5, lcz - 6], akhlak: [lcx + 6.9, lcz - 6] };
-    papan.pustaka = signPost(ctx, { at: TROLI, text: 'Troli Buku', colour: 0x6B5A44 });
+    papan.pustaka = signPost(ctx, { at: TROLI, text: 'Troli Buku', colour: 0x6B5A44 }); papan.pustaka.children[1].onBeforeRender = kecilkan;
     // Kak Sofia's NPC is built by kuiz.js (same library); we only borrow her voice lines.
     // Order of the shelves in a shift: every shelf twice, never the same one twice running; each shift starts one further along.
     const GILIR = [0, 2, 1, 3, 2, 0, 3, 1], pk = { books: [], i: 0, carry: null, done: 0, hud: null, group: null }, BM = new THREE.Matrix4(), BP = new THREE.Vector3(), BQ = new THREE.Quaternion(), BE = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
@@ -252,11 +252,11 @@ export default {
       pk.books.forEach((b, i) => { im.setColorAt(i, new THREE.Color(rakOf(b.rak).colour).multiplyScalar(0.9)); const [x, y, z] = inTroli(i); setBook(i, x, y, z, 0, PI / 2, PI / 2); });
       pk.gap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.42, 0.29), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.5, depthWrite: false })); pk.gap.visible = false; g.add(pk.gap);
       for (const [b, h] of solid) b.max.y = h; const p = player.position; ctx.world.grid.push(p, 0.3, p.y); audio.hold('kerja', 'kerja');
-      pk.hud = hud('Pustakawan', 'Ambil buku di troli'); ctx.world.marker?.([TROLI[0], TROLI[1] - 0.3]);
+      pk.pitch = player.camera.pitch; player.camera.yaw = 0; player.camera.pitch = 0.75; pk.hud = hud('Pustakawan', 'Ambil buku di troli'); ctx.world.marker?.([TROLI[0], TROLI[1] - 0.3]);
       say(ctx, ['sofia.start']);
       bus.emit('kerja:mula', { job: 'pustaka' });
     }
-    function endPustaka() { pk.carry = null; pk.fly = null; player.avatar.work(''); audio.release('kerja'); ctx.world.clearMarker?.(); for (const [b] of solid) b.max.y = 0; pk.group?.traverse((m) => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); pk.group?.removeFromParent(); pk.group = null; }
+    function endPustaka() { if (pk.group) player.camera.pitch = pk.pitch; pk.carry = null; pk.fly = null; player.avatar.work(''); audio.release('kerja'); ctx.world.clearMarker?.(); for (const [b] of solid) b.max.y = 0; pk.group?.traverse((m) => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); pk.group?.removeFromParent(); pk.group = null; }
     const carryInfo = () => { const b = pk.carry; return b ? `“${b.tajuk}” · kulit ${PUSTAKA.COLOUR_NAME[b.rak]}, letak di rak ${PUSTAKA.COLOUR_NAME[b.rak]}` : `Buku: ${pk.done}/${pk.books.length} · ambil lagi di troli`; };
     /** the held book lies on the forearms; while it changes hands it glides from / to its place */
     function updatePustaka() {
@@ -287,7 +287,7 @@ export default {
     // ═══ 3. PEMBANTU KEDAI BAJU ════════════════════════════════════════
     // The clothes hang on a rail; the child takes one, carries it to the customer and holds it out. They put it on, and the card at the top says
     // (in the book's own words, judge()) what is still missing. Handing over another one for the same place swaps it.
-    papan.baju = signPost(ctx, { at: SITE.baju.at, text: 'Kerja: Kedai Baju', colour: 0x2E8B57 });
+    papan.baju = signPost(ctx, { at: SITE.baju.at, text: 'Kerja: Kedai Baju', colour: 0x2E8B57 }); papan.baju.children[1].onBeforeRender = kecilkan;
     const RX = SITE.baju.at[0] - 0.1, RZ = SITE.baju.at[1] + 0.2, CUST = [SITE.baju.at[0] + 2.4, SITE.baju.at[1] + 2.2], bj = { items: [], cust: null, eq: {}, carry: null, i: 0, done: 0 };
     const RAIL = { min: { x: RX - 0.18, y: 0, z: RZ - 2.5 }, max: { x: RX + 0.18, y: 0, z: RZ + 2.5 } }; ctx.world.colliders.push(RAIL);
     const say2 = async (lines) => { ctx.clock.pause('kerja:say'); try { await ui.dialog(lines); } finally { ctx.clock.resume('kerja:say'); } };

@@ -35,7 +35,7 @@
   {"id": 1, "hari": "Isnin", "title": "Pagi Pertama", "mata": 20, "mula": ["ct_1_01"], "objectives": [
    {"id": "wuduk", "text": "Ambil wuduk di Tempat Wuduk", "type": "event", "event": "wuduk_sah", "at": "door:wuduk", "scene_done": "b1_wuduk_sah"},
    {"id": "kawan", "text": "Jumpa Aisyah di jalan ke sekolah", "type": "talk", "npc": "aisyah", "at": [58, 22], "lines": "b1_kawan"},
-   {"id": "kelas", "text": "Belajar di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "match": {"lessonId": ["silibus_hadas", "d1_kelas_hadas_besar"]}, "at": "kelasPapan", "scene_done": "b1_kelas"},
+   {"id": "kelas", "text": "Siapkan satu bahagian pelajaran di Sekolah KAFA", "type": "event", "event": "kelas_selesai", "bahagian": 1, "match": {"lessonId": ["silibus_hadas", "d1_kelas_hadas_besar"]}, "at": "kelasPapan", "scene_done": "b1_kelas"},
    {"id": "tidur", "text": "Pulang dan tidur di rumah", "type": "tidur", "at": "rumahKatil", "lines": "ct_1_07"}]},
   {"id": 2, "hari": "Selasa", "title": "Kawan dan Kerja", "mata": 20, "mula": ["ct_2_01"], "objectives": [
    {"id": "karim", "text": "Jumpa Pak Long Karim di Papan Kerja", "type": "talk", "npc": "karim", "at": "sapuStesen", "lines": "b2_karim"},
